@@ -35,7 +35,7 @@
     <PackageVersion Include="System.CodeDom" Version="$(CoreBCLVersion)" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <!-- Shipped generators must load in the .NET 10 SDK's Roslyn 5.9 compiler. -->
-    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp" Version="5.9.0"
+    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp" Version="5.12.0"
                     Condition="$(MSBuildProjectName.EndsWith('.Generators'))" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
 
