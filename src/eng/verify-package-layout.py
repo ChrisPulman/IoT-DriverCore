@@ -40,12 +40,12 @@ EXPECTED_PACKAGES = {
 
 NATIVE_IMPORT_PACKAGE = "IoT-Driver.ABPlcRx.NativeImport"
 UPSTREAM_NATIVE_IMPORT_PACKAGE = "libplctag.NativeImport"
-UPSTREAM_NATIVE_IMPORT_VERSION = "2.0.0-alpha.12"
+UPSTREAM_NATIVE_IMPORT_VERSION = "2.0.0-alpha.13"
 UPSTREAM_NATIVE_IMPORT_SHA256 = (
-    "C984B5B223D78E7E82ABD15A7D1037F9F963AEBA6A42A0E5D3EE50276D75E1AA"
+    "3E576B6C744000D7F3CA57AD4AD33E96FB94B9CC443B93F2BF5DAC9486602684"
 )
 UPSTREAM_REPOSITORY_URL = "https://github.com/libplctag/libplctag.NET"
-UPSTREAM_REPOSITORY_COMMIT = "d77dd54f51f06cef1880de84cc07604c5a1bc141"
+UPSTREAM_REPOSITORY_COMMIT = "3645faaceb1501f73300f9cc9c9a690e9e2d142d"
 
 NATIVE_IMPORT_TFMS = {"net10.0", "netstandard2.0"}
 NATIVE_IMPORT_DEPENDENCY_TFMS = {"net10.0", ".NETStandard2.0"}
@@ -107,7 +107,7 @@ def read_package_id(package: Path, archive: zipfile.ZipFile) -> str:
 def verify_native_import_package(
     archive: zipfile.ZipFile, names: list[str], root: ElementTree.Element
 ) -> list[str]:
-    """Verify the vendored alpha.12 package contract used by stable AB packages."""
+    """Verify the vendored alpha.13 package contract used by stable AB packages."""
     errors: list[str] = []
     metadata = root.find(".//{*}metadata")
     if metadata is None:
@@ -149,7 +149,7 @@ def verify_native_import_package(
     managed_assets = {name for name in names if name.lower().startswith("lib/")}
     if managed_assets != expected_managed_assets:
         errors.append(
-            f"{NATIVE_IMPORT_PACKAGE}: managed assets must exactly reproduce alpha.12 "
+            f"{NATIVE_IMPORT_PACKAGE}: managed assets must exactly reproduce alpha.13 "
             f"TFMs; missing {sorted(expected_managed_assets - managed_assets)!r}, "
             f"unexpected {sorted(managed_assets - expected_managed_assets)!r}"
         )
@@ -161,7 +161,7 @@ def verify_native_import_package(
     native_assets = {name for name in names if name.lower().startswith("runtimes/")}
     if native_assets != expected_native_assets:
         errors.append(
-            f"{NATIVE_IMPORT_PACKAGE}: native assets must exactly reproduce alpha.12 "
+            f"{NATIVE_IMPORT_PACKAGE}: native assets must exactly reproduce alpha.13 "
             f"RIDs; missing {sorted(expected_native_assets - native_assets)!r}, "
             f"unexpected {sorted(native_assets - expected_native_assets)!r}"
         )
@@ -174,7 +174,7 @@ def verify_native_import_package(
     if build_assets != NATIVE_IMPORT_BUILD_ASSETS:
         errors.append(
             f"{NATIVE_IMPORT_PACKAGE}: build and buildTransitive props/targets must "
-            f"preserve alpha.12 assets and provide package-ID import aliases; missing "
+            f"preserve alpha.13 assets and provide package-ID import aliases; missing "
             f"{sorted(NATIVE_IMPORT_BUILD_ASSETS - build_assets)!r}, unexpected "
             f"{sorted(build_assets - NATIVE_IMPORT_BUILD_ASSETS)!r}"
         )
@@ -212,7 +212,7 @@ def verify_native_import_package(
     if dependency_tfms != NATIVE_IMPORT_DEPENDENCY_TFMS:
         errors.append(
             f"{NATIVE_IMPORT_PACKAGE}: dependency groups must exactly reproduce "
-            f"alpha.12; missing "
+            f"alpha.13; missing "
             f"{sorted(NATIVE_IMPORT_DEPENDENCY_TFMS - dependency_tfms)!r}, "
             f"unexpected {sorted(dependency_tfms - NATIVE_IMPORT_DEPENDENCY_TFMS)!r}"
         )
@@ -427,7 +427,7 @@ def main() -> int:
 
     print(
         f"Verified {len(package_ids)} packages: the stable {NATIVE_IMPORT_PACKAGE} "
-        "wrapper reproduces upstream alpha.12 assets, both AB runtime packages use it, "
+        "wrapper reproduces upstream alpha.13 assets, both AB runtime packages use it, "
         "and all seven generators are standalone analyzer packages."
     )
     return 0

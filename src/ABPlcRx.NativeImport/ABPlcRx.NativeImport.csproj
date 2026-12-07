@@ -11,9 +11,9 @@
     <PackageProjectUrl>https://github.com/ChrisPulman/IoT-DriverCore</PackageProjectUrl>
     <RepositoryUrl>https://github.com/libplctag/libplctag.NET</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <RepositoryCommit>d77dd54f51f06cef1880de84cc07604c5a1bc141</RepositoryCommit>
-    <PackageDescription>Stable redistribution of libplctag.NativeImport 2.0.0-alpha.12 managed, native, and MSBuild assets for IoT-Driver.ABPlcRx consumers.</PackageDescription>
-    <PackageReleaseNotes>Redistributes the exact libplctag.NativeImport 2.0.0-alpha.12 asset graph under MPL-2.0.</PackageReleaseNotes>
+    <RepositoryCommit>3645faaceb1501f73300f9cc9c9a690e9e2d142d</RepositoryCommit>
+    <PackageDescription>Stable redistribution of libplctag.NativeImport 2.0.0-alpha.13 managed, native, and MSBuild assets for IoT-Driver.ABPlcRx consumers.</PackageDescription>
+    <PackageReleaseNotes>Redistributes the exact libplctag.NativeImport 2.0.0-alpha.13 asset graph under MPL-2.0.</PackageReleaseNotes>
     <PackageTags>Allen-Bradley;Rockwell;PLC;libplctag;native;IoT</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <NuspecFile>IoT-Driver.ABPlcRx.NativeImport.nuspec</NuspecFile>
