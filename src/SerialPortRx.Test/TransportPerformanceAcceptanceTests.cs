@@ -40,13 +40,14 @@ public sealed class TransportPerformanceAcceptanceTests
     /// <summary>Verifies loopback UDP preserves one owned batch per datagram with no timing threshold.</summary>
     /// <param name="cancellationToken">The TUnit timeout cancellation token.</param>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>socket.Client.LocalEndPoint</c> is <see langword="null"/>.</exception>
     [Test]
     [Timeout(5000)]
     public async Task UdpLoopback_UsesOnePublishedBatchPerDatagramAsync(CancellationToken cancellationToken)
     {
         using var socket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var endpoint = (IPEndPoint)(socket.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
+        var endpoint = (IPEndPoint)(socket.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
         using var receiver = new UdpClientRx(socket);
         using var sender = new UdpClient(AddressFamily.InterNetwork);
         var batches = new ConcurrentQueue<byte[]>();

@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Cache;
 /// <remarks>This class is typically used to store a value retrieved from a data source, along with the time it
 /// was cached and the number of times it has been accessed. It is intended for use in caching scenarios where tracking
 /// cache usage and freshness is important.</remarks>
+[System.Diagnostics.DebuggerDisplay("CachedTagValue: {Value}")]
 public sealed class CachedTagValue
 {
     /// <summary>Gets or sets the cached value.</summary>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.ModbusRx.Reactive;
 #else
@@ -20,6 +22,7 @@ public static partial class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="diagnosticName">The optional diagnostic operation name.</param>
     /// <returns>An observable sequence producing data or an error.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<(TValue[]? Data, Exception? Error)> ReadMasterCore<TValue, TMaster>(
         IObservable<(bool Connected, Exception? Error, TMaster? Master)> source,
         Func<TMaster, Task<TValue[]>> readAsync,

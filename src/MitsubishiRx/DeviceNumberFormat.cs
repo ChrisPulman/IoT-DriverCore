@@ -16,14 +16,14 @@ namespace IoT.Driver.MitsubishiRx;
 public enum DeviceNumberFormat
 {
     /// <summary>Represents the Decimal option.</summary>
-    Decimal,
+    Decimal = 0,
 
     /// <summary>Represents the Hexadecimal option.</summary>
-    Hexadecimal,
+    Hexadecimal = 1,
 
     /// <summary>Represents the Octal option.</summary>
-    Octal,
+    Octal = 2,
 
     /// <summary>Represents the XyVariable option.</summary>
-    XyVariable,
+    XyVariable = 3,
 }

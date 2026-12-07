@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using TwinCAT;
 using TwinCAT.Ads;
 using TwinCAT.Ads.TypeSystem;
@@ -56,12 +57,15 @@ internal sealed class AdsClientRuntime : IAdsClientRuntime
     public int? Port => _client.Address?.Port;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(int port) => _client.Connect(port);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(string adsAddress, int port) => _client.Connect(adsAddress, port);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint CreateVariableHandle(string variable) => _client.CreateVariableHandle(variable);
 
     /// <inheritdoc/>
@@ -107,23 +111,29 @@ internal sealed class AdsClientRuntime : IAdsClientRuntime
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public object ReadAny(uint handle, Type type) => _client.ReadAny(handle, type);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public object ReadAny(uint handle, Type type, int[] lengths) => _client.ReadAny(handle, type, lengths);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public StateInfo ReadState() => _client.ReadState();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteAny(uint handle, object value) => _client.WriteAny(handle, value);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteControl(StateInfo state) => _client.WriteControl(state);
 
     /// <summary>Converts native value changes to a disposable observable.</summary>
     /// <param name="symbol">The native value symbol.</param>
     /// <returns>The sequence of values supplied by the symbol.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<object> ObserveSymbolValue(IValueSymbol symbol) =>
         Observable.Create<object>(observer =>
         {
@@ -135,6 +145,7 @@ internal sealed class AdsClientRuntime : IAdsClientRuntime
         });
 
     /// <summary>Rejects subscriptions after the native connection is disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The native connection has been disposed.</exception>
     private void ThrowIfDisposed()
     {
 #if NET

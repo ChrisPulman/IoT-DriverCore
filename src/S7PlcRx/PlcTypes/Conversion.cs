@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.PlcTypes;
 #else
@@ -15,6 +17,7 @@ internal static class Conversion
     /// <param name="data">The data to be modified.</param>
     /// <param name="index">The zero-based index of the bit to set.</param>
     /// <param name="value">The Boolean value to assign to the bit.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void SetBit(ref byte data, int index, bool value) =>
         ConversionExtensions.SetBit(ref data, index, value);
 }

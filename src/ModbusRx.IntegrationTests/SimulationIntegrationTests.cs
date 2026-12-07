@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
@@ -13,6 +14,7 @@ using IoT.Driver.ModbusRx.Device;
 namespace IoT.Driver.ModbusRx.IntegrationTests;
 
 /// <summary>Integration tests for simulation and data generation.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulationIntegrationTests: {_disposables}")]
 public sealed class SimulationIntegrationTests : IDisposable
 {
     /// <summary>The Modbus slave address used by simulation tests.</summary>
@@ -52,14 +54,13 @@ public sealed class SimulationIntegrationTests : IDisposable
     private readonly List<IDisposable> _disposables = [];
 
     /// <summary>Disposes test resources.</summary>
-    public void Dispose()
-    {
-        Dispose(true);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Dispose(true);
 
     /// <summary>Tests that simulation generates realistic sine wave data.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
-    public void SimulationDataProvider_SineWaveGeneration_ShouldBeRealistic()
+    public async Task SimulationDataProvider_SineWaveGeneration_ShouldBeRealistic()
     {
         // Arrange
         const int length = 360; // One full cycle in degrees
@@ -69,22 +70,23 @@ public sealed class SimulationIntegrationTests : IDisposable
         var sineData = SimulationDataProvider.GenerateSineWave(length, amplitude, 1.0, 0.0);
 
         // Assert
-        Assert.Equal(length, sineData.Length);
+        await TUnit.Assertions.Assert.That(sineData.Length).IsEqualTo(length);
 
         // Check that we have a proper sine wave
-        Assert.Equal((ushort)amplitude, sineData[0]); // sin(0) = 0, shifted by amplitude
-        Assert.True(sineData[90] > amplitude); // sin(90 degrees) = 1, should be > amplitude
-        Assert.Equal((ushort)amplitude, sineData[180]); // sin(180 degrees) = 0, shifted by amplitude
-        Assert.True(sineData[270] < amplitude); // sin(270 degrees) = -1, should be < amplitude
+        await TUnit.Assertions.Assert.That(sineData[0]).IsEqualTo((ushort)amplitude); // sin(0) = 0, shifted by amplitude
+        await TUnit.Assertions.Assert.That(sineData[90] > amplitude).IsTrue(); // sin(90 degrees) = 1, should be > amplitude
+        await TUnit.Assertions.Assert.That(sineData[180]).IsEqualTo((ushort)amplitude); // sin(180 degrees) = 0, shifted by amplitude
+        await TUnit.Assertions.Assert.That(sineData[270] < amplitude).IsTrue(); // sin(270 degrees) = -1, should be < amplitude
     }
 
     /// <summary>Tests square wave generation with different duty cycles.</summary>
     /// <param name="dutyCycle">The duty cycle to test.</param>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
     [TUnit.Core.Arguments(0.25)]
     [TUnit.Core.Arguments(0.5)]
     [TUnit.Core.Arguments(0.75)]
-    public void SimulationDataProvider_SquareWaveGeneration_ShouldRespectDutyCycle(double dutyCycle)
+    public async Task SimulationDataProvider_SquareWaveGeneration_ShouldRespectDutyCycle(double dutyCycle)
     {
         // Arrange
         const int length = 100;
@@ -99,7 +101,7 @@ public sealed class SimulationIntegrationTests : IDisposable
         var actualHighCount = CountEqual(squareData, highValue);
 
         // Allow for rounding differences
-        Assert.True(Math.Abs(actualHighCount - expectedHighCount) <= 1);
+        await TUnit.Assertions.Assert.That(Math.Abs(actualHighCount - expectedHighCount) <= 1).IsTrue();
     }
 
     /// <summary>Tests that simulation provider can run continuously.</summary>
@@ -135,7 +137,7 @@ public sealed class SimulationIntegrationTests : IDisposable
         };
 
         // Assert
-        Assert.True(HasAnyChange(initialValues, finalValues));
+        await TUnit.Assertions.Assert.That(HasAnyChange(initialValues, finalValues)).IsTrue();
     }
 
     /// <summary>Tests different simulation types produce different patterns.</summary>
@@ -167,7 +169,7 @@ public sealed class SimulationIntegrationTests : IDisposable
         var values1 = CopyFirst(dataStore1.HoldingRegisters, RegisterReadCount);
         var values2 = CopyFirst(dataStore2.HoldingRegisters, RegisterReadCount);
 
-        Assert.False(SequenceEqual(values1, values2));
+        await TUnit.Assertions.Assert.That(SequenceEqual(values1, values2)).IsFalse();
     }
 
     /// <summary>Tests that server with simulation can handle real client connections.</summary>
@@ -196,12 +198,13 @@ public sealed class SimulationIntegrationTests : IDisposable
         var reading2 = await master.ReadHoldingRegistersAsync(SlaveAddress, 0, RegisterReadCount);
 
         // Assert - Data should have changed due to simulation
-        Assert.False(SequenceEqual(reading1, reading2));
+        await TUnit.Assertions.Assert.That(SequenceEqual(reading1, reading2)).IsFalse();
     }
 
     /// <summary>Tests boolean pattern generation for coils and inputs.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
-    public void SimulationDataProvider_BooleanPatterns_ShouldBeCorrect()
+    public async Task SimulationDataProvider_BooleanPatterns_ShouldBeCorrect()
     {
         // Arrange
         using var provider = new SimulationDataProvider();
@@ -209,27 +212,34 @@ public sealed class SimulationIntegrationTests : IDisposable
 
         // Act & Assert - AllTrue pattern
         var allTrue = provider.GenerateBooleanPattern(length, BooleanPattern.AllTrue);
-        Assert.All(allTrue, Assert.True);
+        foreach (var value in allTrue)
+        {
+            await TUnit.Assertions.Assert.That(value).IsTrue();
+        }
 
         // Act & Assert - AllFalse pattern
         var allFalse = provider.GenerateBooleanPattern(length, BooleanPattern.AllFalse);
-        Assert.All(allFalse, Assert.False);
+        foreach (var value in allFalse)
+        {
+            await TUnit.Assertions.Assert.That(value).IsFalse();
+        }
 
         // Act & Assert - Alternating pattern
         var alternating = provider.GenerateBooleanPattern(length, BooleanPattern.Alternating);
         for (var i = 0; i < length; i++)
         {
-            Assert.Equal(i % SecondRegisterIndex == 0, alternating[i]);
+            await TUnit.Assertions.Assert.That(alternating[i]).IsEqualTo(i % SecondRegisterIndex == 0);
         }
 
         // Act & Assert - Random pattern (should have variation)
         var random = provider.GenerateBooleanPattern(PatternComparisonDelayMilliseconds, BooleanPattern.Random);
-        Assert.True(HasVariation(random)); // Should have both true and false
+        await TUnit.Assertions.Assert.That(HasVariation(random)).IsTrue(); // Should have both true and false
     }
 
     /// <summary>Tests that sawtooth wave increases linearly.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
-    public void SimulationDataProvider_SawtoothWave_ShouldIncreaseLinearly()
+    public async Task SimulationDataProvider_SawtoothWave_ShouldIncreaseLinearly()
     {
         // Arrange
         const int length = 10;
@@ -240,20 +250,21 @@ public sealed class SimulationIntegrationTests : IDisposable
         var sawtoothData = SimulationDataProvider.GenerateSawtoothWave(length, maxValue, minValue);
 
         // Assert
-        Assert.Equal(length, sawtoothData.Length);
-        Assert.Equal(minValue, sawtoothData[0]);
-        Assert.Equal(maxValue, sawtoothData[^1]);
+        await TUnit.Assertions.Assert.That(sawtoothData.Length).IsEqualTo(length);
+        await TUnit.Assertions.Assert.That(sawtoothData[0]).IsEqualTo(minValue);
+        await TUnit.Assertions.Assert.That(sawtoothData[^1]).IsEqualTo(maxValue);
 
         // Check that values increase
         for (var i = 1; i < length; i++)
         {
-            Assert.True(sawtoothData[i] >= sawtoothData[i - 1]);
+            await TUnit.Assertions.Assert.That(sawtoothData[i] >= sawtoothData[i - 1]).IsTrue();
         }
     }
 
     /// <summary>Tests comprehensive simulation with mixed data types.</summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
-    public void SimulationDataProvider_MixedDataTypes_ShouldLoadCorrectly()
+    public async Task SimulationDataProvider_MixedDataTypes_ShouldLoadCorrectly()
     {
         // Arrange
         using var provider = new SimulationDataProvider();
@@ -263,29 +274,23 @@ public sealed class SimulationIntegrationTests : IDisposable
         provider.LoadTestPattern(dataStore, TestPattern.CountingUp);
 
         // Check holding registers (counting up) - use 1-based indexing
-        Assert.Equal(0, dataStore.HoldingRegisters[FirstRegisterIndex]); // First real value
-        Assert.Equal(1, dataStore.HoldingRegisters[SecondRegisterIndex]); // Second real value
-        Assert.Equal(
-            ThirdRegisterExpectedValue,
-            dataStore.HoldingRegisters[ThirdRegisterIndex]); // Third real value
+        await TUnit.Assertions.Assert.That(dataStore.HoldingRegisters[FirstRegisterIndex]).IsEqualTo((ushort)0); // First real value
+        await TUnit.Assertions.Assert.That(dataStore.HoldingRegisters[SecondRegisterIndex]).IsEqualTo((ushort)1); // Second real value
+        await TUnit.Assertions.Assert.That(dataStore.HoldingRegisters[ThirdRegisterIndex]).IsEqualTo(ThirdRegisterExpectedValue); // Third real value
 
         // Check that input registers match
-        Assert.Equal(
-            dataStore.HoldingRegisters[FirstRegisterIndex],
-            dataStore.InputRegisters[FirstRegisterIndex]);
-        Assert.Equal(
-            dataStore.HoldingRegisters[SecondRegisterIndex],
-            dataStore.InputRegisters[SecondRegisterIndex]);
+        await TUnit.Assertions.Assert.That(dataStore.InputRegisters[FirstRegisterIndex]).IsEqualTo(dataStore.HoldingRegisters[FirstRegisterIndex]);
+        await TUnit.Assertions.Assert.That(dataStore.InputRegisters[SecondRegisterIndex]).IsEqualTo(dataStore.HoldingRegisters[SecondRegisterIndex]);
 
         // Check coils (should reflect register values) - use 1-based indexing
-        Assert.False(dataStore.CoilDiscretes[FirstRegisterIndex]); // 0 % 2 == 0 -> false
-        Assert.True(dataStore.CoilDiscretes[SecondRegisterIndex]); // 1 % 2 == 1 -> true
-        Assert.False(dataStore.CoilDiscretes[ThirdRegisterIndex]); // 2 % 2 == 0 -> false
+        await TUnit.Assertions.Assert.That(dataStore.CoilDiscretes[FirstRegisterIndex]).IsFalse(); // 0 % 2 == 0 -> false
+        await TUnit.Assertions.Assert.That(dataStore.CoilDiscretes[SecondRegisterIndex]).IsTrue(); // 1 % 2 == 1 -> true
+        await TUnit.Assertions.Assert.That(dataStore.CoilDiscretes[ThirdRegisterIndex]).IsFalse(); // 2 % 2 == 0 -> false
 
         // Check inputs (inverted coils) - use 1-based indexing
-        Assert.True(dataStore.InputDiscretes[FirstRegisterIndex]); // !false
-        Assert.False(dataStore.InputDiscretes[SecondRegisterIndex]); // !true
-        Assert.True(dataStore.InputDiscretes[ThirdRegisterIndex]); // !false
+        await TUnit.Assertions.Assert.That(dataStore.InputDiscretes[FirstRegisterIndex]).IsTrue(); // !false
+        await TUnit.Assertions.Assert.That(dataStore.InputDiscretes[SecondRegisterIndex]).IsFalse(); // !true
+        await TUnit.Assertions.Assert.That(dataStore.InputDiscretes[ThirdRegisterIndex]).IsTrue(); // !false
     }
 
     /// <summary>Copies the first values from the specified collection.</summary>

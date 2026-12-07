@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
 using IoT.Driver.ModbusRx.Server.UI.Data;
@@ -13,6 +14,7 @@ using MainModbusServerExtensions = global::IoT.Driver.ModbusRx.ModbusServerExten
 namespace IoT.Driver.ModbusRx.Server.UI.Visualization;
 
 /// <summary>ViewModel for Modbus server visualization using ReactiveUI.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusServerViewModel: {HoldingRegisters}")]
 public partial class ModbusServerViewModel : ReactiveObject, IDisposable
 {
     /// <summary>The default Modbus endpoint port.</summary>
@@ -81,11 +83,12 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
     private string _statusMessage = "Ready";
 
     /// <summary>A value indicating whether this instance has been disposed.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>Initializes a new instance of the <see cref="ModbusServerViewModel"/> class.</summary>
     /// <param name="configurationService">The configuration service.</param>
     /// <param name="dispatchToUi">Schedules an action on the UI thread.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>configurationService</c> is <see langword="null"/>.</exception>
     public ModbusServerViewModel(ConfigurationService configurationService, Action<Action> dispatchToUi)
     {
         _configurationService = configurationService ?? throw new ArgumentNullException(nameof(configurationService));
@@ -166,18 +169,13 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0 || !disposing)
         {
             return;
         }
 
-        if (disposing)
-        {
-            _disposables.Dispose();
-            _server?.Dispose();
-        }
-
-        _disposedValue = true;
+        _disposables.Dispose();
+        _server?.Dispose();
     }
 
     /// <summary>Updates a register collection from a value buffer.</summary>
@@ -243,6 +241,7 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
     /// <summary>Creates a command for a synchronous action without exposing a unit result type in source.</summary>
     /// <param name="execute">The action to execute.</param>
     /// <returns>The configured command.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ReactiveCommand<object?, object?> CreateCommand(Action execute) =>
         ReactiveCommand.Create<object?, object?>(_ =>
         {
@@ -254,6 +253,7 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
     /// <param name="execute">The action to execute.</param>
     /// <param name="canExecute">The command availability stream.</param>
     /// <returns>The configured command.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ReactiveCommand<object?, object?> CreateCommand(Func<Task> execute, IObservable<bool> canExecute) =>
         ReactiveCommand.CreateFromTask<object?, object?>(
             async _ =>
@@ -333,7 +333,7 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
         _disposables.Add(subscription);
 
         // Monitor simulation mode changes
-        _ = this.WhenAnyValue(x => x.SimulationMode)
+        _ = this.WhenAnyValue(static x => x.SimulationMode)
             .Skip(1) // Skip initial value
             .Subscribe(enabled =>
             {
@@ -384,9 +384,14 @@ public partial class ModbusServerViewModel : ReactiveObject, IDisposable
                             clientConfig.Address,
                             clientConfig.Port,
                             clientConfig.SlaveId),
-                        _ => throw new NotSupportedException(
-                            $"Connection type {clientConfig.ConnectionType} not supported"),
+                        _ => null,
                     };
+                    if (clientSubscription is null)
+                    {
+                        StatusMessage = $"Error adding client {clientConfig.Name}: Connection type {clientConfig.ConnectionType} not supported";
+                        continue;
+                    }
+
                     _disposables.Add(clientSubscription);
                 }
                 catch (Exception ex)

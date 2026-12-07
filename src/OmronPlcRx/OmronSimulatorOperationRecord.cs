@@ -14,6 +14,7 @@ namespace IoT.Driver.OmronPlcRx;
 /// <param name="TagName">Optional logical tag name.</param>
 /// <param name="Value">Optional operation value.</param>
 /// <param name="Succeeded">Whether the operation succeeded.</param>
+[System.Diagnostics.DebuggerDisplay("OmronSimulatorOperationRecord: {ToString(),nq}")]
 public sealed record OmronSimulatorOperationRecord(
     long Sequence,
     OmronSimulatorOperation Operation,

@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace IoT.Driver.S7PlcRx.Mock;
@@ -13,6 +14,7 @@ namespace IoT.Driver.S7PlcRx.Mock;
 /// The server implements COTP setup, S7 communication negotiation, ReadVar, WriteVar, multi-item requests and the CPU
 /// information SZLs used by <c>RxS7</c>. Memory remains registered across stop/start cycles.
 /// </remarks>
+[System.Diagnostics.DebuggerDisplay("ManagedS7Server: {Memory}")]
 public sealed class ManagedS7Server : IDisposable
 {
     /// <summary>The default ISO-on-TCP port.</summary>
@@ -192,6 +194,7 @@ public sealed class ManagedS7Server : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="ManagedS7Server"/> class.</summary>
     /// <param name="memory">The memory store.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>memory is null</c>.</exception>
     public ManagedS7Server(ManagedS7Memory memory)
     {
 #if NET8_0_OR_GREATER
@@ -237,6 +240,7 @@ public sealed class ManagedS7Server : IDisposable
 
     /// <summary>Queues a single-use fault.</summary>
     /// <param name="fault">The scripted fault.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>fault is null</c>.</exception>
     public void EnqueueFault(S7ServerFault fault)
     {
 #if NET8_0_OR_GREATER
@@ -265,15 +269,19 @@ public sealed class ManagedS7Server : IDisposable
     }
 
     /// <summary>Starts listening on the loopback address and default ISO-on-TCP port.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Start() => Start("127.0.0.1", DefaultPort);
 
     /// <summary>Starts listening on the default ISO-on-TCP port.</summary>
     /// <param name="address">The bind address.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Start(string address) => Start(address, DefaultPort);
 
     /// <summary>Starts listening.</summary>
     /// <param name="address">The bind address.</param>
     /// <param name="port">The ISO-on-TCP port.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(address)</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>port is &lt; IPEndPoint.MinPort or &gt; IPEndPoint.MaxPort</c>.</exception>
     public void Start(string address, int port)
     {
 #if NET8_0_OR_GREATER
@@ -359,6 +367,241 @@ public sealed class ManagedS7Server : IDisposable
         _cancellation = null;
     }
 
+    /// <summary>Classifies an incoming frame.</summary>
+    /// <param name="frame">The complete TPKT frame.</param>
+    /// <returns>The corresponding simulated server operation.</returns>
+    internal static S7ServerOperation Classify(byte[] frame)
+    {
+        if (frame.Length > 5 && frame[5] == 0xe0)
+        {
+            return S7ServerOperation.Connect;
+        }
+
+        if (frame.Length <= 17 || frame[7] != 0x32)
+        {
+            return S7ServerOperation.Any;
+        }
+
+        return frame[8] == 0x07 ? S7ServerOperation.Szl : frame[17] switch
+        {
+            0xf0 => S7ServerOperation.Setup,
+            0x04 => S7ServerOperation.Read,
+            0x05 => S7ServerOperation.Write,
+            _ => S7ServerOperation.Any,
+        };
+    }
+
+    /// <summary>Copies an S7 PDU reference.</summary>
+    /// <param name="request">The request frame.</param>
+    /// <param name="response">The response frame.</param>
+    internal static void CopyPduReference(byte[] request, byte[] response)
+    {
+        if (request.Length <= 12 || response.Length <= 12)
+        {
+            return;
+        }
+
+        response[11] = request[11];
+        response[12] = request[12];
+    }
+
+    /// <summary>Builds a one-packet SZL response.</summary>
+    /// <param name="request">The SZL request.</param>
+    /// <param name="returnCode">The scripted return code.</param>
+    /// <returns>The SZL response.</returns>
+    internal static byte[] BuildSzlResponse(byte[] request, byte returnCode)
+    {
+        var szlId = request.Length > SzlIdentifierOffset + 1
+            ? ReadUInt16(request, SzlIdentifierOffset)
+            : (ushort)0;
+        var payload = szlId switch
+        {
+            0x001c => CreateCpuInformation(),
+            0x0011 => CreateOrderCode(),
+            _ => Array.Empty<byte>(),
+        };
+        var response = new byte[SzlPayloadOffset + payload.Length];
+        response[0] = 0x03;
+        response[3] = (byte)response.Length;
+        response[4] = 0x02;
+        response[5] = 0xf0;
+        response[6] = 0x80;
+        response[7] = 0x32;
+        response[8] = 0x07;
+        CopyPduReference(request, response);
+        response[14] = 0x0c;
+        WriteUInt16(response, SzlHeaderDataLengthOffset, (ushort)(payload.Length + SzlDataOverhead));
+        response[19] = 0x12;
+        response[20] = 0x08;
+        response[21] = 0x12;
+        response[22] = 0x44;
+        response[23] = 0x01;
+        response[24] = 0x01;
+        response[26] = 0;
+        response[29] = returnCode;
+        response[30] = 0x09;
+        WriteUInt16(response, SzlDataLengthOffset, (ushort)(payload.Length + SzlMetadataLength));
+        WriteUInt16(response, SzlTotalLengthOffset, (ushort)payload.Length);
+        payload.CopyTo(response, SzlPayloadOffset);
+        return response;
+    }
+
+    /// <summary>Builds an S7 setup-communication response.</summary>
+    /// <param name="request">The setup-communication request.</param>
+    /// <returns>The setup-communication response.</returns>
+    internal byte[] BuildSetupResponse(byte[] request)
+    {
+        var requested = request.Length > SetupRequestedPduOffset + 1
+            ? ReadUInt16(request, SetupRequestedPduOffset)
+            : PduLength;
+        var negotiated = Math.Min(PduLength, requested);
+        byte[] response =
+        [
+            0x03, 0x00, 0x00, 0x1b, 0x02, 0xf0, 0x80,
+            0x32, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0x08, 0x00, 0x00,
+            0x00, 0x00, 0xf0, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+        ];
+        CopyPduReference(request, response);
+        WriteUInt16(response, SetupResponsePduOffset, negotiated);
+        return response;
+    }
+
+    /// <summary>Accepts clients until stopped.</summary>
+    /// <param name="listener">The active TCP listener.</param>
+    /// <param name="cancellationToken">The shutdown token.</param>
+    /// <returns>A task representing the accept loop.</returns>
+    internal async Task AcceptLoopAsync(TcpListener listener, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            TcpClient client;
+            try
+            {
+#if NET8_0_OR_GREATER
+                client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+#else
+                client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+#endif
+            }
+            catch (Exception ex) when (
+                ex is InvalidOperationException or ObjectDisposedException or OperationCanceledException or SocketException)
+            {
+                return;
+            }
+
+            client.NoDelay = true;
+            lock (_syncRoot)
+            {
+                if (!IsRunning)
+                {
+                    client.Dispose();
+                    return;
+                }
+
+                _clients.Add(client);
+                _ = _clientSessions.RemoveAll(static session => session.Completion.IsCompleted);
+                _clientSessions.Add(new(this, client, cancellationToken));
+            }
+        }
+    }
+
+    /// <summary>Builds a ReadVar response.</summary>
+    /// <param name="request">The ReadVar request.</param>
+    /// <param name="scriptedReturnCode">The scripted item return code.</param>
+    /// <returns>The ReadVar AckData response.</returns>
+    internal byte[] BuildReadResponse(byte[] request, byte scriptedReturnCode)
+    {
+        var itemCount = request.Length > 18 ? request[18] : (byte)0;
+        var data = new List<byte>();
+        var specOffset = VariableSpecificationOffset;
+        for (var i = 0; i < itemCount; i++, specOffset += VariableSpecificationLength)
+        {
+            var returnCode = scriptedReturnCode;
+            byte[] value = [];
+            if (returnCode == SuccessReturnCode)
+            {
+                try
+                {
+                    var spec = ParseVariableSpecification(request, specOffset);
+                    value = Memory.Read(spec.Area, spec.DbNumber, spec.Offset, spec.Count);
+                }
+                catch (Exception ex) when (
+                    ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
+                {
+                    returnCode = AddressOutOfRangeReturnCode;
+                }
+            }
+
+            data.Add(returnCode);
+            data.Add(0x04);
+            AddUInt16(data, (ushort)(value.Length * BitsPerByte));
+            data.AddRange(value);
+            if ((value.Length & 1) == 1 && i < itemCount - 1)
+            {
+                data.Add(0);
+            }
+        }
+
+        _ = Interlocked.Increment(ref _readCount);
+        return BuildAckDataResponse(request, 0x04, itemCount, data);
+    }
+
+    /// <summary>Builds a WriteVar response and applies successful writes.</summary>
+    /// <param name="request">The WriteVar request.</param>
+    /// <param name="scriptedReturnCode">The scripted item return code.</param>
+    /// <returns>The WriteVar AckData response.</returns>
+    internal byte[] BuildWriteResponse(byte[] request, byte scriptedReturnCode)
+    {
+        var itemCount = request.Length > 18 ? request[18] : (byte)0;
+        var parameterLength = request.Length > ParameterLengthOffset + 1
+            ? ReadUInt16(request, ParameterLengthOffset)
+            : 0;
+        var dataOffset = RequestHeaderLength + parameterLength;
+        var returnCodes = new List<byte>(itemCount);
+        for (var i = 0; i < itemCount; i++)
+        {
+            var returnCode = scriptedReturnCode;
+            if (dataOffset + ItemDataHeaderLength > request.Length)
+            {
+                returnCodes.Add(AddressOutOfRangeReturnCode);
+                continue;
+            }
+
+            var bitLength = ReadUInt16(request, dataOffset + TpktLengthOffset);
+            var byteLength = (bitLength + BitsPerByte - 1) / BitsPerByte;
+            var valueOffset = dataOffset + ItemDataHeaderLength;
+            if (valueOffset + byteLength > request.Length)
+            {
+                returnCodes.Add(AddressOutOfRangeReturnCode);
+                continue;
+            }
+
+            if (returnCode == SuccessReturnCode)
+            {
+                try
+                {
+                    var spec = ParseVariableSpecification(
+                        request,
+                        VariableSpecificationOffset + (i * VariableSpecificationLength));
+                    var value = new byte[byteLength];
+                    Buffer.BlockCopy(request, valueOffset, value, 0, byteLength);
+                    Memory.Write(spec.Area, spec.DbNumber, spec.Offset, value);
+                }
+                catch (Exception ex) when (
+                    ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
+                {
+                    returnCode = AddressOutOfRangeReturnCode;
+                }
+            }
+
+            returnCodes.Add(returnCode);
+            dataOffset = valueOffset + byteLength + ((byteLength & 1) == 1 ? 1 : 0);
+        }
+
+        _ = Interlocked.Increment(ref _writeCount);
+        return BuildAckDataResponse(request, 0x05, itemCount, returnCodes);
+    }
+
     /// <summary>Drains listener and client tasks before releasing their cancellation source.</summary>
     /// <param name="shutdownTasks">The tasks owned by the stopped server generation.</param>
     /// <param name="cancellation">The cancellation source owned by the stopped server generation.</param>
@@ -404,30 +647,6 @@ public sealed class ManagedS7Server : IDisposable
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
         return signal.Wait(timeout);
-    }
-
-    /// <summary>Classifies an incoming frame.</summary>
-    /// <param name="frame">The complete TPKT frame.</param>
-    /// <returns>The corresponding simulated server operation.</returns>
-    private static S7ServerOperation Classify(byte[] frame)
-    {
-        if (frame.Length > 5 && frame[5] == 0xe0)
-        {
-            return S7ServerOperation.Connect;
-        }
-
-        if (frame.Length <= 17 || frame[7] != 0x32)
-        {
-            return S7ServerOperation.Any;
-        }
-
-        return frame[8] == 0x07 ? S7ServerOperation.Szl : frame[17] switch
-        {
-            0xf0 => S7ServerOperation.Setup,
-            0x04 => S7ServerOperation.Read,
-            0x05 => S7ServerOperation.Write,
-            _ => S7ServerOperation.Any,
-        };
     }
 
     /// <summary>Consumes and applies one matching fault.</summary>
@@ -530,10 +749,11 @@ public sealed class ManagedS7Server : IDisposable
     /// <param name="request">The request frame.</param>
     /// <param name="offset">The start of the variable specification.</param>
     /// <returns>The parsed variable specification.</returns>
+    /// <exception cref="InvalidDataException">The request contains an invalid or unsupported S7ANY specification.</exception>
     private static VariableSpecification ParseVariableSpecification(byte[] request, int offset)
     {
-        if (offset < 0 || offset + VariableSpecificationLength > request.Length ||
-            request[offset] != 0x12 || request[offset + S7AnySyntaxOffset] != 0x10)
+        if (offset < 0 || offset + VariableSpecificationLength > request.Length
+            || request[offset] != 0x12 || request[offset + S7AnySyntaxOffset] != 0x10)
         {
             throw new InvalidDataException("Invalid S7ANY variable specification.");
         }
@@ -551,9 +771,9 @@ public sealed class ManagedS7Server : IDisposable
         var dbNumber = ReadUInt16(request, offset + S7AnyDbNumberOffset);
         var count = ReadUInt16(request, offset + S7AnyCountOffset);
         var address =
-            (request[offset + S7AnyAddressHighOffset] << HighAddressShift) |
-            (request[offset + S7AnyAddressMiddleOffset] << BitsPerByte) |
-            request[offset + S7AnyAddressLowOffset];
+            (request[offset + S7AnyAddressHighOffset] << HighAddressShift)
+            | (request[offset + S7AnyAddressMiddleOffset] << BitsPerByte)
+            | request[offset + S7AnyAddressLowOffset];
         var byteOffset = area is S7MemoryArea.Timer or S7MemoryArea.Counter
             ? address
             : address / BitsPerByte;
@@ -580,8 +800,8 @@ public sealed class ManagedS7Server : IDisposable
 
         var frame = new byte[length];
         Buffer.BlockCopy(header, 0, frame, 0, header.Length);
-        return length == header.Length ||
-            await ReadExactAsync(stream, frame, length - header.Length, cancellationToken, header.Length)
+        return length == header.Length
+            || await ReadExactAsync(stream, frame, length - header.Length, cancellationToken, header.Length)
                 .ConfigureAwait(false)
             ? frame
             : null;
@@ -660,20 +880,6 @@ public sealed class ManagedS7Server : IDisposable
         Buffer.BlockCopy(bytes, 0, destination, offset, Math.Min(length, bytes.Length));
     }
 
-    /// <summary>Copies an S7 PDU reference.</summary>
-    /// <param name="request">The request frame.</param>
-    /// <param name="response">The response frame.</param>
-    private static void CopyPduReference(byte[] request, byte[] response)
-    {
-        if (request.Length <= 12 || response.Length <= 12)
-        {
-            return;
-        }
-
-        response[11] = request[11];
-        response[12] = request[12];
-    }
-
     /// <summary>Reads an unsigned big-endian word.</summary>
     /// <param name="buffer">The source buffer.</param>
     /// <param name="offset">The word offset.</param>
@@ -698,86 +904,6 @@ public sealed class ManagedS7Server : IDisposable
     {
         destination.Add((byte)(value >> 8));
         destination.Add((byte)value);
-    }
-
-    /// <summary>Builds a one-packet SZL response.</summary>
-    /// <param name="request">The SZL request.</param>
-    /// <param name="returnCode">The scripted return code.</param>
-    /// <returns>The SZL response.</returns>
-    private static byte[] BuildSzlResponse(byte[] request, byte returnCode)
-    {
-        var szlId = request.Length > SzlIdentifierOffset + 1
-            ? ReadUInt16(request, SzlIdentifierOffset)
-            : (ushort)0;
-        var payload = szlId switch
-        {
-            0x001c => CreateCpuInformation(),
-            0x0011 => CreateOrderCode(),
-            _ => Array.Empty<byte>(),
-        };
-        var response = new byte[SzlPayloadOffset + payload.Length];
-        response[0] = 0x03;
-        response[3] = (byte)response.Length;
-        response[4] = 0x02;
-        response[5] = 0xf0;
-        response[6] = 0x80;
-        response[7] = 0x32;
-        response[8] = 0x07;
-        CopyPduReference(request, response);
-        response[14] = 0x0c;
-        WriteUInt16(response, SzlHeaderDataLengthOffset, (ushort)(payload.Length + SzlDataOverhead));
-        response[19] = 0x12;
-        response[20] = 0x08;
-        response[21] = 0x12;
-        response[22] = 0x44;
-        response[23] = 0x01;
-        response[24] = 0x01;
-        response[26] = 0;
-        response[29] = returnCode;
-        response[30] = 0x09;
-        WriteUInt16(response, SzlDataLengthOffset, (ushort)(payload.Length + SzlMetadataLength));
-        WriteUInt16(response, SzlTotalLengthOffset, (ushort)payload.Length);
-        payload.CopyTo(response, SzlPayloadOffset);
-        return response;
-    }
-
-    /// <summary>Accepts clients until stopped.</summary>
-    /// <param name="listener">The active TCP listener.</param>
-    /// <param name="cancellationToken">The shutdown token.</param>
-    /// <returns>A task representing the accept loop.</returns>
-    private async Task AcceptLoopAsync(TcpListener listener, CancellationToken cancellationToken)
-    {
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            TcpClient client;
-            try
-            {
-#if NET8_0_OR_GREATER
-                client = await listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
-#else
-                client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
-#endif
-            }
-            catch (Exception ex) when (
-                ex is InvalidOperationException or ObjectDisposedException or OperationCanceledException or SocketException)
-            {
-                return;
-            }
-
-            client.NoDelay = true;
-            lock (_syncRoot)
-            {
-                if (!IsRunning)
-                {
-                    client.Dispose();
-                    return;
-                }
-
-                _clients.Add(client);
-                _ = _clientSessions.RemoveAll(static session => session.Completion.IsCompleted);
-                _clientSessions.Add(new(this, client, cancellationToken));
-            }
-        }
     }
 
     /// <summary>Captures the listener and active-client tasks that must finish during shutdown.</summary>
@@ -900,124 +1026,8 @@ public sealed class ManagedS7Server : IDisposable
         return null;
     }
 
-    /// <summary>Builds an S7 setup-communication response.</summary>
-    /// <param name="request">The setup-communication request.</param>
-    /// <returns>The setup-communication response.</returns>
-    private byte[] BuildSetupResponse(byte[] request)
-    {
-        var requested = request.Length > SetupRequestedPduOffset + 1
-            ? ReadUInt16(request, SetupRequestedPduOffset)
-            : PduLength;
-        var negotiated = Math.Min(PduLength, requested);
-        byte[] response =
-        [
-            0x03, 0x00, 0x00, 0x1b, 0x02, 0xf0, 0x80,
-            0x32, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0x08, 0x00, 0x00,
-            0x00, 0x00, 0xf0, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
-        ];
-        CopyPduReference(request, response);
-        WriteUInt16(response, SetupResponsePduOffset, negotiated);
-        return response;
-    }
-
-    /// <summary>Builds a ReadVar response.</summary>
-    /// <param name="request">The ReadVar request.</param>
-    /// <param name="scriptedReturnCode">The scripted item return code.</param>
-    /// <returns>The ReadVar AckData response.</returns>
-    private byte[] BuildReadResponse(byte[] request, byte scriptedReturnCode)
-    {
-        var itemCount = request.Length > 18 ? request[18] : (byte)0;
-        var data = new List<byte>();
-        var specOffset = VariableSpecificationOffset;
-        for (var i = 0; i < itemCount; i++, specOffset += VariableSpecificationLength)
-        {
-            var returnCode = scriptedReturnCode;
-            byte[] value = [];
-            if (returnCode == SuccessReturnCode)
-            {
-                try
-                {
-                    var spec = ParseVariableSpecification(request, specOffset);
-                    value = Memory.Read(spec.Area, spec.DbNumber, spec.Offset, spec.Count);
-                }
-                catch (Exception ex) when (
-                    ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
-                {
-                    returnCode = AddressOutOfRangeReturnCode;
-                }
-            }
-
-            data.Add(returnCode);
-            data.Add(0x04);
-            AddUInt16(data, (ushort)(value.Length * BitsPerByte));
-            data.AddRange(value);
-            if ((value.Length & 1) == 1 && i < itemCount - 1)
-            {
-                data.Add(0);
-            }
-        }
-
-        _ = Interlocked.Increment(ref _readCount);
-        return BuildAckDataResponse(request, 0x04, itemCount, data);
-    }
-
-    /// <summary>Builds a WriteVar response and applies successful writes.</summary>
-    /// <param name="request">The WriteVar request.</param>
-    /// <param name="scriptedReturnCode">The scripted item return code.</param>
-    /// <returns>The WriteVar AckData response.</returns>
-    private byte[] BuildWriteResponse(byte[] request, byte scriptedReturnCode)
-    {
-        var itemCount = request.Length > 18 ? request[18] : (byte)0;
-        var parameterLength = request.Length > ParameterLengthOffset + 1
-            ? ReadUInt16(request, ParameterLengthOffset)
-            : 0;
-        var dataOffset = RequestHeaderLength + parameterLength;
-        var returnCodes = new List<byte>(itemCount);
-        for (var i = 0; i < itemCount; i++)
-        {
-            var returnCode = scriptedReturnCode;
-            if (dataOffset + ItemDataHeaderLength > request.Length)
-            {
-                returnCodes.Add(AddressOutOfRangeReturnCode);
-                continue;
-            }
-
-            var bitLength = ReadUInt16(request, dataOffset + TpktLengthOffset);
-            var byteLength = (bitLength + BitsPerByte - 1) / BitsPerByte;
-            var valueOffset = dataOffset + ItemDataHeaderLength;
-            if (valueOffset + byteLength > request.Length)
-            {
-                returnCodes.Add(AddressOutOfRangeReturnCode);
-                continue;
-            }
-
-            if (returnCode == SuccessReturnCode)
-            {
-                try
-                {
-                    var spec = ParseVariableSpecification(
-                        request,
-                        VariableSpecificationOffset + (i * VariableSpecificationLength));
-                    var value = new byte[byteLength];
-                    Buffer.BlockCopy(request, valueOffset, value, 0, byteLength);
-                    Memory.Write(spec.Area, spec.DbNumber, spec.Offset, value);
-                }
-                catch (Exception ex) when (
-                    ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
-                {
-                    returnCode = AddressOutOfRangeReturnCode;
-                }
-            }
-
-            returnCodes.Add(returnCode);
-            dataOffset = valueOffset + byteLength + ((byteLength & 1) == 1 ? 1 : 0);
-        }
-
-        _ = Interlocked.Increment(ref _writeCount);
-        return BuildAckDataResponse(request, 0x05, itemCount, returnCodes);
-    }
-
     /// <summary>Throws after disposal.</summary>
+    /// <exception cref="ObjectDisposedException">The requested operation is invalid.</exception>
     private void ThrowIfDisposed()
     {
         if (!_disposed)

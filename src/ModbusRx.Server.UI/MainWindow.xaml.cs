@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace IoT.Driver.ModbusRx.Server.UI;
 
 /// <summary>Interaction logic for MainWindow.xaml.</summary>
+[System.Diagnostics.DebuggerDisplay("MainWindow: {ViewModel}")]
 public partial class MainWindow : IViewFor<ModbusServerViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
@@ -37,10 +38,7 @@ public partial class MainWindow : IViewFor<ModbusServerViewModel>
         // Setup Entity Framework
         var optionsBuilder = new DbContextOptionsBuilder<ModbusServerContext>();
         var databasePath = Path.Combine(Environment.CurrentDirectory, "modbusrx.db");
-        var connectionString = new SqliteConnectionStringBuilder
-        {
-            DataSource = databasePath,
-        }.ToString();
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath, }.ToString();
         _ = optionsBuilder.UseSqlite(connectionString);
 
         var context = new ModbusServerContext(optionsBuilder.Options);

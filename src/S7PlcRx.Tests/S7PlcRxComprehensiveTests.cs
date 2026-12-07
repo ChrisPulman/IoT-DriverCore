@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Mock;
 
@@ -746,10 +747,12 @@ public class S7PlcRxComprehensiveTests
     /// <summary>Validates that a scalar tag was registered.</summary>
     /// <param name="tag">The tag to validate.</param>
     /// <returns>A task that represents the asynchronous tag validation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task ValidateTag(ITag? tag) => Assert.That(tag, Is.Not.Null);
 
     /// <summary>Validates that an array tag was registered.</summary>
     /// <param name="tag">The tag to validate.</param>
     /// <returns>A task that represents the asynchronous array-tag validation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task ValidateArrayTag(ITag? tag) => ValidateTag(tag);
 }

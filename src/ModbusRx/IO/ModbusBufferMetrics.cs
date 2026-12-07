@@ -9,6 +9,7 @@ namespace IoT.Driver.ModbusRx.IO;
 #endif
 
 /// <summary>Provides deterministic operation counters for a <see cref="ModbusBufferManager"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusBufferMetrics: {RentOperations}")]
 public sealed class ModbusBufferMetrics
 {
     /// <summary>Initializes a new instance of the <see cref="ModbusBufferMetrics"/> class.</summary>

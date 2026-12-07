@@ -306,6 +306,9 @@ internal static class S7SymbolicTypeConversion
     /// <param name="softtype">The PLC soft datatype identifier.</param>
     /// <param name="maxStringLength">The configured PLC string capacity.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>array.Rank != 1 || array.GetLowerBound(0) != 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when <c>item.Flags != 0</c>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     internal static S7SymbolicValue FromClr(object value, uint softtype, int maxStringLength)
     {
 #if NETFRAMEWORK
@@ -354,6 +357,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="value">The value to convert or validate.</param>
     /// <param name="softtype">The PLC soft datatype identifier.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value is null</c>.</exception>
     internal static T ToClr<T>(S7SymbolicValue value, uint softtype)
     {
 #if NETFRAMEWORK
@@ -375,7 +379,7 @@ internal static class S7SymbolicTypeConversion
     private static S7SymbolicValue EncodeScalar(object value, uint softtype, int maxStringLength)
     {
         var wireType = WireType(softtype);
-        object payload = softtype switch
+        var payload = softtype switch
         {
             CharType => checked((byte)Require<char>(value)),
             WCharType => (ushort)Require<char>(value),
@@ -428,6 +432,8 @@ internal static class S7SymbolicTypeConversion
     /// <param name="softtype">The PLC soft datatype identifier.</param>
     /// <param name="target">The requested CLR type.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value.DataType != WireType(softtype)</c>.</exception>
+    /// <exception cref="InvalidCastException">Thrown when <c>!scalarArray &amp;&amp; value.Flags != 0</c>.</exception>
     private static object Decode(S7SymbolicValue value, uint softtype, Type target)
     {
         if (value.DataType != WireType(softtype))
@@ -489,6 +495,8 @@ internal static class S7SymbolicTypeConversion
     /// <param name="target">The requested CLR array type.</param>
     /// <param name="scalarArray">Whether the wire array represents a scalar datatype.</param>
     /// <returns>The decoded array.</returns>
+    /// <exception cref="InvalidCastException">Thrown when <code>target.GetArrayRank() != 1 || (value.Flags &amp; ArrayFlagMask) == 0 || value.Value is not IList items ||
+    /// scalarArray</code>.</exception>
     private static Array DecodeTypedArray(S7SymbolicValue value, uint softtype, Type target, bool scalarArray)
     {
         if (target.GetArrayRank() != 1 || (value.Flags & ArrayFlagMask) == 0 || value.Value is not IList items || scalarArray)
@@ -511,10 +519,11 @@ internal static class S7SymbolicTypeConversion
     /// <param name="softtype">The PLC soft datatype identifier.</param>
     /// <param name="target">The requested CLR type.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidCastException">Thrown when <c>!target.IsInstanceOfType(converted)</c>.</exception>
     private static object DecodeScalar(S7SymbolicValue value, uint softtype, Type target)
     {
         var raw = value.Value;
-        object converted = softtype switch
+        var converted = softtype switch
         {
             CharType => (char)Require<byte>(raw),
             WCharType => (char)Require<ushort>(raw),
@@ -537,6 +546,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="softtype">The PLC soft datatype identifier.</param>
     /// <param name="target">The requested CLR type.</param>
     /// <returns>The temporal value or unchanged wire scalar.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>raw</c> is <see langword="null"/>.</exception>
     private static object DecodeTemporal(object? raw, uint softtype, Type target) => softtype switch
     {
         TimeOfDayType when IsTarget(target, typeof(TimeSpan)) => TimeSpan.FromTicks(checked((long)Require<uint>(raw) * TimeSpan.TicksPerMillisecond)),
@@ -558,6 +568,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Gets the wire datatype for a supported PLC soft datatype.</summary>
     /// <param name="type">The PLC datatype to validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="NotSupportedException">The requested representation is unsupported.</exception>
     private static S7SymbolicDataType WireType(uint type) =>
         WireTypes.TryGetValue(type, out var wireType) ? wireType : throw new NotSupportedException($"PLC soft datatype {type} requires an explicit wire value.");
 
@@ -579,6 +590,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="value">The scalar to validate.</param>
     /// <param name="type">The declared wire datatype.</param>
     /// <returns>The validated scalar.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static object RequireSignedScalar(object value, S7SymbolicDataType type) => type switch
     {
         S7SymbolicDataType.SInt => Require<sbyte>(value),
@@ -595,11 +607,13 @@ internal static class S7SymbolicTypeConversion
     /// <typeparam name="T">The requested CLR value type.</typeparam>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidCastException">The operation cannot complete successfully.</exception>
     private static T Require<T>(object? value) => value is T typed ? typed : throw new InvalidCastException($"Expected {typeof(T).Name}.");
 
     /// <summary>Converts a calendar date to days since the PLC DATE epoch.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>TimeOnly.FromDateTime(date) != TimeOnly.MinValue</c>.</exception>
     private static ushort DateDays(object value)
     {
         if (value is not DateTime date)
@@ -623,6 +637,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="value">The value to convert or validate.</param>
     /// <param name="timeOfDay">True to require a time within one day.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>timeOfDay &amp;&amp; milliseconds &gt;= MillisecondsPerDay</c>.</exception>
     private static uint TimeMilliseconds(object value, bool timeOfDay)
     {
         var milliseconds = value is TimeSpan time ? checked((uint)ExactUnits(time.Ticks, TimeSpan.TicksPerMillisecond)) : Require<uint>(value);
@@ -637,6 +652,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Converts a time of day or unsigned scalar to nanoseconds.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>nanoseconds &gt;= NanosecondsPerDay</c>.</exception>
     private static ulong TimeNanoseconds(object value)
     {
         var nanoseconds = value is TimeSpan time ? checked((ulong)time.Ticks * NanosecondsPerTick) : Require<ulong>(value);
@@ -652,6 +668,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="value">The value to convert or validate.</param>
     /// <param name="divisor">The number of source units per destination unit.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static long ExactUnits(long value, long divisor) => value % divisor == 0 ? value / divisor : throw new ArgumentException("The PLC or CLR datatype cannot represent this time precision.");
 
     /// <summary>Interprets a calendar value as UTC, converting local values.</summary>
@@ -664,6 +681,9 @@ internal static class S7SymbolicTypeConversion
     /// <param name="maximum">The configured PLC string capacity.</param>
     /// <param name="wide">True to use UTF-16 words instead of bytes.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <code>maximum &lt; 0 || maximum &gt; (wide ? ushort.MaxValue : MaximumNarrowStringLength) || value.Length &gt;
+    /// maximum</code>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>value[i] &gt; byte.MaxValue</c>.</exception>
     private static object EncodeString(string value, int maximum, bool wide)
     {
         if (maximum < 0 || maximum > (wide ? ushort.MaxValue : MaximumNarrowStringLength) || value.Length > maximum)
@@ -704,6 +724,7 @@ internal static class S7SymbolicTypeConversion
     /// <param name="value">The value to convert or validate.</param>
     /// <param name="wide">True to use UTF-16 words instead of bytes.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>(value.Flags &amp; ArrayFlagMask) == 0 || items.Count &lt; StringHeaderLength</c>.</exception>
     private static string DecodeString(S7SymbolicValue value, bool wide)
     {
         var items = Require<IList>(value.Value);
@@ -731,6 +752,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Reads the eight bytes of a PLC DATE_AND_TIME value.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>(value.Flags &amp; ArrayFlagMask) == 0 || items.Count != DateTimeByteCount</c>.</exception>
     private static byte[] Bytes(S7SymbolicValue value)
     {
         var items = Require<IList>(value.Value);
@@ -756,6 +778,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Decodes binary coded decimal after validating both digits.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static int Unbcd(byte value) =>
         (value & NibbleMask) <= MaximumDecimalDigit && (value >> NibbleWidth) <= MaximumDecimalDigit
             ? ((value >> NibbleWidth) * DecimalRadix) + (value & NibbleMask)
@@ -764,6 +787,8 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Encodes a calendar time at millisecond precision.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <code>value.Year &lt; DateMinimumYear || value.Year &gt;= DateMaximumYear || value.Ticks %
+    /// TimeSpan.TicksPerMillisecond != 0</code>.</exception>
     private static byte[] EncodeDateTime(DateTime value)
     {
         if (value.Year < DateMinimumYear || value.Year >= DateMaximumYear || value.Ticks % TimeSpan.TicksPerMillisecond != 0)
@@ -782,6 +807,8 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Decodes a PLC DATE_AND_TIME calendar value.</summary>
     /// <param name="bytes">The encoded PLC calendar bytes.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <code>(bytes[DateTimeFractionIndex] &gt;&gt; NibbleWidth) &gt; MaximumDecimalDigit || (bytes[DateTimeFractionIndex]
+    /// &amp; NibbleMask) &gt; DaysPerWeek</code>.</exception>
     private static DateTime DecodeDateTime(byte[] bytes)
     {
         var year = Unbcd(bytes[0]);
@@ -804,6 +831,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Encodes a duration using a supported S5TIME basis.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static ushort EncodeS5(object value)
     {
         if (value is not TimeSpan time)
@@ -815,11 +843,13 @@ internal static class S7SymbolicTypeConversion
         long unit = DecimalRadix;
         for (var basis = 0; basis < S5BasisCount; basis++, unit *= DecimalRadix)
         {
-            if (milliseconds >= 0 && milliseconds % unit == 0 && milliseconds / unit <= MaximumS5Digits)
+            if (milliseconds < 0 || milliseconds % unit != 0 || milliseconds / unit > MaximumS5Digits)
             {
-                var digits = (int)(milliseconds / unit);
-                return (ushort)((basis << S5BasisShift) | ((digits / DecimalHundred) << BitsPerByte) | Bcd(digits % DecimalHundred));
+                continue;
             }
+
+            var digits = (int)(milliseconds / unit);
+            return (ushort)((basis << S5BasisShift) | ((digits / DecimalHundred) << BitsPerByte) | Bcd(digits % DecimalHundred));
         }
 
         throw new ArgumentOutOfRangeException(nameof(value));
@@ -828,6 +858,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Decodes an S5TIME duration after validating its digits.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>(value &amp; S5ReservedMask) != 0 || ((value &gt;&gt; BitsPerByte) &amp; NibbleMask) &gt; MaximumDecimalDigit</c>.</exception>
     private static TimeSpan DecodeS5(ushort value)
     {
         if ((value & S5ReservedMask) != 0 || ((value >> BitsPerByte) & NibbleMask) > MaximumDecimalDigit)
@@ -872,6 +903,7 @@ internal static class S7SymbolicTypeConversion
     /// <summary>Decodes a packed DTL calendar value and its metadata.</summary>
     /// <param name="value">The value to convert or validate.</param>
     /// <returns>The converted or validated value.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value.TypeId != DtlTypeId || bytes.Length != DtlByteCount || bytes[DtlWeekdayIndex] &gt; DaysPerWeek</c>.</exception>
     private static S7SymbolicDtl DecodeDtl(S7SymbolicPackedStruct value)
     {
         var bytes = value.Data;
@@ -881,10 +913,10 @@ internal static class S7SymbolicTypeConversion
         }
 
         var date = new DateTime((bytes[0] << BitsPerByte) | bytes[1], bytes[DtlMonthIndex], bytes[DtlDayIndex], bytes[DtlHourIndex], bytes[DtlMinuteIndex], bytes[DtlSecondIndex], DateTimeKind.Utc);
-        var nanoseconds = ((uint)bytes[DtlNanosecondsIndex] << HighWordShift) |
-            ((uint)bytes[DtlNanosecondsSecondIndex] << WordBits) |
-            ((uint)bytes[DtlNanosecondsThirdIndex] << BitsPerByte) |
-            bytes[DtlNanosecondsLastIndex];
+        var nanoseconds = ((uint)bytes[DtlNanosecondsIndex] << HighWordShift)
+            | ((uint)bytes[DtlNanosecondsSecondIndex] << WordBits)
+            | ((uint)bytes[DtlNanosecondsThirdIndex] << BitsPerByte)
+            | bytes[DtlNanosecondsLastIndex];
         return new(new DateTimeOffset(date), nanoseconds, value.InterfaceTimestamp, value.TransportFlags);
     }
 }

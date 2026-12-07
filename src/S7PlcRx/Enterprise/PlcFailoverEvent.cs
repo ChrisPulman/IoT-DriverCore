@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 /// <remarks>This class encapsulates information about a PLC failover event, including the time of occurrence, the
 /// reason for the failover, and the identifiers of the PLCs involved. Instances of this class are typically used for
 /// logging, monitoring, or auditing failover activities within PLC-based systems.</remarks>
+[System.Diagnostics.DebuggerDisplay("PlcFailoverEvent: {Timestamp}")]
 public sealed class PlcFailoverEvent
 {
     /// <summary>Gets or sets the timestamp of the failover.</summary>

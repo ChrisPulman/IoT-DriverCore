@@ -20,7 +20,7 @@ public enum MitsubishiSchemaChangeKind
     None = 0,
 
     /// <summary>Represents the MetadataOnly option.</summary>
-    MetadataOnly = 1,
+    MetadataOnly = 1 << 0,
 
     /// <summary>Represents the AddressChange option.</summary>
     AddressChange = 1 << 1,

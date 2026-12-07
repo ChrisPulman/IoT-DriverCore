@@ -12,11 +12,11 @@ namespace IoT.Driver.ABPlcRx;
 public enum PlcType
 {
     /// <summary>ControlLogix / CompactLogix Control Systems.</summary>
-    LGX,
+    LGX = 0,
 
     /// <summary>SLC / MicroLogix Controller.</summary>
-    SLC,
+    SLC = 1,
 
     /// <summary>PLC-5 Controllers.</summary>
-    PLC5,
+    PLC5 = 2,
 }

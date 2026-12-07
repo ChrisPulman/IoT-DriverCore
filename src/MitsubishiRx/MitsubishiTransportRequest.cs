@@ -16,6 +16,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Payload">The Payload parameter.</param>
 /// <param name="ExpectedResponseLength">The ExpectedResponseLength parameter.</param>
 /// <param name="Description">The Description parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTransportRequest: {ToString(),nq}")]
 public sealed record MitsubishiTransportRequest(
     byte[] Payload,
     int? ExpectedResponseLength,

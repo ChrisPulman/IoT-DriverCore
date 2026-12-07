@@ -93,14 +93,15 @@ public partial class RxTcAdsClient
     /// <param name="onError">The error handler, or null to publish errors.</param>
     /// <param name="onCompleted">The optional completion handler.</param>
     /// <returns>The source subscription.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_connection</c> is <see langword="null"/>.</exception>
     private IDisposable SubscribeConnection<T>(
         IObservable<T> source,
         Action<T> onNext,
         Action<Exception>? onError = null,
         Action? onCompleted = null)
     {
-        var connection = _executingConnection.Value ?? _connection ??
-            throw new InvalidOperationException("The TwinCAT connection lifetime is not initialized.");
+        var connection = _executingConnection.Value ?? _connection
+            ?? throw new InvalidOperationException("The TwinCAT connection lifetime is not initialized.");
         return ObservableBridgeExtensions.SubscribeTo(
             source,
             value =>
@@ -119,10 +120,12 @@ public partial class RxTcAdsClient
 
     /// <summary>Publishes a connection error.</summary>
     /// <param name="error">The error to publish.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void PublishError(Exception error) => Publish(_errorReceived, error);
 
     /// <summary>Runs a public request against the active connection regardless of inherited callback context.</summary>
     /// <param name="action">The request to run.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void QueueCurrentConnection(Action action) => QueueConnection(action, useCurrentConnection: true);
 
     /// <summary>Runs an action in the current connection, when one exists.</summary>
@@ -321,6 +324,7 @@ public partial class RxTcAdsClient
     private sealed class ConnectionSubscription(RxTcAdsClient owner, ConnectionScope connection) : IDisposable
     {
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => owner.CloseConnection(connection);
     }
 }

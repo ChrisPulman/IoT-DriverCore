@@ -36,8 +36,10 @@ internal partial class S7SocketRx : IDisposable
     /// <summary>Defines the d ef au lt ti me o u t value.</summary>
     private const int DefaultTimeout = 10_000;
 
+#if !NETFRAMEWORK
     /// <summary>Defines the maximum time allowed for one TCP connection attempt.</summary>
     private const int ConnectionAttemptTimeoutMilliseconds = 5_000;
+#endif
 
     /// <summary>Defines the maximum time allowed for one S7 protocol handshake.</summary>
     private const int HandshakeTimeoutMilliseconds = 5_000;

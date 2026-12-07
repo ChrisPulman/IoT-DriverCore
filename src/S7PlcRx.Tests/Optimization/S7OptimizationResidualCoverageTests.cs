@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Optimization;
 using S7CpuType = IoT.Driver.S7PlcRx.Enums.CpuType;
 using S7ErrorCode = IoT.Driver.S7PlcRx.Enums.ErrorCode;
@@ -365,12 +366,14 @@ public sealed class S7OptimizationResidualCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => _observedTags
             .Where(observedTag => string.Equals(observedTag?.Name, tag.Name, StringComparison.Ordinal))
             .Where(static observedTag => observedTag?.Value is T)
             .Select(static observedTag => (T?)observedTag!.Value);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) => Task.FromResult(
             _values.TryGetValue(tag.Name, out var value) && value is T typed ? typed : default(T));
 
@@ -385,6 +388,7 @@ public sealed class S7OptimizationResidualCoverageTests
         public void Value<T>(string? variable, T? value) => _values[variable!] = value;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => Observable.Return<string[]>([]);
 
         /// <summary>Sets the value returned from an uncancelled typed read.</summary>

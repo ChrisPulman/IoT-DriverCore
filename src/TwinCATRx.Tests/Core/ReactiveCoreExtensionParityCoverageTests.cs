@@ -87,31 +87,22 @@ public class ReactiveCoreExtensionParityCoverageTests
     [Test]
     public async Task Node_Disposal_Matches_Lean_CoreAsync()
     {
-        var nodeType = typeof(ReactiveSettings).Assembly.GetType("IoT.Driver.TwinCATRx.Core.Reactive.NodeEmulator")
-            ?? throw new InvalidOperationException("Reactive NodeEmulator was not found.");
-        var node = Activator.CreateInstance(nodeType)
-            ?? throw new InvalidOperationException("Reactive NodeEmulator could not be created.");
+        var node = new IoT.Driver.TwinCATRx.Core.Reactive.NodeEmulator { Tag = new() };
         var child = new DisposableNode();
-        var nodes = nodeType.GetProperty("Nodes")?.GetValue(node) as HashSet<ReactiveNode>
-            ?? throw new InvalidOperationException("Reactive node collection was not found.");
-        _ = nodes.Add(child);
-        var tag = nodeType.GetProperty("Tag") ?? throw new InvalidOperationException("Tag property was not found.");
-        tag.SetValue(node, new());
-
-        var dispose = nodeType.GetMethod("Dispose")
-            ?? throw new InvalidOperationException("Dispose method was not found.");
-        _ = dispose.Invoke(node, null);
-        _ = dispose.Invoke(node, null);
+        _ = node.Nodes!.Add(child);
+        node.Dispose();
+        node.Dispose();
 
         await TUnitAssert.That(child.DisposeCount).IsEqualTo(1);
-        await TUnitAssert.That(nodeType.GetProperty("Nodes")?.GetValue(node)).IsNull();
-        await TUnitAssert.That(tag.GetValue(node)).IsNull();
+        await TUnitAssert.That(node.Nodes).IsNull();
+        await TUnitAssert.That(node.Tag).IsNull();
     }
 
     /// <summary>Returns the sole value from a finite sequence.</summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The sequence to inspect.</param>
     /// <returns>The only value.</returns>
+    /// <exception cref="InvalidOperationException">The sequence does not contain exactly one value.</exception>
     private static T GetSingleValue<T>(IEnumerable<T> values)
     {
         using var enumerator = values.GetEnumerator();

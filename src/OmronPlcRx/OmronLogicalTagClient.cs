@@ -41,7 +41,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Indicates whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposeState;
 
     /// <summary>Initializes a new instance of the <see cref="OmronLogicalTagClient"/> class.</summary>
     /// <param name="plc">Omron PLC facade used for protocol operations.</param>
@@ -79,6 +79,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="catalog">Logical-tag catalog.</param>
     /// <param name="store">Optional SQLite store.</param>
     /// <param name="ownsCatalog">Whether this instance owns the catalog lifetime.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>plc</c> is <see langword="null"/>.</exception>
     private OmronLogicalTagClient(
         IOmronPlcRx plc,
         ILogicalTagCatalog catalog,
@@ -100,6 +101,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <typeparam name="T">Logical tag payload type.</typeparam>
     /// <param name="tag">Typed PLC tag.</param>
     /// <returns>The registered logical tag.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public LogicalTag CreateTag<T>(PlcTag<T> tag) =>
         CreateTag(
             tag,
@@ -118,6 +120,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="accessMode">Allowed access mode.</param>
     /// <param name="scanInterval">Optional scan interval.</param>
     /// <returns>The registered logical tag.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public LogicalTag CreateTag<T>(
         PlcTag<T> tag,
         string? groupName,
@@ -127,20 +130,11 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
         TimeSpan? scanInterval)
     {
         ThrowIfNull(tag, nameof(tag));
-
-        var dataType = typeof(T).FullName ?? typeof(T).Name;
         var logicalTag = new LogicalTag(
             tag.TagName,
             tag.Address,
-            dataType,
-            new LogicalTagOptions
-            {
-                GroupName = groupName,
-                Description = description,
-                Metadata = metadata,
-                AccessMode = accessMode,
-                ScanInterval = scanInterval,
-            });
+            typeof(T).FullName ?? typeof(T).Name,
+            new LogicalTagOptions { GroupName = groupName, Description = description, Metadata = metadata, AccessMode = accessMode, ScanInterval = scanInterval, });
         RegisterTag(logicalTag);
         return logicalTag;
     }
@@ -206,6 +200,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <summary>Initializes the configured SQLite store.</summary>
     /// <param name="cancellationToken">Token used to cancel initialization.</param>
     /// <returns>A task representing initialization.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(CancellationToken cancellationToken) =>
         GetStore().InitializeAsync(cancellationToken);
 
@@ -228,6 +223,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="name">Logical tag name.</param>
     /// <param name="cancellationToken">Token used to cancel the query.</param>
     /// <returns>The matching tag when present; otherwise null.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().GetTagAsync(name, cancellationToken);
@@ -235,6 +231,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <summary>Lists persisted tags.</summary>
     /// <param name="cancellationToken">Token used to cancel the query.</param>
     /// <returns>The persisted logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync(
         CancellationToken cancellationToken) => GetStore().ListTagsAsync(cancellationToken);
 
@@ -288,6 +285,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="name">Logical tag group name.</param>
     /// <param name="cancellationToken">Token used to cancel the query.</param>
     /// <returns>The matching group when present; otherwise null.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().GetGroupAsync(name, cancellationToken);
@@ -295,6 +293,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <summary>Lists persisted tag groups.</summary>
     /// <param name="cancellationToken">Token used to cancel the query.</param>
     /// <returns>The persisted groups.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync(
         CancellationToken cancellationToken) => GetStore().ListGroupsAsync(cancellationToken);
 
@@ -302,6 +301,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="group">Logical tag group.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>A task representing the operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task UpsertGroupAsync(
         LogicalTagGroup group,
         CancellationToken cancellationToken) => GetStore().UpsertGroupAsync(group, cancellationToken);
@@ -310,6 +310,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <param name="name">Logical tag group name.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>True when the persisted group existed; otherwise false.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().DeleteGroupAsync(name, cancellationToken);
@@ -418,11 +419,13 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     }
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken) => ToAsyncEnumerable(Observe(tagName), cancellationToken);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken) => ToAsyncEnumerable(ObserveMany(tagNames), cancellationToken);
@@ -430,12 +433,11 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         if (!_ownsCatalog || Catalog is not IDisposable disposable)
         {
             return;
@@ -448,6 +450,7 @@ public sealed partial class OmronLogicalTagClient : IManagedLogicalTagClient, ID
     /// <typeparam name="T">Reference argument type.</typeparam>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value"/> is null.</exception>
     private static void ThrowIfNull<T>(T? value, string paramName)
         where T : class
     {

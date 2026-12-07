@@ -32,7 +32,7 @@ public static class MitsubishiTagValueConverter
         }
 
         throw new InvalidCastException(
-            $"Tag '{tag.Name}' returned '{value?.GetType().FullName ?? "null"}', " +
-            $"not '{typeof(T).FullName}'.");
+            $"Tag '{tag.Name}' returned '{value?.GetType().FullName ?? "null"}', "
+            + $"not '{typeof(T).FullName}'.");
     }
 }

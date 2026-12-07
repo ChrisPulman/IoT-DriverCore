@@ -12,41 +12,41 @@ namespace IoT.Driver.OmronPlcRx.Enums;
 public enum PlcType
 {
     /// <summary>Omron NJ101 series.</summary>
-    NJ101,
+    NJ101 = 0,
 
     /// <summary>Omron NJ301 series.</summary>
-    NJ301,
+    NJ301 = 1,
 
     /// <summary>Omron NJ501 series.</summary>
-    NJ501,
+    NJ501 = 2,
 
     /// <summary>Omron NX1P2 series.</summary>
-    NX1P2,
+    NX1P2 = 3,
 
     /// <summary>Omron NX102 series.</summary>
-    NX102,
+    NX102 = 4,
 
     /// <summary>Omron NX701 series.</summary>
-    NX701,
+    NX701 = 5,
 
     /// <summary>Omron NY512 series.</summary>
-    NY512,
+    NY512 = 6,
 
     /// <summary>Omron NY532 series.</summary>
-    NY532,
+    NY532 = 7,
 
     /// <summary>Generic NJ/NX/NY series.</summary>
-    NJ_NX_NY_Series,
+    NJ_NX_NY_Series = 8,
 
     /// <summary>Omron CJ2 series.</summary>
-    CJ2,
+    CJ2 = 9,
 
     /// <summary>Omron CP1 series.</summary>
-    CP1,
+    CP1 = 10,
 
     /// <summary>Omron C-series (legacy).</summary>
-    C_Series,
+    C_Series = 11,
 
     /// <summary>Unknown or not yet identified.</summary>
-    Unknown,
+    Unknown = 12,
 }

@@ -18,6 +18,7 @@ public sealed class SerialPortReactiveStreamGeneratorTests
 
     /// <summary>Verifies generated serial stream properties and observables compile.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>generatedTree is null</c>.</exception>
     [Test]
     public async Task Generator_CreatesPropertyAndObservableStreamsAsync()
     {
@@ -60,13 +61,15 @@ public partial class DeviceState
         SyntaxTree? generatedTree = null;
         foreach (var tree in outputCompilation.SyntaxTrees)
         {
-            if (tree.FilePath.EndsWith(
+            if (!tree.FilePath.EndsWith(
                     "GeneratedTests_DeviceState.SerialPortReactiveStreams.g.cs",
                     StringComparison.Ordinal))
             {
-                generatedTree = tree;
-                break;
+                continue;
             }
+
+            generatedTree = tree;
+            break;
         }
 
         if (generatedTree is null)
@@ -85,6 +88,7 @@ public partial class DeviceState
 
     /// <summary>Verifies generated streams bind when only the reactive package is referenced.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>generatedTree?.ToString()</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task Generator_UsesReactiveSerialPortNamespaceForReactiveOnlyConsumersAsync()
     {
@@ -126,20 +130,22 @@ public partial class DeviceState
         SyntaxTree? generatedTree = null;
         foreach (var tree in outputCompilation.SyntaxTrees)
         {
-            if (tree.FilePath.EndsWith(
+            if (!tree.FilePath.EndsWith(
                     "GeneratedTests_DeviceState.SerialPortReactiveStreams.g.cs",
                     StringComparison.Ordinal))
             {
-                generatedTree = tree;
-                break;
+                continue;
             }
+
+            generatedTree = tree;
+            break;
         }
 
         await Assert.That(errors).IsEmpty();
         await Assert.That(generatedTree).IsNotNull();
 
-        var generatedSource = generatedTree?.ToString() ??
-            throw new InvalidOperationException("The expected generated source was not produced.");
+        var generatedSource = generatedTree?.ToString()
+            ?? throw new InvalidOperationException("The expected generated source was not produced.");
 
         await Assert
             .That(generatedSource)
@@ -266,6 +272,7 @@ public partial class InvalidPropertyDevice
 
     /// <summary>Verifies every source and matching option is emitted for a global-namespace target.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>generatedSource is null</c>.</exception>
     [Test]
     public async Task Generator_AllSourcesAndMatchOptions_AreEmittedAsync()
     {
@@ -292,11 +299,13 @@ public partial class RootDevice
         string? generatedSource = null;
         foreach (var syntaxTree in outputCompilation.SyntaxTrees)
         {
-            if (syntaxTree.FilePath.EndsWith("RootDevice.SerialPortReactiveStreams.g.cs", StringComparison.Ordinal))
+            if (!syntaxTree.FilePath.EndsWith("RootDevice.SerialPortReactiveStreams.g.cs", StringComparison.Ordinal))
             {
-                generatedSource = syntaxTree.ToString();
-                break;
+                continue;
             }
+
+            generatedSource = syntaxTree.ToString();
+            break;
         }
 
         if (generatedSource is null)
@@ -344,38 +353,36 @@ public class MalformedDevice
         var malformedCompilation = CreateCompilation(malformedSource, parseOptions);
         var malformedType = GetRequiredType(malformedCompilation, "MalformedDevice");
         var malformedAttribute = GetSingleAttribute(malformedType);
-        var tryCreate = GetPrivateGeneratorMethod("TryCreateStreamInfo");
-        var sourceExpression = GetPrivateGeneratorMethod("GetSourceExpression");
-        object?[] arguments = [malformedType, malformedAttribute, CancellationToken.None, null];
-        var malformedResult = (bool)(tryCreate.Invoke(null, arguments) ?? false);
-        var fallbackExpression = (string)(sourceExpression.Invoke(null, [UnsupportedSourceValue]) ?? string.Empty);
-
+        var malformedResult = SerialPortReactiveStreamGenerator.TryCreateStreamInfo(
+            malformedType,
+            malformedAttribute,
+            CancellationToken.None,
+            out _);
+        var fallbackExpression = SerialPortReactiveStreamGenerator.GetSourceExpression(UnsupportedSourceValue);
         await Assert.That(ContainsDiagnostic(runResult.Diagnostics, "SPRX002")).IsTrue();
         await Assert.That(malformedResult).IsFalse();
         await Assert.That(fallbackExpression).IsEqualTo("serialPort.Lines");
     }
 
-    /// <summary>Verifies private generation guards reject invalid internal stream state without emitting bad code.</summary>
+    /// <summary>Verifies internal generation guards reject invalid internal stream state without emitting bad code.</summary>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>compilation.GetTypeByMetadataName("GeneratedTarget")</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task Generator_InternalNullStreamGuards_ThrowDeterministicallyAsync()
     {
         var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
         var compilation = CreateCompilation("public partial class GeneratedTarget { }", parseOptions);
-        var target = compilation.GetTypeByMetadataName("GeneratedTarget") ??
-            throw new InvalidOperationException("Generated target was not created.");
+        var target = compilation.GetTypeByMetadataName("GeneratedTarget")
+            ?? throw new InvalidOperationException("Generated target was not created.");
         var invalidStream = CreateInvalidStream(target);
-        var appendMembers = GetPrivateGeneratorMethod("AppendStreamMembers");
-        var appendSubscription = GetPrivateGeneratorMethod("AppendSubscription");
-        var getFirstLocation = GetPrivateGeneratorMethod("GetFirstLocation");
         var builder = new StringBuilder();
         var locationlessSymbol = compilation.CreateErrorTypeSymbol(compilation.GlobalNamespace, nameof(CreateInvalidStream), 0);
 
-        await Assert.That(() => appendMembers.Invoke(null, [builder, invalidStream, "IoT.Driver.Serial"]))
-            .Throws<TargetInvocationException>();
-        await Assert.That(() => appendSubscription.Invoke(null, [builder, invalidStream, "IoT.Driver.Serial"]))
-            .Throws<TargetInvocationException>();
-        await Assert.That(getFirstLocation.Invoke(null, [locationlessSymbol])).IsNull();
+        await Assert.That(() => SerialPortReactiveStreamGenerator.AppendStreamMembers(builder, invalidStream, "IoT.Driver.Serial"))
+            .Throws<InvalidOperationException>();
+        await Assert.That(() => SerialPortReactiveStreamGenerator.AppendSubscription(builder, invalidStream, "IoT.Driver.Serial"))
+            .Throws<InvalidOperationException>();
+        await Assert.That(SerialPortReactiveStreamGenerator.GetFirstLocation(locationlessSymbol)).IsNull();
     }
 
     /// <summary>Returns all error diagnostics from a generated compilation.</summary>
@@ -438,15 +445,14 @@ public class MalformedDevice
     /// <param name="compilation">The compilation containing the type.</param>
     /// <param name="metadataName">The type metadata name.</param>
     /// <returns>The requested type.</returns>
-    private static INamedTypeSymbol GetRequiredType(Compilation compilation, string metadataName)
-    {
-        return compilation.GetTypeByMetadataName(metadataName) ??
-            throw new InvalidOperationException($"Test type '{metadataName}' was not created.");
-    }
+    /// <exception cref="InvalidOperationException">Thrown when <c>compilation.GetTypeByMetadataName(metadataName)</c> is <see langword="null"/>.</exception>
+    private static INamedTypeSymbol GetRequiredType(Compilation compilation, string metadataName) => compilation.GetTypeByMetadataName(metadataName)
+            ?? throw new InvalidOperationException($"Test type '{metadataName}' was not created.");
 
     /// <summary>Gets the single attribute attached to a test symbol.</summary>
     /// <param name="symbol">The symbol whose attribute is required.</param>
     /// <returns>The symbol's single attribute.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>attributes.Length != 1</c>.</exception>
     private static AttributeData GetSingleAttribute(INamedTypeSymbol symbol)
     {
         var attributes = symbol.GetAttributes();
@@ -477,36 +483,15 @@ public class MalformedDevice
 
     /// <summary>Creates an internal stream declaration with no property type for defensive guard coverage.</summary>
     /// <param name="target">The target type symbol.</param>
-    /// <returns>The generator's private stream-info instance.</returns>
-    private static object CreateInvalidStream(INamedTypeSymbol target)
-    {
-        var generatorType = typeof(SerialPortReactiveStreamGenerator);
-        var identityType = generatorType.GetNestedType("StreamIdentity", BindingFlags.NonPublic) ??
-            throw new MissingMemberException(generatorType.FullName, "StreamIdentity");
-        var optionsType = generatorType.GetNestedType("StreamMatchOptions", BindingFlags.NonPublic) ??
-            throw new MissingMemberException(generatorType.FullName, "StreamMatchOptions");
-        var streamType = generatorType.GetNestedType("StreamInfo", BindingFlags.NonPublic) ??
-            throw new MissingMemberException(generatorType.FullName, "StreamInfo");
-        var identity = Activator.CreateInstance(identityType, target, "Invalid", null, null) ??
-            throw new InvalidOperationException("Stream identity was not created.");
-        var options = Activator.CreateInstance(optionsType, null, "serialPort.Lines", "value", 1, false) ??
-            throw new InvalidOperationException("Stream match options were not created.");
-
-        return Activator.CreateInstance(streamType, identity, options) ??
-            throw new InvalidOperationException("Invalid stream was not created.");
-    }
-
-    /// <summary>Gets a named private static generator method.</summary>
-    /// <param name="methodName">The method name.</param>
-    /// <returns>The located method.</returns>
-    private static MethodInfo GetPrivateGeneratorMethod(string methodName) =>
-        typeof(SerialPortReactiveStreamGenerator).GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static) ??
-        throw new MissingMethodException(nameof(SerialPortReactiveStreamGenerator), methodName);
+    /// <returns>The generator's internal stream declaration.</returns>
+    private static SerialPortReactiveStreamGenerator.StreamInfo CreateInvalidStream(INamedTypeSymbol target) =>
+        new(new(target, "Invalid", null, null), new(null, "serialPort.Lines", "value", 1, false));
 
     /// <summary>Creates a C# compilation for source generator tests.</summary>
     /// <param name="source">The source text to compile.</param>
     /// <param name="parseOptions">The parse options to use.</param>
     /// <returns>The created compilation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static CSharpCompilation CreateCompilation(string source, CSharpParseOptions parseOptions) =>
         CreateCompilation(source, parseOptions, typeof(SerialPortRx).Assembly.Location);
 
@@ -527,8 +512,8 @@ public class MalformedDevice
         foreach (var path in trustedPlatformAssemblies)
         {
             var fileName = Path.GetFileName(path);
-            if (string.Equals(fileName, SerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(fileName, ReactiveSerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(fileName, SerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(fileName, ReactiveSerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -560,19 +545,21 @@ public class MalformedDevice
     /// <param name="source">The source text to compile.</param>
     /// <param name="parseOptions">The parse options to use.</param>
     /// <returns>The created compilation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static CSharpCompilation CreateReactiveCompilation(string source, CSharpParseOptions parseOptions) =>
         CreateCompilation(source, parseOptions, GetReactiveSerialPortAssemblyPath());
 
     /// <summary>Gets the built reactive SerialPortRx assembly for the current test target framework.</summary>
     /// <returns>The reactive SerialPortRx assembly path.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when <c>targetFrameworkDirectory.Parent</c> is <see langword="null"/>.</exception>
     private static string GetReactiveSerialPortAssemblyPath()
     {
         var targetFrameworkDirectory = new DirectoryInfo(
             AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        var configurationDirectory = targetFrameworkDirectory.Parent ??
-            throw new DirectoryNotFoundException(AppContext.BaseDirectory);
-        var binDirectory = configurationDirectory.Parent ??
-            throw new DirectoryNotFoundException(configurationDirectory.FullName);
+        var configurationDirectory = targetFrameworkDirectory.Parent
+            ?? throw new DirectoryNotFoundException(AppContext.BaseDirectory);
+        var binDirectory = configurationDirectory.Parent
+            ?? throw new DirectoryNotFoundException(configurationDirectory.FullName);
         var isolatedArtifactsPath = Path.Combine(
             binDirectory.FullName,
             "SerialPortRx.Reactive",
@@ -584,8 +571,8 @@ public class MalformedDevice
         }
 
         var testProjectDirectory = binDirectory.Parent ?? throw new DirectoryNotFoundException(binDirectory.FullName);
-        var srcDirectory = testProjectDirectory.Parent ??
-            throw new DirectoryNotFoundException(testProjectDirectory.FullName);
+        var srcDirectory = testProjectDirectory.Parent
+            ?? throw new DirectoryNotFoundException(testProjectDirectory.FullName);
 
         return Path.Combine(
             srcDirectory.FullName,
@@ -618,9 +605,9 @@ public class MalformedDevice
     {
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
-            if (assembly.IsDynamic ||
-                string.IsNullOrWhiteSpace(assembly.Location) ||
-                IsSerialPortAssembly(Path.GetFileName(assembly.Location)))
+            if (assembly.IsDynamic
+                || string.IsNullOrWhiteSpace(assembly.Location)
+                || IsSerialPortAssembly(Path.GetFileName(assembly.Location)))
             {
                 continue;
             }
@@ -633,6 +620,6 @@ public class MalformedDevice
     /// <param name="fileName">The assembly file name.</param>
     /// <returns><see langword="true"/> when the file is a SerialPortRx package assembly.</returns>
     private static bool IsSerialPortAssembly(string fileName) =>
-        string.Equals(fileName, SerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(fileName, ReactiveSerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase);
+        string.Equals(fileName, SerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(fileName, ReactiveSerialPortAssemblyFileName, StringComparison.OrdinalIgnoreCase);
 }

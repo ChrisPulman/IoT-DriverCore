@@ -47,7 +47,7 @@ public sealed class ABPlcSimulator : IABPlcRx
     private readonly SimulatedPlcTagNative _native;
 
     /// <summary>Tracks simulator disposal.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ABPlcSimulator"/> class.</summary>
     public ABPlcSimulator()
@@ -96,10 +96,10 @@ public sealed class ABPlcSimulator : IABPlcRx
     public TextWriter? Output { get; set; }
 
     /// <inheritdoc/>
-    public bool IsDisposed => _disposed;
+    public bool IsDisposed => System.Threading.Volatile.Read(ref _disposed) != 0;
 
     /// <summary>Gets a value indicating whether simulated communications are connected.</summary>
-    public bool IsConnected => !_disposed && _native.IsConnected;
+    public bool IsConnected => System.Threading.Volatile.Read(ref _disposed) == 0 && _native.IsConnected;
 
     /// <summary>Gets connection-state changes. The current state is emitted on subscription.</summary>
     public IObservable<bool> ConnectionChanged =>
@@ -150,6 +150,7 @@ public sealed class ABPlcSimulator : IABPlcRx
     }
 
     /// <summary>Disconnects simulated communications with <see cref="PlcTagStatus.ErrBadConnection"/>.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Disconnect() => Disconnect(PlcTagStatus.ErrBadConnection);
 
     /// <summary>Disconnects simulated communications.</summary>
@@ -180,6 +181,7 @@ public sealed class ABPlcSimulator : IABPlcRx
     /// <summary>Queues a libplctag-compatible result for a future matching operation.</summary>
     /// <param name="operation">The operation to fault.</param>
     /// <param name="statusCode">The status to return.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void QueueFault(ABPlcSimulatorOperation operation, int statusCode) =>
         QueueFault(operation, statusCode, 1, null);
 
@@ -187,6 +189,7 @@ public sealed class ABPlcSimulator : IABPlcRx
     /// <param name="operation">The operation to fault.</param>
     /// <param name="statusCode">The status to return.</param>
     /// <param name="repeatCount">The number of matching operations affected.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void QueueFault(ABPlcSimulatorOperation operation, int statusCode, int repeatCount) =>
         QueueFault(operation, statusCode, repeatCount, null);
 
@@ -241,6 +244,7 @@ public sealed class ABPlcSimulator : IABPlcRx
     /// <typeparam name="T">The scalar PLC value type.</typeparam>
     /// <param name="tagName">The physical PLC tag name.</param>
     /// <param name="value">The value to encode.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void SetTagValue<T>(string tagName, T value) =>
         SetTagBytes(tagName, ABPlcSimulatorValueCodec.Encode(value));
 
@@ -256,49 +260,61 @@ public sealed class ABPlcSimulator : IABPlcRx
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void AddUpdateTagItem<T>(string tagName, T? typeWitness) =>
         _controller.AddUpdateTagItem(tagName, typeWitness);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void AddUpdateTagItem<T>(string variable, string tagName, T? typeWitness) =>
         _controller.AddUpdateTagItem(variable, tagName, typeWitness);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void AddUpdateTagItem<T>(string variable, string tagName, string tagGroup, T? typeWitness) =>
         _controller.AddUpdateTagItem(variable, tagName, tagGroup, typeWitness);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool RemoveTagItem(string variable) => _controller.RemoveTagItem(variable);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T?> Observe<T>(string? variable, T? typeWitness, int bit) =>
         _controller.Observe(variable, typeWitness, bit);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<T?> ObserveAsyncObservable<T>(string? variable, T? typeWitness, int bit) =>
         _controller.ObserveAsyncObservable(variable, typeWitness, bit);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<IReadOnlyDictionary<string, object?>> ObserveMany(params string[] variables) =>
         _controller.ObserveMany(variables);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<IReadOnlyDictionary<string, object?>> ObserveManyAsyncObservable(
         params string[] variables) =>
         _controller.ObserveManyAsyncObservable(variables);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<IPlcTag> ObserveGroup(string groupName) => _controller.ObserveGroup(groupName);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<IPlcTag> ObserveGroupAsyncObservable(string groupName) =>
         _controller.ObserveGroupAsyncObservable(groupName);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObserver<T> CreateWriter<T>(string variable, T? typeWitness, int bit) =>
         _controller.CreateWriter(variable, typeWitness, bit);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T?> ObserveSampled<T>(
         string variable,
         TimeSpan sampleInterval,
@@ -308,6 +324,7 @@ public sealed class ABPlcSimulator : IABPlcRx
         _controller.ObserveSampled(variable, sampleInterval, typeWitness, bit, scheduler);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<T?> ObserveSampledAsyncObservable<T>(
         string variable,
         TimeSpan sampleInterval,
@@ -317,45 +334,56 @@ public sealed class ABPlcSimulator : IABPlcRx
         _controller.ObserveSampledAsyncObservable(variable, sampleInterval, typeWitness, bit, scheduler);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<PlcTagResult> ObserveErrors() => _controller.ObserveErrors();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<PlcTagResult> ObserveErrorsAsyncObservable() =>
         _controller.ObserveErrorsAsyncObservable();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public T? GetValue<T>(string? variable, T? typeWitness, int bit) =>
         _controller.GetValue(variable, typeWitness, bit);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Value<T>(string? variable, T? value, int bit) =>
         _controller.Value(variable, value, bit);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IEnumerable<PlcTagResult> Write() => _controller.Write();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public PlcTagResult? Write(string? variable) => _controller.Write(variable);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IEnumerable<PlcTagResult> Read() => _controller.Read();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public PlcTagResult? Read(string? variable) => _controller.Read(variable);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<PlcTagResult>> ReadManyAsync(
         IReadOnlyCollection<string> variables,
         CancellationToken cancellationToken) =>
         _controller.ReadManyAsync(variables, cancellationToken);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<PlcTagResult>> WriteManyAsync(
         IReadOnlyDictionary<string, object?> values,
         CancellationToken cancellationToken) =>
         _controller.WriteManyAsync(values, cancellationToken);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<TagOperationResult<T>> ReadValueAsync<T>(
         string variable,
         T? typeWitness,
@@ -364,6 +392,7 @@ public sealed class ABPlcSimulator : IABPlcRx
         _controller.ReadValueAsync(variable, typeWitness, bit, cancellationToken);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<TagOperationResult<T>> WriteValueAsync<T>(
         string variable,
         T value,
@@ -377,8 +406,7 @@ public sealed class ABPlcSimulator : IABPlcRx
         ThrowIfDisposed();
         if (echo)
         {
-            var output = Output ?? Console.Out;
-            output.WriteLine($"Simulator connected: {IsConnected}");
+            (Output ?? Console.Out).WriteLine($"Simulator connected: {IsConnected}");
         }
 
         return IsConnected;
@@ -392,12 +420,14 @@ public sealed class ABPlcSimulator : IABPlcRx
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<bool> ObservePing(TimeSpan interval, bool echo, ISequencer? scheduler) =>
         SignalFactory.Timer(TimeSpan.Zero, interval, scheduler ?? TaskPoolSequencer.Default)
             .Select(_ => Ping(echo))
             .DistinctUntilChanged();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<bool> ObservePingAsyncObservable(
         TimeSpan interval,
         bool echo,
@@ -407,12 +437,11 @@ public sealed class ABPlcSimulator : IABPlcRx
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _controller.Dispose();
         ((IDisposable)_native).Dispose();
         _connectionChanged.OnNext(false);
@@ -421,8 +450,9 @@ public sealed class ABPlcSimulator : IABPlcRx
     }
 
     /// <summary>Throws when this simulator has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The simulator has been disposed.</exception>
     private void ThrowIfDisposed() =>
-        _ = _disposed switch
+        _ = (System.Threading.Volatile.Read(ref _disposed) != 0) switch
         {
             true => throw new ObjectDisposedException(nameof(ABPlcSimulator)),
             false => false,

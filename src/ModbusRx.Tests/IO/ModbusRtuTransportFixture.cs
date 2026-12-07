@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -24,129 +23,265 @@ public class ModbusRtuTransportFixture
     private static IStreamResource StreamResource => new Mock<IStreamResource>().Object;
 
     /// <summary>Builds the message frame.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void BuildMessageFrame()
+    public async Task BuildMessageFrame()
     {
-        byte[] message = { 17, Modbus.ReadCoils, 0, 19, 0, 37, 14, 132 };
+        byte[] message =
+        {
+            17,
+            Modbus.ReadCoils,
+            0,
+            19,
+            0,
+            37,
+            14,
+            132,
+        };
         var request = new ReadCoilsInputsRequest(Modbus.ReadCoils, Num.Value17, Num.Value19, Num.Value37);
         using var transport = new ModbusRtuTransport(StreamResource);
-
-        Assert.Equal(message, transport.BuildMessageFrame(request));
+        await Assert.Equal(message, transport.BuildMessageFrame(request));
     }
 
     /// <summary>Responses the bytes to read coils.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadCoils()
+    public async Task ResponseBytesToReadCoils()
     {
-        byte[] frameStart = { 0x11, 0x01, 0x05, 0xCD, 0x6B, 0xB2, 0x0E, 0x1B };
-        Assert.Equal(Num.Value6, ModbusRtuTransport.ResponseBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x01,
+            0x05,
+            0xCD,
+            0x6B,
+            0xB2,
+            0x0E,
+            0x1B,
+        };
+        await Assert.Equal(Num.Value6, ModbusRtuTransport.ResponseBytesToRead(frameStart));
     }
 
     /// <summary>Responses the bytes to read coils no data.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadCoilsNoData()
+    public async Task ResponseBytesToReadCoilsNoData()
     {
-        byte[] frameStart = { 0x11, 0x01, 0x00, 0x00, 0x00 };
-        Assert.Equal(1, ModbusRtuTransport.ResponseBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x01,
+            0x00,
+            0x00,
+            0x00,
+        };
+        await Assert.Equal(1, ModbusRtuTransport.ResponseBytesToRead(frameStart));
     }
 
     /// <summary>Responses the bytes to read write coils response.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadWriteCoilsResponse()
+    public async Task ResponseBytesToReadWriteCoilsResponse()
     {
-        byte[] frameStart = { 0x11, 0x0F, 0x00, 0x13, 0x00, 0x0A, 0, 0 };
-        Assert.Equal(Num.Value4, ModbusRtuTransport.ResponseBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x0F,
+            0x00,
+            0x13,
+            0x00,
+            0x0A,
+            0,
+            0,
+        };
+        await Assert.Equal(Num.Value4, ModbusRtuTransport.ResponseBytesToRead(frameStart));
     }
 
     /// <summary>Responses the bytes to read diagnostics.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadDiagnostics()
+    public async Task ResponseBytesToReadDiagnostics()
     {
-        byte[] frameStart = { 0x01, 0x08, 0x00, 0x00 };
-        Assert.Equal(Num.Value4, ModbusRtuTransport.ResponseBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x01,
+            0x08,
+            0x00,
+            0x00,
+        };
+        await Assert.Equal(Num.Value4, ModbusRtuTransport.ResponseBytesToRead(frameStart));
     }
 
     /// <summary>Responses the bytes to read slave exception.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadSlaveException()
+    public async Task ResponseBytesToReadSlaveException()
     {
-        byte[] frameStart = { 0x01, Modbus.ExceptionOffset + 1, 0x01 };
-        Assert.Equal(1, ModbusRtuTransport.ResponseBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x01,
+            Modbus.ExceptionOffset + 1,
+            0x01,
+        };
+        await Assert.Equal(1, ModbusRtuTransport.ResponseBytesToRead(frameStart));
     }
 
     /// <summary>Responses the bytes to read invalid function code.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ResponseBytesToReadInvalidFunctionCode()
+    public async Task ResponseBytesToReadInvalidFunctionCode()
     {
-        byte[] frame = { 0x11, 0x16, 0x00, 0x01, 0x00, 0x02, 0x04 };
-        _ = Assert.Throws<NotSupportedException>(() => ModbusRtuTransport.ResponseBytesToRead(frame));
+        byte[] frame =
+        {
+            0x11,
+            0x16,
+            0x00,
+            0x01,
+            0x00,
+            0x02,
+            0x04,
+        };
+        _ = await Assert.Throws<NotSupportedException>(() => ModbusRtuTransport.ResponseBytesToRead(frame));
     }
 
     /// <summary>Requests the bytes to read diagnostics.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void RequestBytesToReadDiagnostics()
+    public async Task RequestBytesToReadDiagnostics()
     {
-        byte[] frame = { 0x01, 0x08, 0x00, 0x00, 0xA5, 0x37, 0, 0 };
-        Assert.Equal(1, ModbusRtuTransport.RequestBytesToRead(frame));
+        byte[] frame =
+        {
+            0x01,
+            0x08,
+            0x00,
+            0x00,
+            0xA5,
+            0x37,
+            0,
+            0,
+        };
+        await Assert.Equal(1, ModbusRtuTransport.RequestBytesToRead(frame));
     }
 
     /// <summary>Requests the bytes to read coils.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void RequestBytesToReadCoils()
+    public async Task RequestBytesToReadCoils()
     {
-        byte[] frameStart = { 0x11, 0x01, 0x00, 0x13, 0x00, 0x25 };
-        Assert.Equal(1, ModbusRtuTransport.RequestBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x01,
+            0x00,
+            0x13,
+            0x00,
+            0x25,
+        };
+        await Assert.Equal(1, ModbusRtuTransport.RequestBytesToRead(frameStart));
     }
 
     /// <summary>Requests the bytes to read write coils request.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void RequestBytesToReadWriteCoilsRequest()
+    public async Task RequestBytesToReadWriteCoilsRequest()
     {
-        byte[] frameStart = { 0x11, 0x0F, 0x00, 0x13, 0x00, 0x0A, 0x02, 0xCD, 0x01 };
-        Assert.Equal(Num.Value4, ModbusRtuTransport.RequestBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x0F,
+            0x00,
+            0x13,
+            0x00,
+            0x0A,
+            0x02,
+            0xCD,
+            0x01,
+        };
+        await Assert.Equal(Num.Value4, ModbusRtuTransport.RequestBytesToRead(frameStart));
     }
 
     /// <summary>Requests the bytes to read write multiple holding registers.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void RequestBytesToReadWriteMultipleHoldingRegisters()
+    public async Task RequestBytesToReadWriteMultipleHoldingRegisters()
     {
-        byte[] frameStart = { 0x11, 0x10, 0x00, 0x01, 0x00, 0x02, 0x04 };
-        Assert.Equal(Num.Value6, ModbusRtuTransport.RequestBytesToRead(frameStart));
+        byte[] frameStart =
+        {
+            0x11,
+            0x10,
+            0x00,
+            0x01,
+            0x00,
+            0x02,
+            0x04,
+        };
+        await Assert.Equal(Num.Value6, ModbusRtuTransport.RequestBytesToRead(frameStart));
     }
 
     /// <summary>Requests the bytes to read invalid function code.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void RequestBytesToReadInvalidFunctionCode()
+    public async Task RequestBytesToReadInvalidFunctionCode()
     {
-        byte[] frame = { 0x11, 0xFF, 0x00, 0x01, 0x00, 0x02, 0x04 };
-        _ = Assert.Throws<NotSupportedException>(() => ModbusRtuTransport.RequestBytesToRead(frame));
+        byte[] frame =
+        {
+            0x11,
+            0xFF,
+            0x00,
+            0x01,
+            0x00,
+            0x02,
+            0x04,
+        };
+        _ = await Assert.Throws<NotSupportedException>(() => ModbusRtuTransport.RequestBytesToRead(frame));
     }
 
     /// <summary>Checksumses the match succeed.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ChecksumsMatchSucceed()
+    public async Task ChecksumsMatchSucceed()
     {
         using var transport = new ModbusRtuTransport(StreamResource);
         var message = new ReadCoilsInputsRequest(Modbus.ReadCoils, Num.Value17, Num.Value19, Num.Value37);
-        byte[] frame = { 17, Modbus.ReadCoils, 0, 19, 0, 37, 14, 132 };
-
-        Assert.True(transport.ChecksumsMatch(message, frame));
+        byte[] frame =
+        {
+            17,
+            Modbus.ReadCoils,
+            0,
+            19,
+            0,
+            37,
+            14,
+            132,
+        };
+        await Assert.True(transport.ChecksumsMatch(message, frame));
     }
 
     /// <summary>Checksumses the match fail.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ChecksumsMatchFail()
+    public async Task ChecksumsMatchFail()
     {
         using var transport = new ModbusRtuTransport(StreamResource);
         var message = new ReadCoilsInputsRequest(Modbus.ReadCoils, Num.Value17, Num.Value19, Num.Value38);
-        byte[] frame = { 17, Modbus.ReadCoils, 0, 19, 0, 37, 14, 132 };
-
-        Assert.False(transport.ChecksumsMatch(message, frame));
+        byte[] frame =
+        {
+            17,
+            Modbus.ReadCoils,
+            0,
+            19,
+            0,
+            37,
+            14,
+            132,
+        };
+        await Assert.False(transport.ChecksumsMatch(message, frame));
     }
 
     /// <summary>Verifies a function-23 request retains an identical CRC after parsing.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ReadWriteMultipleRegistersRequest_RoundTripsCrc()
+    public async Task ReadWriteMultipleRegistersRequest_RoundTripsCrc()
     {
         var request = new ReadWriteMultipleRegistersRequest(
             Num.Value5,
@@ -156,11 +291,9 @@ public class ModbusRtuTransportFixture
             new RegisterCollection(Num.Value255, Num.Value255, Num.Value255));
         using var transport = new ModbusRtuTransport(StreamResource);
         var frame = transport.BuildMessageFrame(request);
-
         var parsed = ModbusMessageFactory.CreateModbusRequest(frame);
-
-        Assert.Equal(request.ToMessageFrame(), parsed.ToMessageFrame());
-        Assert.True(transport.ChecksumsMatch(parsed, frame));
+        await Assert.Equal(request.ToMessageFrame(), parsed.ToMessageFrame());
+        await Assert.True(transport.ChecksumsMatch(parsed, frame));
     }
 
     /// <summary>Reads the response.</summary>
@@ -170,13 +303,10 @@ public class ModbusRtuTransportFixture
     {
         var mock = CreateReadStreamResource([1, 1, 1, 0, Num.Value81, Num.Value136]);
         using var transport = new ModbusRtuTransport(mock.Object);
-
         var response = await transport.ReadResponseAsync(static () => new ReadCoilsInputsResponse());
-        _ = Assert.IsType<ReadCoilsInputsResponse>(response);
-
+        _ = await Assert.IsType<ReadCoilsInputsResponse>(response);
         var expectedResponse = new ReadCoilsInputsResponse(Modbus.ReadCoils, 1, 1, new DiscreteCollection(false));
-        Assert.Equal(expectedResponse.ToMessageFrame(), response.ToMessageFrame());
-
+        await Assert.Equal(expectedResponse.ToMessageFrame(), response.ToMessageFrame());
         mock.VerifyAll();
     }
 
@@ -185,21 +315,22 @@ public class ModbusRtuTransportFixture
     [TUnit.Core.Test]
     public async Task ReadResponseSlaveExceptionAsync()
     {
-        byte[] messageFrame = { 0x01, 0x81, 0x02 };
+        byte[] messageFrame =
+        {
+            0x01,
+            0x81,
+            0x02,
+        };
         var crc = ModbusUtility.CalculateCrc(messageFrame);
         var responseStart = new byte[messageFrame.Length + 1];
         Array.Copy(messageFrame, responseStart, messageFrame.Length);
         responseStart[messageFrame.Length] = crc[0];
-
         var mock = CreateReadStreamResource(CombineBytes(responseStart, crc[1]));
         using var transport = new ModbusRtuTransport(mock.Object);
-
         var response = await transport.ReadResponseAsync(static () => new ReadCoilsInputsResponse());
-        _ = Assert.IsType<SlaveExceptionResponse>(response);
-
+        _ = await Assert.IsType<SlaveExceptionResponse>(response);
         var expectedResponse = new SlaveExceptionResponse(0x01, 0x81, 0x02);
-        Assert.Equal(expectedResponse.ToMessageFrame(), response.ToMessageFrame());
-
+        await Assert.Equal(expectedResponse.ToMessageFrame(), response.ToMessageFrame());
         mock.VerifyAll();
     }
 
@@ -211,20 +342,25 @@ public class ModbusRtuTransportFixture
     [TUnit.Core.Test]
     public async Task ReadResponseSlaveExceptionWithErroneousLrcAsync()
     {
-        byte[] messageFrame = { 0x01, 0x81, 0x02 };
+        byte[] messageFrame =
+        {
+            0x01,
+            0x81,
+            0x02,
+        };
 
         // invalid crc
-        byte[] crc = { 0x9, 0x9 };
+        byte[] crc =
+        {
+            0x9,
+            0x9,
+        };
         var responseStart = new byte[messageFrame.Length + 1];
         Array.Copy(messageFrame, responseStart, messageFrame.Length);
         responseStart[messageFrame.Length] = crc[0];
-
         var mock = CreateReadStreamResource(CombineBytes(responseStart, crc[1]));
         using var transport = new ModbusRtuTransport(mock.Object);
-
-        await Assert.ThrowsAsync<IOException>(() => transport.ReadResponseAsync(
-            static () => new ReadCoilsInputsResponse()));
-
+        await Assert.ThrowsAsync<IOException>(() => transport.ReadResponseAsync(static () => new ReadCoilsInputsResponse()));
         mock.VerifyAll();
     }
 
@@ -235,29 +371,27 @@ public class ModbusRtuTransportFixture
     {
         var mock = CreateReadStreamResource([1, 1, 1, 0, 1, 0, 0, Num.Value5]);
         using var transport = new ModbusRtuTransport(mock.Object);
-
-        Assert.Equal([ 1, 1, 1, 0, 1, 0, 0, Num.Value5], await transport.ReadRequestAsync());
-
+        await Assert.Equal([1, 1, 1, 0, 1, 0, 0, Num.Value5], await transport.ReadRequestAsync());
         mock.VerifyAll();
     }
 
     /// <summary>Reads this instance.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void Read()
+    public async Task Read()
     {
         var mock = new Mock<IStreamResource>();
-        var bytes = new Queue<byte>([ Num.Value2, Num.Value2, Num.Value2, Num.Value3, Num.Value3]);
-
+        var bytes = new Queue<byte>([Num.Value2, Num.Value2, Num.Value2, Num.Value3, Num.Value3]);
         _ = mock.Setup(s => s.ReadAsync(It.Is<byte[]>(x => x.Length == 5), It.IsAny<int>(), 1))
             .Returns((byte[] buf, int offset, int count) =>
-            {
-                buf[offset] = bytes.Dequeue();
-                return Task.FromResult(1);
-            });
-
+        {
+            buf[offset] = bytes.Dequeue();
+            return Task.FromResult(1);
+        });
         using var transport = new ModbusRtuTransport(mock.Object);
-        Assert.Equal([ Num.Value2, Num.Value2, Num.Value2, Num.Value3, Num.Value3], transport.Read(Num.Value5));
-
+        await Assert.Equal(
+            [Num.Value2, Num.Value2, Num.Value2, Num.Value3, Num.Value3],
+            transport.Read(Num.Value5));
         mock.VerifyAll();
     }
 
@@ -280,14 +414,11 @@ public class ModbusRtuTransportFixture
     {
         var mock = new Mock<IStreamResource>();
         var queue = new Queue<byte>(bytes);
-
-        _ = mock.Setup(s => s.ReadAsync(It.IsAny<byte[]>(), It.IsAny<int>(), 1))
-            .Returns((byte[] buffer, int offset, int count) =>
-            {
-                buffer[offset] = queue.Dequeue();
-                return Task.FromResult(1);
-            });
-
+        _ = mock.Setup(s => s.ReadAsync(It.IsAny<byte[]>(), It.IsAny<int>(), 1)).Returns((byte[] buffer, int offset, int count) =>
+        {
+            buffer[offset] = queue.Dequeue();
+            return Task.FromResult(1);
+        });
         return mock;
     }
 }

@@ -38,7 +38,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         var result = await InvokePrivateTaskAsync<bool>(
             transport,
             "PerformOptimizedHandshakeModernAsync",
-            [typeof(Socket), typeof(byte[]), profile.GetType(), typeof(CancellationToken)],
             transportSocket,
             new byte[HandshakeReceiveBufferLength],
             profile,

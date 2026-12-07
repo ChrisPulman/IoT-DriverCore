@@ -11,6 +11,7 @@ namespace IoT.Driver.OmronPlcRx.Dashboard.ViewModels;
 /// <param name="name">The tag name.</param>
 /// <param name="address">The PLC address.</param>
 /// <param name="valueType">The tag value type.</param>
+[System.Diagnostics.DebuggerDisplay("TagDefinition: {Name}")]
 public sealed class TagDefinition(string name, string address, Type valueType) : ReactiveObject
 {
     /// <summary>Gets the name value.</summary>

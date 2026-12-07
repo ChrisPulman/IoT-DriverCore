@@ -1,10 +1,10 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using IoT.Driver.Core;
@@ -100,21 +100,16 @@ public sealed class ModbusLogicalTagClientTests
     [TUnit.Core.Test]
     public async Task CatalogRoundTripPreservesProtocolMetadataAsync()
     {
-        var source = new ModbusLogicalTag(new ModbusTagConfiguration(
+        var source = new ModbusLogicalTag(
+            new ModbusTagConfiguration(
             LogicalName,
             MetadataUnitId,
             ModbusDataArea.HoldingRegister,
             MetadataAddress,
             MetadataCount,
             typeof(float))
-        {
-            ByteOrder = ModbusByteOrder.BigEndianWordSwap,
-            AccessMode = LogicalTagAccessMode.ReadWrite,
-            ScanInterval = TimeSpan.FromMilliseconds(ScanIntervalMilliseconds),
-        });
-
+{ ByteOrder = ModbusByteOrder.BigEndianWordSwap, AccessMode = LogicalTagAccessMode.ReadWrite, ScanInterval = TimeSpan.FromMilliseconds(ScanIntervalMilliseconds), });
         var roundTrip = ModbusLogicalTag.FromLogicalTag(source.ToLogicalTag());
-
         await TUnit.Assertions.Assert.That(roundTrip.Name).IsEqualTo(LogicalName);
         await TUnit.Assertions.Assert.That(roundTrip.UnitId).IsEqualTo(MetadataUnitId);
         await TUnit.Assertions.Assert.That(roundTrip.Address).IsEqualTo(MetadataAddress);
@@ -135,26 +130,23 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                FirstTagName,
-                1,
-                ModbusDataArea.HoldingRegister,
-                FirstAddress,
-                1,
-                typeof(ushort)));
+            FirstTagName,
+            1,
+            ModbusDataArea.HoldingRegister,
+            FirstAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                SecondTagName,
-                1,
-                ModbusDataArea.HoldingRegister,
-                SecondAddress,
-                1,
-                typeof(ushort)));
-
+            SecondTagName,
+            1,
+            ModbusDataArea.HoldingRegister,
+            SecondAddress,
+            1,
+            typeof(ushort)));
         var results = await client.ReadManyAsync([FirstTagName, SecondTagName]);
-
         await TUnit.Assertions.Assert.That(master.HoldingReadCount).IsEqualTo(1);
-        await TUnit.Assertions.Assert.That(master.LastHoldingRead).IsEqualTo(
-            (UnitId: (byte)1, Address: FirstAddress, Count: MetadataCount));
+        await TUnit.Assertions.Assert.That(master.LastHoldingRead).IsEqualTo((UnitId: (byte)1, Address: FirstAddress, Count: MetadataCount));
         await TUnit.Assertions.Assert.That((ushort)results[0].Value!.Value!).IsEqualTo(FirstValue);
         await TUnit.Assertions.Assert.That((ushort)results[1].Value!.Value!).IsEqualTo(SecondValue);
     }
@@ -169,19 +161,19 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                "Setpoint",
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                WriteAddress,
-                1,
-                typeof(ushort)));
-
+            "Setpoint",
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            WriteAddress,
+            1,
+            typeof(ushort)));
         var result = await client.WriteAsync(
-            new("Setpoint", WriteValue, new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero)));
-
+            new(
+            "Setpoint",
+            WriteValue,
+            new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         await TUnit.Assertions.Assert.That(result.Succeeded).IsTrue();
-        await TUnit.Assertions.Assert.That(master.LastSingleRegisterWrite).IsEqualTo(
-            (UnitId: WriteUnitId, Address: WriteAddress, Value: WriteValue));
+        await TUnit.Assertions.Assert.That(master.LastSingleRegisterWrite).IsEqualTo((UnitId: WriteUnitId, Address: WriteAddress, Value: WriteValue));
     }
 
     /// <summary>
@@ -197,38 +189,39 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                FirstTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                FirstAddress,
-                1,
-                typeof(ushort)));
+            FirstTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            FirstAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                SecondTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                SecondAddress,
-                1,
-                typeof(ushort)));
+            SecondTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            SecondAddress,
+            1,
+            typeof(ushort)));
         var requestedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         var results = await client.WriteManyAsync(
-        [
+            [
             new LogicalTagValue(SecondTagName, SecondValue, requestedAt),
             new LogicalTagValue(FirstTagName, FirstValue, requestedAt),
             new LogicalTagValue(FirstTagName, DuplicateValue, requestedAt),
-        ]);
 
+            ]);
         await TUnit.Assertions.Assert.That(results.Count).IsEqualTo(DuplicateResultCount);
         var allResultsSucceeded = true;
         foreach (var result in results)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                allResultsSucceeded = false;
-                break;
+                continue;
             }
+
+            allResultsSucceeded = false;
+            break;
         }
 
         await TUnit.Assertions.Assert.That(allResultsSucceeded).IsTrue();
@@ -243,8 +236,7 @@ public sealed class ModbusLogicalTagClientTests
         await TUnit.Assertions.Assert.That(master.MultipleRegisterWrites[0].Data[0]).IsEqualTo(FirstValue);
         await TUnit.Assertions.Assert.That(master.MultipleRegisterWrites[0].Data[1]).IsEqualTo(SecondValue);
         await TUnit.Assertions.Assert.That(master.SingleRegisterWrites.Count).IsEqualTo(1);
-        await TUnit.Assertions.Assert.That(master.SingleRegisterWrites[0])
-            .IsEqualTo((UnitId: WriteUnitId, Address: FirstAddress, Value: DuplicateValue));
+        await TUnit.Assertions.Assert.That(master.SingleRegisterWrites[0]).IsEqualTo((UnitId: WriteUnitId, Address: FirstAddress, Value: DuplicateValue));
         await TUnit.Assertions.Assert.That(master.HoldingRegisters[FirstAddress]).IsEqualTo(DuplicateValue);
         await TUnit.Assertions.Assert.That(master.HoldingRegisters[SecondAddress]).IsEqualTo(SecondValue);
     }
@@ -259,36 +251,33 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                "FirstCoil",
-                WriteUnitId,
-                ModbusDataArea.Coil,
-                FirstCoilAddress,
-                1,
-                typeof(bool)));
+            "FirstCoil",
+            WriteUnitId,
+            ModbusDataArea.Coil,
+            FirstCoilAddress,
+            1,
+            typeof(bool)));
         _ = client.CreateTag(
             new(
-                "SecondCoil",
-                WriteUnitId,
-                ModbusDataArea.Coil,
-                SecondCoilAddress,
-                1,
-                typeof(bool)));
+            "SecondCoil",
+            WriteUnitId,
+            ModbusDataArea.Coil,
+            SecondCoilAddress,
+            1,
+            typeof(bool)));
         var requestedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         var results = await client.WriteManyAsync(
-        [
-            new LogicalTagValue("FirstCoil", true, requestedAt),
-            new LogicalTagValue("SecondCoil", false, requestedAt),
-        ]);
-
+            [new LogicalTagValue("FirstCoil", true, requestedAt), new LogicalTagValue("SecondCoil", false, requestedAt),]);
         var allResultsSucceeded = true;
         foreach (var result in results)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                allResultsSucceeded = false;
-                break;
+                continue;
             }
+
+            allResultsSucceeded = false;
+            break;
         }
 
         await TUnit.Assertions.Assert.That(allResultsSucceeded).IsTrue();
@@ -309,37 +298,36 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                FirstTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                FirstAddress,
-                1,
-                typeof(ushort)));
+            FirstTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            FirstAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                "Invalid",
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                SecondAddress,
-                1,
-                typeof(ushort)));
+            "Invalid",
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            SecondAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                SeparatedTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                SeparatedWriteAddress,
-                1,
-                typeof(ushort)));
+            SeparatedTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            SeparatedWriteAddress,
+            1,
+            typeof(ushort)));
         var requestedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         var results = await client.WriteManyAsync(
-        [
+            [
             new LogicalTagValue(FirstTagName, FirstValue, requestedAt),
             new LogicalTagValue("Invalid", "not-a-register", requestedAt),
             new LogicalTagValue(SeparatedTagName, SecondValue, requestedAt),
-        ]);
 
+            ]);
         await TUnit.Assertions.Assert.That(results[0].Succeeded).IsTrue();
         await TUnit.Assertions.Assert.That(results[1].Succeeded).IsFalse();
         await TUnit.Assertions.Assert.That(results[1].Error).Contains("requires a value of CLR type");
@@ -359,23 +347,15 @@ public sealed class ModbusLogicalTagClientTests
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                ReadOnlyTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                FirstAddress,
-                1,
-                typeof(ushort))
-            {
-                AccessMode = LogicalTagAccessMode.Read,
-            });
+            ReadOnlyTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            FirstAddress,
+            1,
+            typeof(ushort)) { AccessMode = LogicalTagAccessMode.Read, });
         var requestedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         var results = await client.WriteManyAsync(
-        [
-            new LogicalTagValue(MissingTagName, FirstValue, requestedAt),
-            new LogicalTagValue(ReadOnlyTagName, SecondValue, requestedAt),
-        ]);
-
+            [new LogicalTagValue(MissingTagName, FirstValue, requestedAt), new LogicalTagValue(ReadOnlyTagName, SecondValue, requestedAt),]);
         await TUnit.Assertions.Assert.That(results[0].Succeeded).IsFalse();
         await TUnit.Assertions.Assert.That(results[0].Error).Contains("is not registered");
         await TUnit.Assertions.Assert.That(results[1].Succeeded).IsFalse();
@@ -389,45 +369,41 @@ public sealed class ModbusLogicalTagClientTests
     [TUnit.Core.Test]
     public async Task WriteManyReportsTransportFailurePerRangeAsync()
     {
-        using var master = new RecordingMaster
-        {
-            FailingMultipleRegisterAddress = FirstAddress,
-        };
+        using var master = new RecordingMaster { FailingMultipleRegisterAddress = FirstAddress, };
         using var catalog = new ModbusTagCatalog();
         using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
         _ = client.CreateTag(
             new(
-                FirstTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                FirstAddress,
-                1,
-                typeof(ushort)));
+            FirstTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            FirstAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                SecondTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                SecondAddress,
-                1,
-                typeof(ushort)));
+            SecondTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            SecondAddress,
+            1,
+            typeof(ushort)));
         _ = client.CreateTag(
             new(
-                SeparatedTagName,
-                WriteUnitId,
-                ModbusDataArea.HoldingRegister,
-                SeparatedWriteAddress,
-                1,
-                typeof(ushort)));
+            SeparatedTagName,
+            WriteUnitId,
+            ModbusDataArea.HoldingRegister,
+            SeparatedWriteAddress,
+            1,
+            typeof(ushort)));
         var requestedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
         var results = await client.WriteManyAsync(
-        [
+            [
             new LogicalTagValue(FirstTagName, FirstValue, requestedAt),
             new LogicalTagValue(SecondTagName, SecondValue, requestedAt),
             new LogicalTagValue(SeparatedTagName, WriteValue, requestedAt),
-        ]);
 
+            ]);
         await TUnit.Assertions.Assert.That(results[0].Succeeded).IsFalse();
         await TUnit.Assertions.Assert.That(results[1].Succeeded).IsFalse();
         await TUnit.Assertions.Assert.That(results[0].Error).Contains("Simulated multiple-register failure");
@@ -447,22 +423,19 @@ public sealed class ModbusLogicalTagClientTests
             using var master = new RecordingMaster();
             using var catalog = new ModbusTagCatalog();
             using var client = new ModbusLogicalTagClient(master, catalog, TimeSpan.FromSeconds(1));
-            await client.InitializeStoreAsync(
-                $"Data Source={databasePath};Pooling=False",
-                CancellationToken.None);
-            var tag = new ModbusLogicalTag(new ModbusTagConfiguration(
+            await client.InitializeStoreAsync($"Data Source={databasePath};Pooling=False", CancellationToken.None);
+            var tag = new ModbusLogicalTag(
+                new ModbusTagConfiguration(
                 StoredTagName,
                 StoredUnitId,
                 ModbusDataArea.Coil,
                 StoredAddress,
                 1,
                 typeof(bool)));
-
             await client.UpsertStoredTagAsync(tag, CancellationToken.None);
             _ = client.RemoveTag(StoredTagName);
             var loaded = await client.LoadTagsAsync(CancellationToken.None);
             var deleted = await client.DeleteStoredTagAsync(StoredTagName, CancellationToken.None);
-
             await TUnit.Assertions.Assert.That(loaded).IsEqualTo(1);
             await TUnit.Assertions.Assert.That(deleted).IsTrue();
             await TUnit.Assertions.Assert.That(client.Catalog.TryGet(StoredTagName, out _)).IsFalse();
@@ -510,25 +483,24 @@ public sealed class ModbusLogicalTagClientTests
         public bool IsDisposed { get; private set; }
 
         /// <inheritdoc/>
-        public Task<bool[]> ReadCoilsAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) =>
-            Task.FromResult(new bool[numberOfPoints]);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Task<bool[]> ReadCoilsAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) => Task.FromResult(new bool[numberOfPoints]);
 
         /// <inheritdoc/>
-        public Task<bool[]> ReadInputsAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) =>
-            ReadCoilsAsync(slaveAddress, startAddress, numberOfPoints);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Task<bool[]> ReadInputsAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) => ReadCoilsAsync(slaveAddress, startAddress, numberOfPoints);
 
         /// <inheritdoc/>
         public Task<ushort[]> ReadHoldingRegistersAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints)
         {
             HoldingReadCount++;
             LastHoldingRead = (slaveAddress, startAddress, numberOfPoints);
-            return Task.FromResult(
-                CreateHoldingRegisterSnapshot(startAddress, numberOfPoints));
+            return Task.FromResult(CreateHoldingRegisterSnapshot(startAddress, numberOfPoints));
         }
 
         /// <inheritdoc/>
-        public Task<ushort[]> ReadInputRegistersAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) =>
-            Task.FromResult(new ushort[numberOfPoints]);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Task<ushort[]> ReadInputRegistersAsync(byte slaveAddress, ushort startAddress, ushort numberOfPoints) => Task.FromResult(new ushort[numberOfPoints]);
 
         /// <inheritdoc/>
         public Task WriteSingleCoilAsync(byte slaveAddress, ushort coilAddress, bool value)
@@ -547,10 +519,7 @@ public sealed class ModbusLogicalTagClientTests
         }
 
         /// <inheritdoc/>
-        public Task WriteMultipleRegistersAsync(
-            byte slaveAddress,
-            ushort startAddress,
-            ushort[] data)
+        public Task WriteMultipleRegistersAsync(byte slaveAddress, ushort startAddress, ushort[] data)
         {
             MultipleRegisterWrites.Add((slaveAddress, startAddress, CopyValues(data)));
             if (FailingMultipleRegisterAddress == startAddress)
@@ -574,13 +543,13 @@ public sealed class ModbusLogicalTagClientTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<ushort[]> ReadWriteMultipleRegistersAsync(
             byte slaveAddress,
             ushort startReadAddress,
             ushort numberOfPointsToRead,
             ushort startWriteAddress,
-            ushort[] writeData) =>
-            Task.FromResult(new ushort[numberOfPointsToRead]);
+            ushort[] writeData) => Task.FromResult(new ushort[numberOfPointsToRead]);
 
         /// <inheritdoc/>
         public void Dispose() => IsDisposed = true;

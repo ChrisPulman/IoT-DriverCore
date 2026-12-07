@@ -73,6 +73,7 @@ public sealed partial class OmronPlcRx
         /// <param name="plc">The PLC connection.</param>
         /// <param name="ct">The cancellation token.</param>
         /// <returns>The read value.</returns>
+        /// <exception cref="NotSupportedException">Thrown when <c>wordCount == 0</c>.</exception>
         private async Task<object> ReadValueAsync(OmronPLCConnection plc, CancellationToken ct)
         {
             if (typeof(T) == typeof(string))

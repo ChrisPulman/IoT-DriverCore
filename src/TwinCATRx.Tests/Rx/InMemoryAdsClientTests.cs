@@ -5,7 +5,6 @@
 #if NET9_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using IoT.Driver.Core;
 using LeanBridge = IoT.Driver.TwinCATRx.ObservableBridgeExtensions;
 using LeanCoreExtensions = IoT.Driver.TwinCATRx.Core.TwinCatRxExtensions;
@@ -123,10 +122,10 @@ public sealed class InMemoryAdsClientTests
     private enum TestMode
     {
         /// <summary>The idle state.</summary>
-        Idle,
+        Idle = 0,
 
         /// <summary>The running state.</summary>
-        Running,
+        Running = 1,
     }
 
     /// <summary>Verifies metrics factories preserve earlier snapshots across operations and resets.</summary>
@@ -226,12 +225,7 @@ public sealed class InMemoryAdsClientTests
     public async Task Logical_Client_Uses_Simulator_For_Direct_Structure_Observe_And_BulkAsync()
     {
         using var native = new InMemoryAdsClient();
-        var settings = new LeanSettings
-        {
-            AdsAddress = SimulatorAddress,
-            Port = TwinCat3Port,
-            SettingsId = "logical",
-        };
+        var settings = new LeanSettings { AdsAddress = SimulatorAddress, Port = TwinCat3Port, SettingsId = "logical", };
         LeanCoreExtensions.AddNotification(settings, SpeedVariable);
         LeanCoreExtensions.AddNotification(settings, StateVariable);
         LeanCoreExtensions.AddWriteVariable(settings, SpeedVariable);
@@ -246,8 +240,8 @@ public sealed class InMemoryAdsClientTests
 
         var direct = await client.ReadAsync(SpeedTag);
         var directWrite = await client.WriteAsync(CreateValue(SpeedTag, UpdatedValue));
-        var observed = new List<LogicalTagValue>();
-        using var observation = LeanBridge.SubscribeTo(client.Observe(SpeedTag), observed.Add);
+        await using var observation = client.ObserveAsync(SpeedTag).GetAsyncEnumerator();
+        var nextObservation = observation.MoveNextAsync().AsTask();
         native.SetValue(SpeedVariable, InitialValue);
         var reads = await client.ReadManyAsync([CountTag, EnabledTag]);
         var writes = await client.WriteManyAsync(
@@ -256,17 +250,20 @@ public sealed class InMemoryAdsClientTests
         await TUnitAssert.That(direct.Succeeded).IsTrue();
         await TUnitAssert.That(direct.Value!.Value).IsEqualTo(InitialValue);
         await TUnitAssert.That(directWrite.Succeeded).IsTrue();
-        await TUnitAssert.That(observed[observed.Count - 1].Value).IsEqualTo(InitialValue);
+        await TUnitAssert.That(await nextObservation).IsTrue();
+        await TUnitAssert.That(observation.Current.Value).IsEqualTo(InitialValue);
         await TUnitAssert.That(reads.Count).IsEqualTo(ExpectedBulkCount);
         await TUnitAssert.That(reads[0].Value!.Value).IsEqualTo(InitialValue);
         var allWritesSucceeded = true;
         foreach (var write in writes)
         {
-            if (!write.Succeeded)
+            if (write.Succeeded)
             {
-                allWritesSucceeded = false;
-                break;
+                continue;
             }
+
+            allWritesSucceeded = false;
+            break;
         }
 
         await TUnitAssert.That(allWritesSucceeded).IsTrue();
@@ -466,14 +463,8 @@ public sealed class InMemoryAdsClientTests
         ExerciseLogicalConstructors(native);
         var client = new TwinCatLogicalTagClient(native);
         _ = client.CreateTag(SpeedTag, SpeedVariable, "DINT");
-        _ = client.CreateTag(new(WriteOnlyTag, SpeedVariable, "DINT", new LogicalTagOptions
-        {
-            AccessMode = LogicalTagAccessMode.Write,
-        }));
-        client.RegisterTag(new(ReadOnlyTag, SpeedVariable, "DINT", new LogicalTagOptions
-        {
-            AccessMode = LogicalTagAccessMode.Read,
-        }));
+        _ = client.CreateTag(new(WriteOnlyTag, SpeedVariable, "DINT", new LogicalTagOptions { AccessMode = LogicalTagAccessMode.Write, }));
+        client.RegisterTag(new(ReadOnlyTag, SpeedVariable, "DINT", new LogicalTagOptions { AccessMode = LogicalTagAccessMode.Read, }));
 
         await TUnitAssert.That((await client.ReadAsync(MissingVariable)).Succeeded).IsFalse();
         await TUnitAssert.That((await client.ReadAsync(WriteOnlyTag)).Succeeded).IsFalse();
@@ -484,27 +475,31 @@ public sealed class InMemoryAdsClientTests
         var allReadsFailed = true;
         foreach (var read in reads)
         {
-            if (read.Succeeded)
+            if (!read.Succeeded)
             {
-                allReadsFailed = false;
-                break;
+                continue;
             }
+
+            allReadsFailed = false;
+            break;
         }
 
         var allWritesFailed = true;
         foreach (var write in writes)
         {
-            if (write.Succeeded)
+            if (!write.Succeeded)
             {
-                allWritesFailed = false;
-                break;
+                continue;
             }
+
+            allWritesFailed = false;
+            break;
         }
 
         await TUnitAssert.That(allReadsFailed).IsTrue();
         await TUnitAssert.That(allWritesFailed).IsTrue();
         await AssertLogicalAccessGuardsAsync(client);
-        using var observation = LeanBridge.SubscribeTo(client.ObserveMany([SpeedTag, ReadOnlyTag]), static _ => { });
+        await using var observation = client.ObserveManyAsync([SpeedTag, ReadOnlyTag]).GetAsyncEnumerator();
         await TUnitAssert.That(client.RemoveTag(SpeedTag)).IsTrue();
         await TUnitAssert.That(client.RemoveTag(SpeedTag)).IsFalse();
         client.Dispose();
@@ -555,14 +550,7 @@ public sealed class InMemoryAdsClientTests
             CountTag,
             StateVariable,
             "DINT",
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["TwinCAT.MemberAddress"] = $" {CountTag} ",
-                    ["Empty"] = " ",
-                },
-            });
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["TwinCAT.MemberAddress"] = $" {CountTag} ", ["Empty"] = " ", }, });
         await TUnitAssert.That(TwinCatLogicalTagHelpers.TryMetadata(tagged, "MemberAddress", out var member)).IsTrue();
         await TUnitAssert.That(member).IsEqualTo(CountTag);
         await TUnitAssert.That(TwinCatLogicalTagHelpers.TryMetadata(tagged, "Empty", out _)).IsFalse();
@@ -734,11 +722,13 @@ public sealed class InMemoryAdsClientTests
         var allWritesSucceeded = true;
         foreach (var write in writes)
         {
-            if (!write.Succeeded)
+            if (write.Succeeded)
             {
-                allWritesSucceeded = false;
-                break;
+                continue;
             }
+
+            allWritesSucceeded = false;
+            break;
         }
 
         await TUnitAssert.That(allWritesSucceeded).IsTrue();
@@ -820,11 +810,13 @@ public sealed class InMemoryAdsClientTests
         var allReadsSucceeded = true;
         foreach (var read in reads)
         {
-            if (!read.Succeeded)
+            if (read.Succeeded)
             {
-                allReadsSucceeded = false;
-                break;
+                continue;
             }
+
+            allReadsSucceeded = false;
+            break;
         }
 
         await TUnitAssert.That(allReadsSucceeded).IsTrue();
@@ -840,11 +832,13 @@ public sealed class InMemoryAdsClientTests
         var allWritesSucceeded = true;
         foreach (var write in writes)
         {
-            if (!write.Succeeded)
+            if (write.Succeeded)
             {
-                allWritesSucceeded = false;
-                break;
+                continue;
             }
+
+            allWritesSucceeded = false;
+            break;
         }
 
         await TUnitAssert.That(allWritesSucceeded).IsTrue();
@@ -863,12 +857,7 @@ public sealed class InMemoryAdsClientTests
     public async Task Reactive_Package_Provides_Equivalent_Simulator_BehaviorAsync()
     {
         using var client = new ReactiveClient();
-        var settings = new ReactiveSettings
-        {
-            AdsAddress = SimulatorAddress,
-            Port = TwinCat3Port,
-            SettingsId = "reactive",
-        };
+        var settings = new ReactiveSettings { AdsAddress = SimulatorAddress, Port = TwinCat3Port, SettingsId = "reactive", };
         ReactiveCoreExtensions.AddNotification(settings, SpeedVariable);
         ReactiveCoreExtensions.AddWriteVariable(settings, SpeedVariable);
         var data = new List<(string Variable, object? Data, string? Id)>();
@@ -932,12 +921,7 @@ public sealed class InMemoryAdsClientTests
     /// <returns>The settings.</returns>
     private static LeanSettings CreateSettings()
     {
-        var settings = new LeanSettings
-        {
-            AdsAddress = SimulatorAddress,
-            Port = TwinCat3Port,
-            SettingsId = "test",
-        };
+        var settings = new LeanSettings { AdsAddress = SimulatorAddress, Port = TwinCat3Port, SettingsId = "test", };
         LeanCoreExtensions.AddNotification(settings, SpeedVariable);
         LeanCoreExtensions.AddNotification(
             settings,
@@ -957,10 +941,7 @@ public sealed class InMemoryAdsClientTests
     private static void ExerciseLogicalConstructors(InMemoryAdsClient native)
     {
         using var catalog = new LogicalTagCatalog();
-        var connectionString = new System.Data.Common.DbConnectionStringBuilder
-        {
-            ["Data Source"] = ":memory:",
-        }.ConnectionString;
+        var connectionString = new System.Data.Common.DbConnectionStringBuilder { ["Data Source"] = ":memory:", }.ConnectionString;
         var store = new LogicalTagSqliteStore(connectionString);
         using var defaultClient = new TwinCatLogicalTagClient(native);
         using var timedClient = new TwinCatLogicalTagClient(native, TimeProvider.System);
@@ -983,9 +964,7 @@ public sealed class InMemoryAdsClientTests
         client.Dispose();
         client.Dispose();
         client.Disconnect();
-        _ = typeof(InMemoryAdsClient)
-            .GetMethod("ReportError", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(client, [new IOException("ignored after disposal")]);
+        client.ReportError(new IOException("ignored after disposal"));
     }
 
     /// <summary>Registers the standard scalar and array symbols.</summary>
@@ -1044,14 +1023,7 @@ public sealed class InMemoryAdsClientTests
             name,
             $"{StateVariable}.{member}",
             member == CountTag ? "DINT" : "BOOL",
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["TwinCAT.StructureRoot"] = StateVariable,
-                    ["TwinCAT.MemberAddress"] = member,
-                },
-            });
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["TwinCAT.StructureRoot"] = StateVariable, ["TwinCAT.MemberAddress"] = member, }, });
 
     /// <summary>Creates a logical value.</summary>
     /// <param name="name">The logical tag name.</param>
@@ -1064,11 +1036,11 @@ public sealed class InMemoryAdsClientTests
     /// <param name="source">The token source.</param>
     /// <returns>The cancellation task.</returns>
 #if NET8_0_OR_GREATER
-    private static Task CancelAsync(CancellationTokenSource source)
-        => source.CancelAsync();
+    private static Task CancelAsync(CancellationTokenSource source) =>
+        source.CancelAsync();
 #else
-    private static Task CancelAsync(CancellationTokenSource source)
-        => CancelOnLegacyFrameworkAsync(source);
+    private static Task CancelAsync(CancellationTokenSource source) =>
+        CancelOnLegacyFrameworkAsync(source);
 
     /// <summary>Runs cancellation to completion on frameworks without asynchronous cancellation support.</summary>
     /// <param name="source">The token source.</param>
@@ -1129,6 +1101,7 @@ public sealed class InMemoryAdsClientTests
         public void OnError(Exception error) => throw error;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => values.Add(value);
     }
 }

@@ -184,12 +184,7 @@ public sealed class S7AdvancedResidualCoverageTests
                 return SuccessfulReadValue;
             },
         };
-        var mappings = new Dictionary<string, string>
-        {
-            [FirstTag] = FirstTag,
-            [SecondTag] = SecondTag,
-            [MarkerTag] = "M0.0",
-        };
+        var mappings = new Dictionary<string, string> { [FirstTag] = FirstTag, [SecondTag] = SecondTag, [MarkerTag] = "M0.0", };
 
         var result = await AdvancedExtensions.ReadBatchOptimizedAsync(plc, 0, mappings, ReadTimeoutMilliseconds)
             .ConfigureAwait(false);
@@ -227,11 +222,7 @@ public sealed class S7AdvancedResidualCoverageTests
 
         var result = await AdvancedExtensions.WriteBatchOptimizedAsync(
             plc,
-            new Dictionary<string, int>
-            {
-                [FirstTag] = FirstWriteValue,
-                [SecondTag] = SecondWriteValue,
-            },
+            new Dictionary<string, int> { [FirstTag] = FirstWriteValue, [SecondTag] = SecondWriteValue, },
             verifyWrites: false,
             enableRollback: true).ConfigureAwait(false);
 
@@ -247,10 +238,7 @@ public sealed class S7AdvancedResidualCoverageTests
     [Test]
     public async Task DiagnosticsCoverFaultsSystemTagsAndRecommendationsAsync()
     {
-        using var failingPlc = new DeterministicPlc
-        {
-            CpuInformation = static () => throw new InvalidOperationException("diagnostic failure"),
-        };
+        using var failingPlc = new DeterministicPlc { CpuInformation = static () => throw new InvalidOperationException("diagnostic failure"), };
         var failed = await AdvancedExtensions.GetDiagnosticsAsync(failingPlc).ConfigureAwait(false);
 
         using var nonFifteenHundred = new DeterministicPlc { Cpu = CpuType.S7300 };
@@ -260,10 +248,7 @@ public sealed class S7AdvancedResidualCoverageTests
         for (var index = 0; index < LoadedTagCount; index++)
         {
             var address = index == 0 ? "M0.0" : $"DB{index}.DBW0";
-            loadedPlc.TagList.Add(new($"Tag{index}", address, typeof(int))
-            {
-                DoNotPoll = index < InactiveTagCount,
-            });
+            loadedPlc.TagList.Add(new($"Tag{index}", address, typeof(int)) { DoNotPoll = index < InactiveTagCount, });
         }
 
         var origin = new DateTimeOffset(2026, 7, 23, 12, 0, 0, TimeSpan.Zero);
@@ -350,15 +335,8 @@ public sealed class S7AdvancedResidualCoverageTests
         var defaultResult = await ProductionExtensions.ValidateProductionReadinessAsync(defaultPlc)
             .ConfigureAwait(false);
 
-        using var failingPlc = new DeterministicPlc
-        {
-            CpuInformation = static () => throw new InvalidOperationException(CpuQueryFailureMessage),
-        };
-        var failureConfig = new ProductionValidationConfig
-        {
-            ReliabilityTestCount = 1,
-            MinimumReliabilityRate = 1,
-        };
+        using var failingPlc = new DeterministicPlc { CpuInformation = static () => throw new InvalidOperationException(CpuQueryFailureMessage), };
+        var failureConfig = new ProductionValidationConfig { ReliabilityTestCount = 1, MinimumReliabilityRate = 1, };
         var failureResult = await ProductionExtensions.ValidateProductionReadinessAsync(
             failingPlc,
             failureConfig,
@@ -372,12 +350,7 @@ public sealed class S7AdvancedResidualCoverageTests
             timestamps[index] = origin.AddMilliseconds(index * HighLatencyMilliseconds);
         }
 
-        var slowConfig = new ProductionValidationConfig
-        {
-            MaxAcceptableResponseTime = TimeSpan.FromMilliseconds(1),
-            ReliabilityTestCount = 1,
-            MinimumReliabilityRate = 1,
-        };
+        var slowConfig = new ProductionValidationConfig { MaxAcceptableResponseTime = TimeSpan.FromMilliseconds(1), ReliabilityTestCount = 1, MinimumReliabilityRate = 1, };
         var slowResult = await ProductionExtensions.ValidateProductionReadinessAsync(
             slowPlc,
             slowConfig,
@@ -409,15 +382,15 @@ public sealed class S7AdvancedResidualCoverageTests
     {
         using var plc = new DeterministicPlc();
         const string csv =
-            "BoolValue,DB1.DBX0.0,BOOL\n" +
-            "ByteValue,DB1.DBB1,BYTE\n" +
-            "DwordValue,DB1.DBD2,DWORD\n" +
-            "IntValue,DB1.DBW6,INT\n" +
-            "LrealValue,DB1.DBD8,LREAL\n" +
-            "StringValue,DB1.DBB16,STRING,8\n" +
-            "ArrayValue,DB1.DBB24,ARRAY[0..3] OF BYTE,4\n" +
-            "UnknownValue,DB1.DBB28,CUSTOM\n" +
-            "WordValue,DB1.DBW30,WORD";
+            "BoolValue,DB1.DBX0.0,BOOL\n"
+            + "ByteValue,DB1.DBB1,BYTE\n"
+            + "DwordValue,DB1.DBD2,DWORD\n"
+            + "IntValue,DB1.DBW6,INT\n"
+            + "LrealValue,DB1.DBD8,LREAL\n"
+            + "StringValue,DB1.DBB16,STRING,8\n"
+            + "ArrayValue,DB1.DBB24,ARRAY[0..3] OF BYTE,4\n"
+            + "UnknownValue,DB1.DBB28,CUSTOM\n"
+            + "WordValue,DB1.DBW30,WORD";
 
         var table = await EnterpriseExtensions.LoadSymbolTableAsync(plc, csv).ConfigureAwait(false);
 
@@ -428,13 +401,7 @@ public sealed class S7AdvancedResidualCoverageTests
 
         using var pool = EnterpriseExtensions.CreateConnectionPool(
             [
-                new PlcConnectionConfig
-                {
-                    PLCType = CpuType.S71500,
-                    IPAddress = "127.0.0.1",
-                    Rack = 0,
-                    Slot = 1,
-                },
+                new PlcConnectionConfig { PLCType = CpuType.S71500, IPAddress = "127.0.0.1", Rack = 0, Slot = 1, },
             ],
             new ConnectionPoolConfig { MaxConnections = 1 },
             new SequenceTimeProvider(new DateTimeOffset(2026, 7, 23, 14, 0, 0, TimeSpan.Zero)));
@@ -479,7 +446,7 @@ public sealed class S7AdvancedResidualCoverageTests
             },
         };
         using var connectedBackup = new DeterministicPlc();
-        using var manager = new HighAvailabilityPlcManager(
+        var manager = new HighAvailabilityPlcManager(
             recoveringPrimary,
             [connectedBackup],
             TimeSpan.FromMilliseconds(HealthCheckIntervalMilliseconds));
@@ -489,8 +456,8 @@ public sealed class S7AdvancedResidualCoverageTests
         await WaitUntilAsync(
             () => observer.Values.Count > 0,
             TimeSpan.FromMilliseconds(HealthCheckTimeoutMilliseconds)).ConfigureAwait(false);
-        manager.Dispose();
 
+        manager.Dispose();
         await TUnit.Assertions.Assert.That(manager.ActivePLC).IsSameReferenceAs(connectedBackup);
         await TUnit.Assertions.Assert.That(observer.Values[0].Reason).Contains("Health check failed");
     }
@@ -602,6 +569,7 @@ public sealed class S7AdvancedResidualCoverageTests
         public void OnError(Exception error) => Error = error;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -684,6 +652,7 @@ public sealed class S7AdvancedResidualCoverageTests
         public IObservable<long> ReadTime => Observable.Empty<long>();
 
         /// <summary>Completes the deterministic observation stream.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void CompleteObservations() => _observations.OnCompleted();
 
         /// <inheritdoc />
@@ -700,6 +669,7 @@ public sealed class S7AdvancedResidualCoverageTests
 
         /// <summary>Faults the deterministic observation stream.</summary>
         /// <param name="error">The error to publish.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void FailObservations(Exception error) => _observations.OnError(error);
 
         /// <inheritdoc />
@@ -707,6 +677,7 @@ public sealed class S7AdvancedResidualCoverageTests
             CpuInformation?.Invoke() ?? Observable.Return((string[])["SIMULATED"]);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => ObserveAll
             .Where(candidate => string.Equals(candidate?.Name, tag.Name, StringComparison.InvariantCultureIgnoreCase))
             .Where(static candidate => candidate?.Value is T)
@@ -714,6 +685,7 @@ public sealed class S7AdvancedResidualCoverageTests
 
         /// <summary>Publishes a deterministic tag update.</summary>
         /// <param name="tag">The tag update to publish.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Publish(Tag? tag) => _observations.OnNext(tag);
 
         /// <inheritdoc />
@@ -734,6 +706,7 @@ public sealed class S7AdvancedResidualCoverageTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Value<T>(string? variable, T? value) => Write?.Invoke(variable!, value);
     }
 

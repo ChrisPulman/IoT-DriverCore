@@ -24,7 +24,7 @@ public enum ErrorCode
     ConnectionError = 2,
 
     /// <summary>The IP address not available.</summary>
-    IPAddressNotAvailable,
+    IPAddressNotAvailable = 3,
 
     /// <summary>The wrong variable format.</summary>
     WrongVarFormat = 10,

@@ -15,7 +15,7 @@ public sealed class CodeGeneratorBranchClosureTests
     public async Task Public_Guards_And_Repeated_Disposal_Are_DeterministicAsync()
     {
         await TUnitAssert.That(static () => new CodeGenerator(null, null!)).Throws<ArgumentNullException>();
-        using var generator = new CodeGenerator();
+        var generator = new CodeGenerator();
 
         await TUnitAssert.That(() => generator.CreateCSharpCode(null!, string.Empty, isTwinCat3: false))
             .Throws<SimpleTypeException>();

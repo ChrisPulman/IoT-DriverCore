@@ -51,8 +51,8 @@ public sealed partial class S7TagBindingSourceGenerator
         var classSyntax = (ClassDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(
                 classSyntax,
-                cancellationToken) is not INamedTypeSymbol classSymbol ||
-            !HasAttribute(classSymbol.GetAttributes(), BindingAttributeName, ReactiveBindingAttributeName))
+                cancellationToken) is not INamedTypeSymbol classSymbol
+            || !HasAttribute(classSymbol.GetAttributes(), BindingAttributeName, ReactiveBindingAttributeName))
         {
             return [];
         }

@@ -33,6 +33,7 @@ internal sealed class ModbusIpTransport : ModbusTransport
     /// <summary>Executes the Read Request Response operation.</summary>
     /// <param name="streamResource">The stream Resource value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="IOException">Thrown when <c>bytesRead == 0</c>.</exception>
     internal static async Task<byte[]> ReadRequestResponseAsync(IStreamResource streamResource)
     {
         // read header
@@ -176,15 +177,12 @@ internal sealed class ModbusIpTransport : ModbusTransport
             return;
         }
 
-        var msg = $"Response was not of expected transaction ID. Expected {request.TransactionId}, " +
-                  $"received {response.TransactionId}.";
+        var msg = $"Response was not of expected transaction ID. Expected {request.TransactionId}, "
+                  + $"received {response.TransactionId}.";
         throw new IOException(msg);
     }
 
-    internal override bool OnShouldRetryResponse(IModbusMessage request, IModbusMessage response)
-    {
-        return (request.TransactionId > response.TransactionId &&
-            request.TransactionId - response.TransactionId < RetryOnOldResponseThreshold) ||
-            base.OnShouldRetryResponse(request, response);
-    }
+    internal override bool OnShouldRetryResponse(IModbusMessage request, IModbusMessage response) => (request.TransactionId > response.TransactionId
+            && request.TransactionId - response.TransactionId < RetryOnOldResponseThreshold)
+            || base.OnShouldRetryResponse(request, response);
 }

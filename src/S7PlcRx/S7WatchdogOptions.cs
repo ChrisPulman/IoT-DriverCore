@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx;
 /// <param name="address">The DBW watchdog address.</param>
 /// <param name="valueToWrite">The value written during each watchdog cycle.</param>
 /// <param name="intervalSeconds">The watchdog interval in seconds.</param>
+[System.Diagnostics.DebuggerDisplay("S7WatchdogOptions: {Address}")]
 public sealed class S7WatchdogOptions(
     string address,
     ushort valueToWrite = 4500,

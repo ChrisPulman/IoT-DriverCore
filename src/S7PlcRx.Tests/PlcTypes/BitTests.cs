@@ -45,21 +45,15 @@ public class BitTests
     /// <summary>Ensures FromSpan validates byte index.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
-    public async Task FromSpan_WhenByteIndexOutOfRange_ShouldThrow()
-    {
-        _ = await Assert.Throws<ArgumentOutOfRangeException>(static () => Bit.FromSpan(stackalloc byte[1], 1, 0));
-    }
+    public async Task FromSpan_WhenByteIndexOutOfRange_ShouldThrow() => _ = await Assert.Throws<ArgumentOutOfRangeException>(static () => Bit.FromSpan(stackalloc byte[1], 1, 0));
 
     /// <summary>Ensures FromSpan validates bit index.</summary>
-    /// <returns>A task that represents the asynchronous test operation.</returns>
     /// <param name="bitIndex">Index of the bit.</param>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
     [Arguments(-1)]
     [Arguments(8)]
-    public async Task FromSpan_WhenBitIndexInvalid_ShouldThrow(int bitIndex)
-    {
-        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => Bit.FromSpan(stackalloc byte[1], 0, bitIndex));
-    }
+    public async Task FromSpan_WhenBitIndexInvalid_ShouldThrow(int bitIndex) => _ = await Assert.Throws<ArgumentOutOfRangeException>(() => Bit.FromSpan(stackalloc byte[1], 0, bitIndex));
 
     /// <summary>Ensures SetBit sets and clears the selected bit.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>

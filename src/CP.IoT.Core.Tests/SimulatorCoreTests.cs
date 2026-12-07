@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -186,7 +187,7 @@ public sealed class SimulatorCoreTests
         var clock = new ManualSimulatorClock(StartUtc);
         var memory = new SimulatorMemoryImage(clock, Two);
         var observer = new RecordingObserver<SimulatorMemoryChange>();
-        using var subscription = memory.Subscribe(observer);
+        var subscription = memory.Subscribe(observer);
         var firstAddress = Address(offset: 1, length: Int32Length);
 
         await Assert.That(memory.CurrentSequence).IsEqualTo(0L);
@@ -476,7 +477,7 @@ public sealed class SimulatorCoreTests
         var observer = new RecordingObserver<LogicalTagValue>();
         var observable = client.Observe("A");
         _ = Assert.Throws<ArgumentNullException>(() => observable.Subscribe(null!));
-        using var subscription = observable.Subscribe(observer);
+        var subscription = observable.Subscribe(observer);
 
         _ = client.Memory.Write(second.Address, EncodeInt32(Two));
         _ = client.Memory.Write(first.Address, EncodeInt32(1));
@@ -582,11 +583,13 @@ public sealed class SimulatorCoreTests
         var allRangesEndAtOne = true;
         foreach (var range in plan.Ranges)
         {
-            if (range.EndOffset != 1)
+            if (range.EndOffset == 1)
             {
-                allRangesEndAtOne = false;
-                break;
+                continue;
             }
+
+            allRangesEndAtOne = false;
+            break;
         }
 
         await Assert.That(allRangesEndAtOne).IsTrue();
@@ -625,6 +628,7 @@ public sealed class SimulatorCoreTests
     /// <param name="offset">The byte offset.</param>
     /// <param name="accessMode">The logical access mode.</param>
     /// <returns>The typed binding.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static SimulatorTagBinding Int32Binding(
         string name,
         long offset,
@@ -658,6 +662,7 @@ public sealed class SimulatorCoreTests
     /// <summary>Encodes an Int32 to simulator bytes.</summary>
     /// <param name="value">The source value.</param>
     /// <returns>The encoded bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IReadOnlyList<byte> EncodeInt32(int value) => BitConverter.GetBytes(value);
 
     /// <summary>Decodes the nullable string representation used by binding tests.</summary>
@@ -708,6 +713,7 @@ public sealed class SimulatorCoreTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -715,12 +721,14 @@ public sealed class SimulatorCoreTests
     private sealed class NullResultReader : ILogicalTagReader
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<LogicalTagValue>> ReadAsync(
             string tagName,
             CancellationToken cancellationToken) =>
             Task.FromResult(TagOperationResult<LogicalTagValue>.Success(null!));
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadManyAsync(
             IReadOnlyCollection<string> tagNames,
             CancellationToken cancellationToken) =>

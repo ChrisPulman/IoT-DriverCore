@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO.Ports;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -138,8 +139,8 @@ internal sealed class MitsubishiSerialRandomTests
     private static MitsubishiClientOptions CreateSerialOptions(
         MitsubishiFrameType frameType,
         CommunicationDataCode dataCode,
-        MitsubishiSerialMessageFormat messageFormat)
-        => new(
+        MitsubishiSerialMessageFormat messageFormat) =>
+        new(
             Host: "COM3",
             Port: 0,
             FrameType: frameType,
@@ -161,6 +162,7 @@ internal sealed class MitsubishiSerialRandomTests
     /// <param name="format">The format parameter.</param>
     /// <param name="payload">The payload parameter.</param>
     /// <returns>The BuildAsciiRandomReadResponse operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] BuildAsciiRandomReadResponse(
         MitsubishiFrameType frameType,
         MitsubishiSerialMessageFormat format,
@@ -187,6 +189,7 @@ internal sealed class MitsubishiSerialRandomTests
     /// <param name="frameType">The frameType parameter.</param>
     /// <param name="format">The format parameter.</param>
     /// <returns>The BuildAsciiAckResponse operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] BuildAsciiAckResponse(MitsubishiFrameType frameType, MitsubishiSerialMessageFormat format)
     {
         var body = frameType switch
@@ -208,13 +211,15 @@ internal sealed class MitsubishiSerialRandomTests
 
     /// <summary>Executes the BuildBinaryRandomReadResponse operation.</summary>
     /// <returns>The BuildBinaryRandomReadResponse operation result.</returns>
-    private static byte[] BuildBinaryRandomReadResponse()
-        => Convert.FromHexString("10021000F80000FFFF030000FFFF00003412785610033142");
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] BuildBinaryRandomReadResponse() =>
+        Convert.FromHexString("10021000F80000FFFF030000FFFF00003412785610033142");
 
     /// <summary>Executes the BuildBinaryAckResponse operation.</summary>
     /// <returns>The BuildBinaryAckResponse operation result.</returns>
-    private static byte[] BuildBinaryAckResponse()
-        => Convert.FromHexString("10020C00F80000FFFF030000FFFF000010034137");
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte[] BuildBinaryAckResponse() =>
+        Convert.FromHexString("10020C00F80000FFFF030000FFFF000010034137");
 
     /// <summary>Executes the ComputeChecksum operation.</summary>
     /// <param name="body">The body parameter.</param>

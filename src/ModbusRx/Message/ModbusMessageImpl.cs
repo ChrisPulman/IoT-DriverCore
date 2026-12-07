@@ -79,10 +79,7 @@ internal sealed class ModbusMessageImpl
     /// <returns>A newly allocated protocol data unit.</returns>
     internal byte[] ToProtocolDataUnit()
     {
-        var pdu = new List<byte>
-        {
-            FunctionCode,
-        };
+        var pdu = new List<byte> { FunctionCode, };
 
         AddOptionalByte(pdu, ExceptionCode);
         AddOptionalNetworkOrder(pdu, SubFunctionCode);
@@ -126,6 +123,7 @@ internal sealed class ModbusMessageImpl
 
     /// <summary>Executes the Initialize operation.</summary>
     /// <param name="frame">The frame value.</param>
+    /// <exception cref="FormatException">Thrown when <c>frame.Length &lt; Modbus.MinimumFrameSize</c>.</exception>
     internal void Initialize(byte[] frame)
     {
         frame = ArgumentGuard.NotNull(frame, nameof(frame));

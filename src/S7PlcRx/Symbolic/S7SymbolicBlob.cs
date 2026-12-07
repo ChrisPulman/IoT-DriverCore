@@ -9,11 +9,13 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains an opaque S7Plus blob.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicBlob: {RootId}")]
 public sealed class S7SymbolicBlob
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicBlob"/> class.</summary>
     /// <param name="rootId">The root id.</param>
     /// <param name="data">The data.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>data is null</c>.</exception>
     public S7SymbolicBlob(uint rootId, byte[] data)
     {
 #if NET6_0_OR_GREATER

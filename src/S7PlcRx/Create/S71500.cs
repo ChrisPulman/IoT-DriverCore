@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive;
 #else
@@ -20,6 +22,7 @@ public static class S71500
     /// <summary>Creates an unconnected native symbolic client.</summary>
     /// <param name="host">The controller host.</param>
     /// <returns>The symbolic client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Symbolic.S7SymbolicClient CreateSymbolic(string host) => CreateSymbolic(new Symbolic.S7SymbolicConnectionOptions(host));
 
     /// <summary>Creates an unconnected native symbolic client with explicit settings.</summary>
@@ -30,6 +33,7 @@ public static class S71500
     /// <summary>Creates an S7-1500 connection with standard settings.</summary>
     /// <param name="ip">The PLC IP address.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(string ip) =>
         Create(ip, 0, 1, new(), null);
 
@@ -37,6 +41,7 @@ public static class S71500
     /// <param name="ip">The PLC IP address.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(string ip, double interval) =>
         Create(ip, 0, 1, new(interval), null);
 
@@ -45,6 +50,7 @@ public static class S71500
     /// <param name="rack">The PLC rack number.</param>
     /// <param name="slot">The PLC CPU slot.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(string ip, short rack, short slot) =>
         Create(ip, rack, slot, new(), null);
 
@@ -55,6 +61,7 @@ public static class S71500
     /// <param name="watchDogAddress">The optional watchdog address.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(
         string ip,
         short rack,
@@ -92,6 +99,7 @@ public static class S71500
     /// <summary>Validates a rack and CPU slot.</summary>
     /// <param name="rack">The rack number.</param>
     /// <param name="slot">The CPU slot.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static void ValidateLocation(short rack, short slot)
     {
         _ = rack is < 0 or > MaximumRack

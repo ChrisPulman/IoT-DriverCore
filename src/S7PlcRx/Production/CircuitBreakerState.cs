@@ -15,11 +15,11 @@ namespace IoT.Driver.S7PlcRx.Production;
 public enum CircuitBreakerState
 {
     /// <summary>Circuit is closed (normal operation).</summary>
-    Closed,
+    Closed = 0,
 
     /// <summary>Circuit is open (blocking operations).</summary>
-    Open,
+    Open = 1,
 
     /// <summary>Circuit is half-open (testing recovery).</summary>
-    HalfOpen,
+    HalfOpen = 2,
 }

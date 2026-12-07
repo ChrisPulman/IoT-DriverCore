@@ -16,6 +16,7 @@ internal static class ArgumentGuard
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The validated value.</returns>
+    /// <exception cref="ArgumentNullException">The supplied value is null.</exception>
     internal static T NotNull<T>(T value, string parameterName)
         where T : class
     {

@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.Text;
 using IoT.Driver.TwinCATRx.Core;
 
@@ -87,7 +86,7 @@ public class CodeGeneratorDeterministicCoverageTests
     [Test]
     public async Task Public_Guards_Reject_Empty_InputAsync()
     {
-        using var generator = new CodeGenerator();
+        var generator = new CodeGenerator();
         var emptyNode = new FakeNode("Empty");
 
         await TUnitAssert.That(generator.CreateCSharpCode(emptyNode)).IsFalse();
@@ -129,7 +128,7 @@ public class CodeGeneratorDeterministicCoverageTests
     [Test]
     public async Task SearchSymbols_Covers_Traversal_And_FallbacksAsync()
     {
-        using var generator = new CodeGenerator();
+        var generator = new CodeGenerator();
         var leaf = new FakeNode("Leaf");
         var root = new FakeNode("Root", leaf);
         _ = generator.SymbolList.Add(root);
@@ -192,10 +191,9 @@ public class CodeGeneratorDeterministicCoverageTests
     public async Task WritePrimitiveMember_Covers_All_Output_ShapesAsync(string type, string expected)
     {
         var builder = new StringBuilder();
-        var arguments = new object?[] { builder, type, "Value" };
-        _ = GetPrivateMethod("WritePrimitiveMember").Invoke(null, arguments);
+        CodeGenerator.WritePrimitiveMember(ref builder, type, "Value");
 
-        await TUnitAssert.That(GetRequired<StringBuilder>(arguments[0]).ToString()).Contains(expected);
+        await TUnitAssert.That(builder.ToString()).Contains(expected);
     }
 
     /// <summary>Verifies array mapping and generated field helpers.</summary>
@@ -205,8 +203,7 @@ public class CodeGeneratorDeterministicCoverageTests
     {
         var mapped = InvokeWithOutParameters("TryGetPrimitiveArrayMapping", "BOOL", ArrayLength);
         var missing = InvokeWithOutParameters("TryGetPrimitiveArrayMapping", "CUSTOM", ArrayLength);
-        var field = GetRequired<string>(GetPrivateMethod("BuildArrayField")
-            .Invoke(null, ["[Marshal]", "System.Int32", "Values", ArrayLength]));
+        var field = CodeGenerator.BuildArrayField("[Marshal]", "System.Int32", "Values", ArrayLength);
         var marshalAttribute = mapped[^1];
 
         await TUnitAssert.That(GetRequired<bool>(mapped[0])).IsTrue();
@@ -221,29 +218,48 @@ public class CodeGeneratorDeterministicCoverageTests
     /// <param name="name">The method name.</param>
     /// <param name="inputs">Input arguments.</param>
     /// <returns>The return value followed by the updated arguments.</returns>
+    /// <exception cref="ArgumentException">The helper name is unknown.</exception>
     private static object?[] InvokeWithOutParameters(string name, params object?[] inputs)
     {
-        var method = GetPrivateMethod(name);
-        var arguments = new object?[method.GetParameters().Length];
-        Array.Copy(inputs, arguments, inputs.Length);
-        var result = method.Invoke(null, arguments);
-        var values = new object?[arguments.Length - inputs.Length + 1];
-        values[0] = result;
-        Array.Copy(arguments, inputs.Length, values, 1, arguments.Length - inputs.Length);
-        return values;
-    }
+        var input = GetRequired<string>(inputs[0]);
+        switch (name)
+        {
+            case "TryParseArrayType":
+            {
+                var parsed = CodeGenerator.TryParseArrayType(input, out var dimensions, out var elementType);
+                return [parsed, dimensions, elementType];
+            }
 
-    /// <summary>Gets a private static CodeGenerator method.</summary>
-    /// <param name="name">The method name.</param>
-    /// <returns>The method.</returns>
-    private static MethodInfo GetPrivateMethod(string name) =>
-        typeof(CodeGenerator).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, name);
+            case TryGetArrayLengthMethod:
+            {
+                var measured = CodeGenerator.TryGetArrayLength(input, out var totalLength);
+                return [measured, totalLength];
+            }
+
+            case TryGetFixedStringLengthMethod:
+            {
+                var fixedString = CodeGenerator.TryGetFixedStringLength(input, out var stringLength);
+                return [fixedString, stringLength];
+            }
+
+            case "TryGetPrimitiveArrayMapping":
+            {
+                var mapped = CodeGenerator.TryGetPrimitiveArrayMapping(input, GetRequired<int>(inputs[1]), out var csharpType, out var marshalAttribute);
+                return [mapped, csharpType, marshalAttribute];
+            }
+
+            default:
+            {
+                throw new ArgumentException("Unknown parser helper.", nameof(name));
+            }
+        }
+    }
 
     /// <summary>Returns a reflected value when it has the requested type.</summary>
     /// <typeparam name="T">The requested value type.</typeparam>
     /// <param name="value">The reflected value.</param>
     /// <returns>The typed reflected value.</returns>
+    /// <exception cref="InvalidOperationException">The value has the wrong type.</exception>
     private static T GetRequired<T>(object? value) => value is T typed
         ? typed
         : throw new InvalidOperationException("The reflected value was null or had an unexpected type.");

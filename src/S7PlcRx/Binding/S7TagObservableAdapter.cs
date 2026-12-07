@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Binding;
 
@@ -36,6 +38,7 @@ public static class S7TagObservableAdapter
         public ObservableAsyncEnumerable(IObservable<T> source) => _source = source;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IAsyncEnumerator<T> GetAsyncEnumerator(
             CancellationToken cancellationToken = default) => Enumerator.Create(_source, cancellationToken);
 
@@ -64,14 +67,11 @@ public static class S7TagObservableAdapter
             private bool _completed;
 
             /// <summary>Indicates that the enumerator was disposed.</summary>
-            private bool _disposed;
+            private int _disposed;
 
             /// <summary>Initializes a new instance of the <see cref="Enumerator"/> class.</summary>
             /// <param name="cancellationToken">The consumer cancellation token.</param>
-            private Enumerator(CancellationToken cancellationToken)
-            {
-                _cancellationToken = cancellationToken;
-            }
+            private Enumerator(CancellationToken cancellationToken) => _cancellationToken = cancellationToken;
 
             /// <inheritdoc />
             public T Current { get; private set; } = default!;
@@ -109,7 +109,7 @@ public static class S7TagObservableAdapter
                             throw _error;
                         }
 
-                        if (_completed || _disposed)
+                        if (_completed || Volatile.Read(ref _disposed) != 0)
                         {
                             return false;
                         }
@@ -122,12 +122,11 @@ public static class S7TagObservableAdapter
             /// <inheritdoc />
             public ValueTask DisposeAsync()
             {
-                if (_disposed)
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 {
                     return default;
                 }
 
-                _disposed = true;
                 _registration.Dispose();
                 _subscription?.Dispose();
                 _signal.Dispose();
@@ -161,7 +160,7 @@ public static class S7TagObservableAdapter
             {
                 lock (_values)
                 {
-                    if (_completed || _disposed)
+                    if (_completed || Volatile.Read(ref _disposed) != 0)
                     {
                         return;
                     }
@@ -175,7 +174,7 @@ public static class S7TagObservableAdapter
             /// <summary>Signals the consumer when the enumerator is active.</summary>
             private void Wake()
             {
-                if (_disposed)
+                if (Volatile.Read(ref _disposed) != 0)
                 {
                     return;
                 }

@@ -16,11 +16,11 @@ namespace IoT.Driver.MitsubishiRx;
 internal enum MitsubishiTagDatabaseSchemaFormat
 {
     /// <summary>Represents the Csv option.</summary>
-    Csv,
+    Csv = 0,
 
     /// <summary>Represents the Json option.</summary>
-    Json,
+    Json = 1,
 
     /// <summary>Represents the Yaml option.</summary>
-    Yaml,
+    Yaml = 2,
 }

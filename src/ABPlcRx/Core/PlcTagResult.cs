@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVELIST_REACTIVE
 namespace IoT.Driver.ABPlcRx.Reactive;
 #else
@@ -52,19 +54,14 @@ public class PlcTagResult
 
     /// <summary>Gets the debugger display text.</summary>
     [System.Diagnostics.DebuggerBrowsable(System.Diagnostics.DebuggerBrowsableState.Never)]
-    private string DebuggerDisplay
-    {
-        get
-        {
-            return ToString();
-        }
-    }
+    private string DebuggerDisplay => ToString();
 
     /// <summary>Reduce multiple result to one.</summary>
     /// <param name="results">The results.</param>
     /// <returns>
     /// A Value.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static PlcTagResult Reduce(IEnumerable<PlcTagResult> results) =>
         Reduce(results, TimeProvider.System);
 

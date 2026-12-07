@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Async;
 using TUnit.Assertions;
@@ -139,6 +140,7 @@ public sealed class ObservableAsyncBridgeTests
         public bool Completed { get; private set; }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <inheritdoc/>
@@ -170,6 +172,7 @@ public sealed class ObservableAsyncBridgeTests
     private sealed class ActionDisposable(Action dispose) : IDisposable
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => dispose();
     }
 }

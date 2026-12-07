@@ -10,6 +10,7 @@ namespace IoT.Driver.S7PlcRx;
 
 /// <summary>Describes periodic PLC tag polling.</summary>
 /// <param name="intervalMilliseconds">The polling interval in milliseconds.</param>
+[System.Diagnostics.DebuggerDisplay("S7PollingOptions: {IntervalMilliseconds}")]
 public sealed class S7PollingOptions(double intervalMilliseconds = 100)
 {
     /// <summary>The default polling interval in milliseconds.</summary>

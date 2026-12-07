@@ -79,10 +79,7 @@ public sealed class PlusEmptyTypeTests
     /// <summary>Verifies that names without matching encoded members remain malformed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Decode_EmptyTypeWithNames_ThrowsInvalidData()
-    {
-        await TAssert.That(static () => PlusTypeDecoder.Decode([], ["Unexpected"])).Throws<InvalidDataException>();
-    }
+    public async Task Decode_EmptyTypeWithNames_ThrowsInvalidData() => await TAssert.That(static () => PlusTypeDecoder.Decode([], ["Unexpected"])).Throws<InvalidDataException>();
 
     /// <summary>Encodes deterministic Explore replies while recording the requested scopes.</summary>
     /// <param name="explored">The scopes observed in request order.</param>
@@ -115,6 +112,7 @@ public sealed class PlusEmptyTypeTests
         /// <summary>Encodes a valid Explore response with empty native type metadata.</summary>
         /// <param name="request">The request packet.</param>
         /// <returns>The response packet.</returns>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         internal PlusMessage ExploreReply(PlusMessage request)
         {
             var header = new PlusReader(request.Payload);

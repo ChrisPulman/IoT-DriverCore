@@ -87,13 +87,14 @@ public sealed class NetworkPortRxTests
     /// <summary>Verifies UDP loopback datagrams are published to byte and batch streams.</summary>
     /// <param name="cancellationToken">The TUnit timeout cancellation token.</param>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>receiverSocket.Client.LocalEndPoint as IPEndPoint</c> is <see langword="null"/>.</exception>
     [Test]
     [Timeout(5000)]
     public async Task UdpClientRx_Open_ReadsLoopbackDatagramsAsync(CancellationToken cancellationToken)
     {
         using var receiverSocket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var endpoint = receiverSocket.Client.LocalEndPoint as IPEndPoint ??
-            throw new InvalidOperationException("The UDP receiver did not expose an IP endpoint.");
+        var endpoint = receiverSocket.Client.LocalEndPoint as IPEndPoint
+            ?? throw new InvalidOperationException("The UDP receiver did not expose an IP endpoint.");
         using var receiver = new UdpClientRx(receiverSocket);
         using var sender = new UdpClient();
 
@@ -193,14 +194,15 @@ public sealed class NetworkPortRxTests
     /// <summary>Verifies UDP direct reads retain remaining datagram bytes and honor target offsets.</summary>
     /// <param name="cancellationToken">The TUnit timeout cancellation token.</param>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>receiverSocket.Client.LocalEndPoint</c> is <see langword="null"/>.</exception>
     [Test]
     [Timeout(5000)]
     public async Task UdpClientRx_ReadAsync_UsesOffsetAndRetainsDatagramRemainderAsync(
         CancellationToken cancellationToken)
     {
         using var receiverSocket = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var endpoint = (IPEndPoint)(receiverSocket.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
+        var endpoint = (IPEndPoint)(receiverSocket.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
         using var receiver = new UdpClientRx(receiverSocket);
         using var sender = new UdpClient(AddressFamily.InterNetwork);
         var observed = new List<int>();
@@ -223,14 +225,15 @@ public sealed class NetworkPortRxTests
     /// <summary>Verifies connected UDP writes and socket options use the IPv4 operating-system path.</summary>
     /// <param name="cancellationToken">The TUnit timeout cancellation token.</param>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>receiver.Client.LocalEndPoint</c> is <see langword="null"/>.</exception>
     [Test]
     [Timeout(5000)]
     public async Task UdpClientRx_ConnectedWriteAndOptions_UseIpv4LoopbackAsync(
         CancellationToken cancellationToken)
     {
         using var receiver = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var endpoint = (IPEndPoint)(receiver.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
+        var endpoint = (IPEndPoint)(receiver.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP receiver did not expose an endpoint."));
         using var sender = new UdpClientRx(AddressFamily.InterNetwork)
         {
             Ttl = Two,
@@ -272,7 +275,7 @@ public sealed class NetworkPortRxTests
         using var local = new TcpClientRx(new IPEndPoint(IPAddress.Loopback, 0));
         using var byName = new TcpClientRx(Ipv4LoopbackHost, endpoint.Port);
         using var byNameServer = await AcceptTcpClientAsync(listener, cancellationToken);
-        using var defaultClient = new TcpClientRx();
+        var defaultClient = new TcpClientRx();
         var defaultAccept = AcceptTcpClientAsync(listener, cancellationToken);
         defaultClient.Connect(Ipv4LoopbackHost, endpoint.Port);
         using var defaultServer = await defaultAccept;
@@ -306,15 +309,16 @@ public sealed class NetworkPortRxTests
     /// <summary>Verifies UDP constructors, connect overloads, async caches, direct APIs, and lifecycle surfaces.</summary>
     /// <param name="cancellationToken">The TUnit timeout cancellation token.</param>
     /// <returns>A task representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>target.Client.LocalEndPoint</c> is <see langword="null"/>.</exception>
     [Test]
     [Timeout(5000)]
     public async Task UdpClientRx_AdditionalIpv4Surfaces_AreDeterministicAsync(
         CancellationToken cancellationToken)
     {
         using var target = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var endpoint = (IPEndPoint)(target.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP target did not expose an endpoint."));
-        using var defaultClient = new UdpClientRx();
+        var endpoint = (IPEndPoint)(target.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP target did not expose an endpoint."));
+        var defaultClient = new UdpClientRx();
         using var localClient = new UdpClientRx(new IPEndPoint(IPAddress.Loopback, 0));
         using var portClient = new UdpClientRx(0);
         using var familyPortClient = new UdpClientRx(0, AddressFamily.InterNetwork);
@@ -336,14 +340,14 @@ public sealed class NetworkPortRxTests
         var received = await target.ReceiveAsync(cancellationToken);
 
         using var receiveSender = new UdpClient(AddressFamily.InterNetwork);
-        var localEndpoint = (IPEndPoint)(localClient.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP local client did not expose an endpoint."));
+        var localEndpoint = (IPEndPoint)(localClient.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP local client did not expose an endpoint."));
         await receiveSender.SendAsync(sent, localEndpoint, cancellationToken);
         var directReceive = await localClient.ReceiveAsync();
 
         using var shortReceiver = new UdpClientRx(new IPEndPoint(IPAddress.Loopback, 0));
-        var shortEndpoint = (IPEndPoint)(shortReceiver.Client.LocalEndPoint ??
-            throw new InvalidOperationException("The UDP short receiver did not expose an endpoint."));
+        var shortEndpoint = (IPEndPoint)(shortReceiver.Client.LocalEndPoint
+            ?? throw new InvalidOperationException("The UDP short receiver did not expose an endpoint."));
         await receiveSender.SendAsync(sent, shortEndpoint, cancellationToken);
         var shortBuffer = new byte[Two];
 
@@ -381,6 +385,7 @@ public sealed class NetworkPortRxTests
     /// <param name="listener">The listening socket.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The accepted TCP client.</returns>
+    /// <exception cref="OperationCanceledException">The accept operation was canceled.</exception>
     private static async Task<TcpClient> AcceptTcpClientAsync(TcpListener listener, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -408,6 +413,7 @@ public sealed class NetworkPortRxTests
         internal TcpListener Listener { get; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Listener.Stop();
     }
 }

@@ -67,9 +67,9 @@ internal sealed partial class MitsubishiGeneratedClientTests
         }
         """;
 
-        string generated = RunGenerator(CreateSchemaMarkerSource(schema));
+        var generated = RunGenerator(CreateSchemaMarkerSource(schema));
 
-        foreach (string expectedFragment in AllTypeGeneratedFragments)
+        foreach (var expectedFragment in AllTypeGeneratedFragments)
         {
             await Assert.That(generated.Contains(expectedFragment, StringComparison.Ordinal)).IsTrue();
         }
@@ -89,7 +89,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
             "{",
         ];
 
-        foreach (string schema in schemas)
+        foreach (var schema in schemas)
         {
             var result = RunGeneratorCompilation(CreateSchemaMarkerSource(schema));
             await Assert.That(GetDiagnosticsById(result.Diagnostics, "AD0001").Length > 0).IsFalse();
@@ -128,12 +128,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     [Test]
     internal async Task GeneratorMappingFallbacksResolveToWordOperationsAsync()
     {
-        var emitter = typeof(MitsubishiTagClientGenerator).Assembly.GetType(
-            "IoT.Driver.MitsubishiRx.MitsubishiTagClientEmitter",
-            throwOnError: true)!;
-        const System.Reflection.BindingFlags flags =
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
-        string[] methodNames = ["ResolveReadType", "ResolveReadMethod", "ResolveWriteMethod"];
+        Func<string?, string>[] mappings = [MitsubishiTagClientEmitter.ResolveReadType, MitsubishiTagClientEmitter.ResolveReadMethod, MitsubishiTagClientEmitter.ResolveWriteMethod];
         string[] expected = ["ushort", "ReadUInt16ByTagAsync", "WriteUInt16ByTagAsync"];
         string[] supportedDataTypes =
         [
@@ -148,23 +143,22 @@ internal sealed partial class MitsubishiGeneratedClientTests
             "Word",
         ];
 
-        for (var index = 0; index < methodNames.Length; index++)
+        for (var index = 0; index < mappings.Length; index++)
         {
-            var method = emitter.GetMethod(methodNames[index], flags)
-                ?? throw new MissingMethodException(emitter.FullName, methodNames[index]);
-            var actual = (string?)method.Invoke(null, ["Unsupported"]);
+            var mapping = mappings[index];
+            var actual = mapping("Unsupported");
             await Assert.That(actual).IsEqualTo(expected[index]);
-            var nullActual = (string?)method.Invoke(null, [null]);
+            var nullActual = mapping(null);
             await Assert.That(nullActual).IsEqualTo(expected[index]);
 
-            foreach (string dataType in supportedDataTypes)
+            foreach (var dataType in supportedDataTypes)
             {
                 for (var characterIndex = 0; characterIndex < dataType.Length; characterIndex++)
                 {
-                    char[] characters = dataType.ToCharArray();
+                    var characters = dataType.ToCharArray();
                     characters[characterIndex] = characters[characterIndex] == '?' ? '!' : '?';
                     string nearMiss = new(characters);
-                    var nearMissActual = (string?)method.Invoke(null, [nearMiss]);
+                    var nearMissActual = mapping(nearMiss);
                     await Assert.That(nearMissActual).IsEqualTo(expected[index]);
                 }
             }

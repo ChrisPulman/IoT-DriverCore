@@ -196,11 +196,7 @@ public sealed class S7MiscApiResidualCoverageTests
         var metrics = new ProductionMetrics();
         var dataBlock = new DataBlockInfo();
         var start = TestTime.UnixEpoch;
-        var validation = new ValidationTest
-        {
-            StartTime = start,
-            EndTime = start.AddSeconds(ValidationDurationSeconds),
-        };
+        var validation = new ValidationTest { StartTime = start, EndTime = start.AddSeconds(ValidationDurationSeconds), };
         var security = new SecurityContext
         {
             IsEnabled = true,

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -37,7 +39,7 @@ public class TcpClientRx : IReceiveBatchPortRx
     private CompositeDisposable _disposablePort = [];
 
     /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>Initializes a new instance of the <see cref="TcpClientRx"/> class.</summary>
     /// <param name="tcpClient">The TCP client.</param>
@@ -128,23 +130,27 @@ public class TcpClientRx : IReceiveBatchPortRx
     /// <summary>Connects the specified hostname.</summary>
     /// <param name="hostname">The hostname.</param>
     /// <param name="port">The port.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(string hostname, int port) =>
         _tcpClient.Connect(hostname, port);
 
     /// <summary>Connects the specified address.</summary>
     /// <param name="address">The address.</param>
     /// <param name="port">The port.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(IPAddress address, int port) =>
         _tcpClient.Connect(address, port);
 
     /// <summary>Connects the specified remote ep.</summary>
     /// <param name="remoteEP">The remote ep.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(IPEndPoint remoteEP) =>
         _tcpClient.Connect(remoteEP);
 
     /// <summary>Connects the specified IP addresses.</summary>
     /// <param name="addresses">The IP addresses.</param>
     /// <param name="port">The port.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(IPAddress[] addresses, int port) =>
         _tcpClient.Connect(addresses, port);
 
@@ -163,6 +169,7 @@ public class TcpClientRx : IReceiveBatchPortRx
     }
 
     /// <summary>Closes this instance.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Close() => _disposablePort.Dispose();
 
     /// <summary>Writes the specified buffer.</summary>
@@ -201,6 +208,7 @@ public class TcpClientRx : IReceiveBatchPortRx
     }
 
     /// <summary>Discards the in buffer.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() =>
         Stream.Flush();
 
@@ -217,25 +225,26 @@ public class TcpClientRx : IReceiveBatchPortRx
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0)
         {
             return;
         }
 
-        if (disposing)
+        if (!disposing)
         {
-            _bytesReceived.Dispose();
-            _dataReceived.Dispose();
-            _dataChunks.Dispose();
-            _tcpClient.Dispose();
-            _disposablePort.Dispose();
+            return;
         }
 
-        _disposedValue = true;
+        _bytesReceived.Dispose();
+        _dataReceived.Dispose();
+        _dataChunks.Dispose();
+        _tcpClient.Dispose();
+        _disposablePort.Dispose();
     }
 
     /// <summary>Creates the connection observable that drives the TCP receive loop.</summary>
     /// <returns>An observable that signals when the receive loop has started.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<Unit> Connect() =>
         Observable.CreateWithState<Unit, TcpClientRx>(this, static (owner, observer) => owner.ConnectCore(observer));
 

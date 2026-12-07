@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.BatchOperations;
@@ -29,6 +30,7 @@ internal class BatchRequestQueue
 
     /// <summary>Enqueues a batch request.</summary>
     /// <param name="request">The batch request to enqueue.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Enqueue(BatchRequest request) => _requests.Enqueue(request);
 
     /// <summary>Dequeues all pending requests.</summary>

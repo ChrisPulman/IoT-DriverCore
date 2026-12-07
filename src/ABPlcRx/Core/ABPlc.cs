@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Net.NetworkInformation;
+using System.Runtime.CompilerServices;
 
 #if REACTIVELIST_REACTIVE
 namespace IoT.Driver.ABPlcRx.Reactive;
@@ -36,7 +37,7 @@ internal sealed class ABPlc : IDisposable
     private Ping? _ping;
 
     /// <summary>Tracks disposal state.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ABPlc"/> class.</summary>
     /// <param name="address">The IP address of the PLC.</param>
@@ -66,6 +67,7 @@ internal sealed class ABPlc : IDisposable
     /// <param name="plcType">Type of the PLC.</param>
     /// <param name="slot">The PLC slot path.</param>
     /// <param name="native">The native tag adapter.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>plcType == PlcType.LGX &amp;&amp; string.IsNullOrEmpty(slot)</c>.</exception>
     internal ABPlc(string address, PlcType plcType, string? slot, IPlcTagNative native)
     {
         if (plcType == PlcType.LGX && string.IsNullOrEmpty(slot))
@@ -375,11 +377,13 @@ internal sealed class ABPlc : IDisposable
                 {
                     foreach (var candidateTag in candidate.Tags)
                     {
-                        if (candidateTag.Equals(removedTag))
+                        if (!candidateTag.Equals(removedTag))
                         {
-                            previousGroup = candidate;
-                            break;
+                            continue;
                         }
+
+                        previousGroup = candidate;
+                        break;
                     }
 
                     if (previousGroup is not null)
@@ -427,11 +431,13 @@ internal sealed class ABPlc : IDisposable
             {
                 foreach (var candidateTag in candidate.Tags)
                 {
-                    if (candidateTag.Equals(removedTag))
+                    if (!candidateTag.Equals(removedTag))
                     {
-                        group = candidate;
-                        break;
+                        continue;
                     }
+
+                    group = candidate;
+                    break;
                 }
 
                 if (group is not null)
@@ -449,6 +455,7 @@ internal sealed class ABPlc : IDisposable
     }
 
     /// <summary>Releases the PLC connection's managed and unmanaged resources.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Dispose() => ((IDisposable)this).Dispose();
 
     /// <summary>Bulk read across all groups.</summary>
@@ -504,12 +511,14 @@ internal sealed class ABPlc : IDisposable
     /// <summary>Async bulk read across all groups.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task producing the read results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task<IReadOnlyList<PlcTagResult>> ReadAllAsync(CancellationToken cancellationToken = default) =>
         Task.Run(ReadAll, cancellationToken);
 
     /// <summary>Async bulk write across all groups.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task producing the write results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task<IReadOnlyList<PlcTagResult>> WriteAllAsync(CancellationToken cancellationToken = default) =>
         Task.Run(WriteAll, cancellationToken);
 
@@ -517,6 +526,7 @@ internal sealed class ABPlc : IDisposable
     /// <param name="variables">The variables to read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The read results in input order for variables that exist.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task<IReadOnlyList<PlcTagResult>> ReadManyAsync(
         IReadOnlyCollection<string> variables,
         CancellationToken cancellationToken = default) =>
@@ -528,6 +538,7 @@ internal sealed class ABPlc : IDisposable
     /// <param name="values">Values keyed by variable name.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The write results in enumeration order for variables that exist.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task<IReadOnlyList<PlcTagResult>> WriteManyAsync(
         IReadOnlyDictionary<string, object?> values,
         CancellationToken cancellationToken = default) =>
@@ -588,30 +599,30 @@ internal sealed class ABPlc : IDisposable
     /// </param>
     private void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        if (disposing)
+        if (!disposing)
         {
-            foreach (var group in _tagList.Values)
-            {
-                group.Dispose();
-            }
-
-            _tagList.Clear();
-            _tagsByVariable.Clear();
-            _cachedTagCollections = null;
-            _ping?.Dispose();
-
-            _tagsAdded.OnCompleted();
-            _tagsRemoved.OnCompleted();
-            _tagsAdded.Dispose();
-            _tagsRemoved.Dispose();
+            return;
         }
 
-        _disposed = true;
+        foreach (var group in _tagList.Values)
+        {
+            group.Dispose();
+        }
+
+        _tagList.Clear();
+        _tagsByVariable.Clear();
+        _cachedTagCollections = null;
+        _ping?.Dispose();
+
+        _tagsAdded.OnCompleted();
+        _tagsRemoved.OnCompleted();
+        _tagsAdded.Dispose();
+        _tagsRemoved.Dispose();
     }
 
     void IDisposable.Dispose()

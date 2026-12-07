@@ -14,6 +14,231 @@ namespace IoT.Driver.TwinCATRx.Core;
 /// <summary>Provides code-emission helpers for <see cref="CodeGenerator"/>.</summary>
 public partial class CodeGenerator
 {
+    /// <summary>Writes one primitive C# class member.</summary>
+    /// <param name="sb">The string builder.</param>
+    /// <param name="csharpType">The C# type.</param>
+    /// <param name="memberName">The member name.</param>
+    internal static void WritePrimitiveMember(ref StringBuilder sb, string csharpType, string memberName)
+    {
+        if (csharpType == "System.Boolean")
+        {
+            _ = sb.AppendLine("[MarshalAs(UnmanagedType.I1)]")
+                .Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
+            return;
+        }
+
+        if (csharpType == "System.String")
+        {
+            _ = sb.AppendLine("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 81)]")
+                .Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
+            return;
+        }
+
+        if (csharpType.Contains("System.String[", StringComparison.Ordinal))
+        {
+            var length = int.Parse(csharpType.Split(',')[1]);
+            _ = sb.Append("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = ").Append(length + 1).AppendLine(")] ")
+                .Append("public System.String[] ")
+                .Append(memberName)
+                .Append(" = new ")
+                .Append("System.String[")
+                .Append(length)
+                .AppendLine("];");
+            return;
+        }
+
+        if (csharpType.Contains("System.String,", StringComparison.Ordinal))
+        {
+            var length = int.Parse(csharpType.Split(',')[1]);
+            _ = sb.Append("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = ").Append(length + 1).AppendLine(")] ")
+                .Append("public string ").Append(memberName).AppendLine(";");
+            return;
+        }
+
+        _ = sb.Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
+    }
+
+    /// <summary>Creates the new node.</summary>
+    /// <param name="symbol">The symbol.</param>
+    /// <returns>A Value.</returns>
+    internal static NodeEmulator CreateNewNode(ISymbol symbol)
+    {
+        var node = new NodeEmulator { Text = symbol.InstanceName, Tag = symbol };
+        foreach (var subSymbol in symbol.SubSymbols)
+        {
+            node.Nodes?.Add(CreateNewNode(subSymbol));
+        }
+
+        return node;
+    }
+
+    /// <summary>Creates a generated field for a PLC array type.</summary>
+    /// <param name="symbol">The source symbol.</param>
+    /// <param name="wrapperBuilder">The wrapper builder for fixed string arrays.</param>
+    /// <param name="isTwinCat3">Whether TwinCAT 3 packing should be used.</param>
+    /// <returns>The generated field source.</returns>
+    internal static string CreateArrayOFStructure(ISymbol symbol, StringBuilder wrapperBuilder, bool isTwinCat3)
+    {
+        if (!TryParseArrayType(symbol.TypeName, out var dimensions, out var elementType)
+            || !TryGetArrayLength(dimensions, out var totalLength))
+        {
+            return string.Empty;
+        }
+
+        var instanceName = symbol.InstanceName?.Trim();
+        if (string.IsNullOrWhiteSpace(instanceName) || string.IsNullOrWhiteSpace(elementType) || totalLength <= 0)
+        {
+            return string.Empty;
+        }
+
+        var csharpType = elementType;
+        var marshalAttribute = $"[MarshalAs(UnmanagedType.ByValArray, SizeConst = {totalLength})]";
+        if (TryGetPrimitiveArrayMapping(
+            elementType,
+            totalLength,
+            out var primitiveType,
+            out var primitiveMarshalAttribute))
+        {
+            csharpType = primitiveType;
+            marshalAttribute = primitiveMarshalAttribute;
+        }
+        else if (TryCreateStringArrayWrapper(elementType, wrapperBuilder, isTwinCat3, out var wrapperName))
+        {
+            csharpType = wrapperName;
+        }
+
+        return BuildArrayField(marshalAttribute, csharpType, instanceName!, totalLength);
+    }
+
+    /// <summary>Parses a PLC array type into dimensions and element type.</summary>
+    /// <param name="typeName">The PLC type name.</param>
+    /// <param name="dimensions">The parsed dimensions.</param>
+    /// <param name="elementType">The parsed element type.</param>
+    /// <returns><c>true</c> when parsing succeeds.</returns>
+    internal static bool TryParseArrayType(string typeName, out string dimensions, out string elementType)
+    {
+        var trimmedTypeName = typeName.Trim();
+        var arrayIndex = trimmedTypeName.IndexOf(ArrayDeclarationPrefix, StringComparison.OrdinalIgnoreCase);
+        var ofIndex = trimmedTypeName.IndexOf("] OF ", StringComparison.OrdinalIgnoreCase);
+        if (arrayIndex < 0 || ofIndex < 0)
+        {
+            dimensions = string.Empty;
+            elementType = string.Empty;
+            return false;
+        }
+
+        var dimensionsStart = arrayIndex + ArrayDeclarationPrefix.Length;
+        dimensions = trimmedTypeName.Substring(dimensionsStart, ofIndex - dimensionsStart).Trim();
+        elementType = trimmedTypeName.Substring(ofIndex + "] OF ".Length).Trim();
+        return true;
+    }
+
+    /// <summary>Gets the flattened element count for PLC array dimensions.</summary>
+    /// <param name="dimensions">The PLC dimensions.</param>
+    /// <param name="totalLength">The flattened element count.</param>
+    /// <returns><c>true</c> when the length was calculated.</returns>
+    internal static bool TryGetArrayLength(string dimensions, out int totalLength)
+    {
+        totalLength = 1;
+        foreach (var dimension in dimensions.Split(','))
+        {
+            var bounds = dimension.Trim().Split(RangeSeparator, StringSplitOptions.None);
+            if (bounds.Length != 2
+                || !int.TryParse(bounds[0].Trim(), out var lower)
+                || !int.TryParse(bounds[1].Trim(), out var upper)
+                || upper < lower)
+            {
+                totalLength = 0;
+                return false;
+            }
+
+            totalLength *= upper - lower + 1;
+        }
+
+        return true;
+    }
+
+    /// <summary>Gets the C# type and marshal attribute for primitive PLC array elements.</summary>
+    /// <param name="elementType">The PLC element type.</param>
+    /// <param name="totalLength">The flattened element count.</param>
+    /// <param name="csharpType">The C# type.</param>
+    /// <param name="marshalAttribute">The marshal attribute source.</param>
+    /// <returns><c>true</c> when the element type is primitive.</returns>
+    internal static bool TryGetPrimitiveArrayMapping(
+        string elementType,
+        int totalLength,
+        out string csharpType,
+        out string marshalAttribute)
+    {
+        if (!PrimitiveArrayMappings.TryGetValue(elementType.ToUpperInvariant(), out var mapping))
+        {
+            csharpType = string.Empty;
+            marshalAttribute = string.Empty;
+            return false;
+        }
+
+        csharpType = mapping.CSharpType;
+        marshalAttribute =
+            $"[MarshalAs(UnmanagedType.ByValArray, ArraySubType = UnmanagedType.{mapping.MarshalSubType}, "
+            + $"SizeConst = {totalLength})]";
+        return true;
+    }
+
+    /// <summary>Tries to read the declared length from a fixed-length PLC string type.</summary>
+    /// <param name="elementType">The PLC element type.</param>
+    /// <param name="stringLength">The parsed string length.</param>
+    /// <returns><c>true</c> when the type is a fixed-length string.</returns>
+    internal static bool TryGetFixedStringLength(string elementType, out int stringLength)
+    {
+        stringLength = 0;
+        var openParenIndex = elementType.IndexOf('(');
+        if (openParenIndex < 0)
+        {
+            return false;
+        }
+
+        var closeParenIndex = elementType.IndexOf(')', openParenIndex + 1);
+        if (closeParenIndex <= openParenIndex)
+        {
+            return false;
+        }
+
+        var typeName = elementType[..openParenIndex].Trim();
+        if (!string.Equals(typeName, "STRING", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var lengthText = elementType[(openParenIndex + 1)..closeParenIndex].Trim();
+        return int.TryParse(lengthText, out stringLength);
+    }
+
+    /// <summary>Builds the generated array field source.</summary>
+    /// <param name="marshalAttribute">The marshal attribute source.</param>
+    /// <param name="csharpType">The C# type.</param>
+    /// <param name="instanceName">The PLC instance name.</param>
+    /// <param name="totalLength">The flattened element count.</param>
+    /// <returns>The generated array field source.</returns>
+    internal static string BuildArrayField(
+        string marshalAttribute,
+        string csharpType,
+        string instanceName,
+        int totalLength)
+    {
+        var sb = new StringBuilder();
+        _ = sb.AppendLine(marshalAttribute)
+            .Append(PublicMemberPrefix)
+            .Append(csharpType)
+            .Append("[] ")
+            .Append(instanceName)
+            .Append(ObjectInitializerFragment)
+            .Append(csharpType)
+            .Append('[')
+            .Append(totalLength)
+            .AppendLine("];");
+        return sb.ToString();
+    }
+
     /// <summary>Converts a PLC array type name to a C# array type name.</summary>
     /// <param name="plcType">The PLC type name.</param>
     /// <param name="arrayType">The converted array type.</param>
@@ -109,180 +334,6 @@ public partial class CodeGenerator
         && symbol.Category != DataTypeCategory.Primitive
         && !symbol.TypeName.Contains(ArrayDeclarationPrefix);
 
-    /// <summary>Writes one primitive C# class member.</summary>
-    /// <param name="sb">The string builder.</param>
-    /// <param name="csharpType">The C# type.</param>
-    /// <param name="memberName">The member name.</param>
-    private static void WritePrimitiveMember(ref StringBuilder sb, string csharpType, string memberName)
-    {
-        if (csharpType == "System.Boolean")
-        {
-            _ = sb.AppendLine("[MarshalAs(UnmanagedType.I1)]")
-                .Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
-            return;
-        }
-
-        if (csharpType == "System.String")
-        {
-            _ = sb.AppendLine("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 81)]")
-                .Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
-            return;
-        }
-
-        if (csharpType.Contains("System.String[", StringComparison.Ordinal))
-        {
-            var length = int.Parse(csharpType.Split(',')[1]);
-            _ = sb.Append("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = ").Append(length + 1).AppendLine(")] ")
-                .Append("public System.String[] ")
-                .Append(memberName)
-                .Append(" = new ")
-                .Append("System.String[")
-                .Append(length)
-                .AppendLine("];");
-            return;
-        }
-
-        if (csharpType.Contains("System.String,", StringComparison.Ordinal))
-        {
-            var length = int.Parse(csharpType.Split(',')[1]);
-            _ = sb.Append("[MarshalAs(UnmanagedType.ByValTStr, SizeConst = ").Append(length + 1).AppendLine(")] ")
-                .Append("public string ").Append(memberName).AppendLine(";");
-            return;
-        }
-
-        _ = sb.Append(PublicMemberPrefix).Append(csharpType).Append(' ').Append(memberName).AppendLine(";");
-    }
-
-    /// <summary>Creates the new node.</summary>
-    /// <param name="symbol">The symbol.</param>
-    /// <returns>A Value.</returns>
-    private static NodeEmulator CreateNewNode(ISymbol symbol)
-    {
-        var node = new NodeEmulator
-        {
-            Text = symbol.InstanceName,
-            Tag = symbol,
-        };
-        foreach (var subSymbol in symbol.SubSymbols)
-        {
-            node.Nodes?.Add(CreateNewNode(subSymbol));
-        }
-
-        return node;
-    }
-
-    /// <summary>Creates a generated field for a PLC array type.</summary>
-    /// <param name="symbol">The source symbol.</param>
-    /// <param name="wrapperBuilder">The wrapper builder for fixed string arrays.</param>
-    /// <param name="isTwinCat3">Whether TwinCAT 3 packing should be used.</param>
-    /// <returns>The generated field source.</returns>
-    private static string CreateArrayOFStructure(ISymbol symbol, StringBuilder wrapperBuilder, bool isTwinCat3)
-    {
-        if (!TryParseArrayType(symbol.TypeName, out var dimensions, out var elementType)
-            || !TryGetArrayLength(dimensions, out var totalLength))
-        {
-            return string.Empty;
-        }
-
-        var instanceName = symbol.InstanceName?.Trim();
-        if (string.IsNullOrWhiteSpace(instanceName) || string.IsNullOrWhiteSpace(elementType) || totalLength <= 0)
-        {
-            return string.Empty;
-        }
-
-        var csharpType = elementType;
-        var marshalAttribute = $"[MarshalAs(UnmanagedType.ByValArray, SizeConst = {totalLength})]";
-        if (TryGetPrimitiveArrayMapping(
-            elementType,
-            totalLength,
-            out var primitiveType,
-            out var primitiveMarshalAttribute))
-        {
-            csharpType = primitiveType;
-            marshalAttribute = primitiveMarshalAttribute;
-        }
-        else if (TryCreateStringArrayWrapper(elementType, wrapperBuilder, isTwinCat3, out var wrapperName))
-        {
-            csharpType = wrapperName;
-        }
-
-        return BuildArrayField(marshalAttribute, csharpType, instanceName!, totalLength);
-    }
-
-    /// <summary>Parses a PLC array type into dimensions and element type.</summary>
-    /// <param name="typeName">The PLC type name.</param>
-    /// <param name="dimensions">The parsed dimensions.</param>
-    /// <param name="elementType">The parsed element type.</param>
-    /// <returns><c>true</c> when parsing succeeds.</returns>
-    private static bool TryParseArrayType(string typeName, out string dimensions, out string elementType)
-    {
-        var trimmedTypeName = typeName.Trim();
-        var arrayIndex = trimmedTypeName.IndexOf(ArrayDeclarationPrefix, StringComparison.OrdinalIgnoreCase);
-        var ofIndex = trimmedTypeName.IndexOf("] OF ", StringComparison.OrdinalIgnoreCase);
-        if (arrayIndex < 0 || ofIndex < 0)
-        {
-            dimensions = string.Empty;
-            elementType = string.Empty;
-            return false;
-        }
-
-        var dimensionsStart = arrayIndex + ArrayDeclarationPrefix.Length;
-        dimensions = trimmedTypeName.Substring(dimensionsStart, ofIndex - dimensionsStart).Trim();
-        elementType = trimmedTypeName.Substring(ofIndex + "] OF ".Length).Trim();
-        return true;
-    }
-
-    /// <summary>Gets the flattened element count for PLC array dimensions.</summary>
-    /// <param name="dimensions">The PLC dimensions.</param>
-    /// <param name="totalLength">The flattened element count.</param>
-    /// <returns><c>true</c> when the length was calculated.</returns>
-    private static bool TryGetArrayLength(string dimensions, out int totalLength)
-    {
-        totalLength = 1;
-        foreach (var dimension in dimensions.Split(','))
-        {
-            var bounds = dimension.Trim().Split(RangeSeparator, StringSplitOptions.None);
-            if (bounds.Length != 2
-                || !int.TryParse(bounds[0].Trim(), out var lower)
-                || !int.TryParse(bounds[1].Trim(), out var upper)
-                || upper < lower)
-            {
-                totalLength = 0;
-                return false;
-            }
-
-            totalLength *= upper - lower + 1;
-        }
-
-        return true;
-    }
-
-    /// <summary>Gets the C# type and marshal attribute for primitive PLC array elements.</summary>
-    /// <param name="elementType">The PLC element type.</param>
-    /// <param name="totalLength">The flattened element count.</param>
-    /// <param name="csharpType">The C# type.</param>
-    /// <param name="marshalAttribute">The marshal attribute source.</param>
-    /// <returns><c>true</c> when the element type is primitive.</returns>
-    private static bool TryGetPrimitiveArrayMapping(
-        string elementType,
-        int totalLength,
-        out string csharpType,
-        out string marshalAttribute)
-    {
-        if (!PrimitiveArrayMappings.TryGetValue(elementType.ToUpperInvariant(), out var mapping))
-        {
-            csharpType = string.Empty;
-            marshalAttribute = string.Empty;
-            return false;
-        }
-
-        csharpType = mapping.CSharpType;
-        marshalAttribute =
-            $"[MarshalAs(UnmanagedType.ByValArray, ArraySubType = UnmanagedType.{mapping.MarshalSubType}, "
-            + $"SizeConst = {totalLength})]";
-        return true;
-    }
-
     /// <summary>Creates a wrapper struct for fixed-length PLC string arrays.</summary>
     /// <param name="elementType">The PLC element type.</param>
     /// <param name="wrapperBuilder">The wrapper builder.</param>
@@ -325,60 +376,5 @@ public partial class CodeGenerator
             .AppendLine("}")
             .AppendLine();
         return true;
-    }
-
-    /// <summary>Tries to read the declared length from a fixed-length PLC string type.</summary>
-    /// <param name="elementType">The PLC element type.</param>
-    /// <param name="stringLength">The parsed string length.</param>
-    /// <returns><c>true</c> when the type is a fixed-length string.</returns>
-    private static bool TryGetFixedStringLength(string elementType, out int stringLength)
-    {
-        stringLength = 0;
-        var openParenIndex = elementType.IndexOf('(');
-        if (openParenIndex < 0)
-        {
-            return false;
-        }
-
-        var closeParenIndex = elementType.IndexOf(')', openParenIndex + 1);
-        if (closeParenIndex <= openParenIndex)
-        {
-            return false;
-        }
-
-        var typeName = elementType[..openParenIndex].Trim();
-        if (!string.Equals(typeName, "STRING", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var lengthText = elementType[(openParenIndex + 1)..closeParenIndex].Trim();
-        return int.TryParse(lengthText, out stringLength);
-    }
-
-    /// <summary>Builds the generated array field source.</summary>
-    /// <param name="marshalAttribute">The marshal attribute source.</param>
-    /// <param name="csharpType">The C# type.</param>
-    /// <param name="instanceName">The PLC instance name.</param>
-    /// <param name="totalLength">The flattened element count.</param>
-    /// <returns>The generated array field source.</returns>
-    private static string BuildArrayField(
-        string marshalAttribute,
-        string csharpType,
-        string instanceName,
-        int totalLength)
-    {
-        var sb = new StringBuilder();
-        _ = sb.AppendLine(marshalAttribute)
-            .Append(PublicMemberPrefix)
-            .Append(csharpType)
-            .Append("[] ")
-            .Append(instanceName)
-            .Append(ObjectInitializerFragment)
-            .Append(csharpType)
-            .Append('[')
-            .Append(totalLength)
-            .AppendLine("];");
-        return sb.ToString();
     }
 }

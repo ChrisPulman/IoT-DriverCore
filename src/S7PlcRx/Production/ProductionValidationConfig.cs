@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// <remarks>Use this class to specify thresholds and criteria for production validation checks, such as
 /// acceptable response times, reliability rates, and minimum production scores. These settings can be adjusted to match
 /// the requirements of different production environments.</remarks>
+[System.Diagnostics.DebuggerDisplay("ProductionValidationConfig: {MaxAcceptableResponseTime}")]
 public sealed class ProductionValidationConfig
 {
     /// <summary>Defines the default maximum acceptable response time in milliseconds.</summary>

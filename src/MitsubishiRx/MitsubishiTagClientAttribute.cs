@@ -11,6 +11,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Binds generated tag members to a Mitsubishi logical-tag client member.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagClientAttribute: {ClientMemberName}")]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class MitsubishiTagClientAttribute : Attribute
 {
@@ -22,8 +23,9 @@ public sealed class MitsubishiTagClientAttribute : Attribute
 
     /// <summary>Initializes a new instance of the <see cref="MitsubishiTagClientAttribute"/> class.</summary>
     /// <param name="clientMemberName">The client field or property name.</param>
-    public MitsubishiTagClientAttribute(string clientMemberName)
-        => ClientMemberName = clientMemberName ?? throw new ArgumentNullException(nameof(clientMemberName));
+    /// <exception cref="ArgumentNullException">Thrown when <c>clientMemberName</c> is <see langword="null"/>.</exception>
+    public MitsubishiTagClientAttribute(string clientMemberName) =>
+        ClientMemberName = clientMemberName ?? throw new ArgumentNullException(nameof(clientMemberName));
 
     /// <summary>Gets the client field or property name.</summary>
     public string ClientMemberName { get; }

@@ -9,6 +9,7 @@ namespace IoT.Driver.OmronPlcRx.Results;
 #endif
 
 /// <summary>Result of a Read Words operation.</summary>
+[System.Diagnostics.DebuggerDisplay("ReadWordsResult: {BytesSent}")]
 public readonly record struct ReadWordsResult
 {
     /// <summary>Gets or sets the bytes sent value.</summary>

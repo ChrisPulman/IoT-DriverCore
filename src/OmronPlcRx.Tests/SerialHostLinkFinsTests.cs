@@ -24,10 +24,7 @@ public sealed class SerialHostLinkFinsTests
     /// <summary>Verifies the connection method enum exposes serial transport.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task ConnectionMethod_ExposesSerialTransportAsync()
-    {
-        await Assert.That(Enum.IsDefined(typeof(ConnectionMethod), "Serial")).IsTrue();
-    }
+    public async Task ConnectionMethod_ExposesSerialTransportAsync() => await Assert.That(Enum.IsDefined(typeof(ConnectionMethod), "Serial")).IsTrue();
 
     /// <summary>Verifies default serial options match common Omron Host Link settings.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -84,14 +81,7 @@ public sealed class SerialHostLinkFinsTests
     [Test]
     public async Task SerialOptions_CanSelectToolbusProtocolAsync()
     {
-        var options = new OmronSerialOptions("COM1")
-        {
-            Protocol = OmronSerialProtocol.Toolbus,
-            BaudRate = ToolbusBaudRate,
-            DataBits = ToolbusDataBits,
-            Parity = Parity.None,
-            StopBits = StopBits.One,
-        };
+        var options = new OmronSerialOptions("COM1") { Protocol = OmronSerialProtocol.Toolbus, BaudRate = ToolbusBaudRate, DataBits = ToolbusDataBits, Parity = Parity.None, StopBits = StopBits.One, };
 
         await Assert.That(options.Protocol).IsEqualTo(OmronSerialProtocol.Toolbus);
         await Assert.That(options.MaximumFrameLength).IsEqualTo(MaximumToolbusFrameLength);
@@ -132,10 +122,7 @@ public sealed class SerialHostLinkFinsTests
     /// <summary>Verifies the Toolbus synchronization frame is exposed.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task ToolbusFinsFrameCodec_ExposesSynchronizationFrameAsync()
-    {
-        await Assert.That(Convert.ToHexString(ToolbusFinsFrameCodec.SynchronizationFrame.ToArray())).IsEqualTo("AC01");
-    }
+    public async Task ToolbusFinsFrameCodec_ExposesSynchronizationFrameAsync() => await Assert.That(Convert.ToHexString(ToolbusFinsFrameCodec.SynchronizationFrame.ToArray())).IsEqualTo("AC01");
 
     /// <summary>Verifies Toolbus request encoding rejects too-short FINS requests.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -304,11 +291,7 @@ public sealed class SerialHostLinkFinsTests
     [Test]
     public async Task HostLinkFinsFrameCodec_EncodesBinaryFinsRequestAsAsciiDirectHostLinkFrameAsync()
     {
-        var options = new OmronSerialOptions("COM1")
-        {
-            HostLinkUnitNumber = 0,
-            ResponseWaitTime = 0,
-        };
+        var options = new OmronSerialOptions("COM1") { HostLinkUnitNumber = 0, ResponseWaitTime = 0, };
         var codec = new HostLinkFinsFrameCodec(options);
         var fins = Convert.FromHexString("800002000100000B00010101820064000002");
 
@@ -322,11 +305,7 @@ public sealed class SerialHostLinkFinsTests
     [Test]
     public async Task HostLinkFinsFrameCodec_DecodesAsciiDirectHostLinkResponseToBinaryFinsResponseAsync()
     {
-        var options = new OmronSerialOptions("COM1")
-        {
-            HostLinkUnitNumber = 0,
-            ResponseWaitTime = 0,
-        };
+        var options = new OmronSerialOptions("COM1") { HostLinkUnitNumber = 0, ResponseWaitTime = 0, };
         var codec = new HostLinkFinsFrameCodec(options);
         const string body = "@00FA0040000001010100001234";
         var frame = $"{body}{HostLinkFinsFrameCodec.CalculateFcs(body)}*\r";
@@ -364,6 +343,7 @@ public sealed class SerialHostLinkFinsTests
     /// <typeparam name="TException">The expected exception type.</typeparam>
     /// <param name="action">The action to invoke.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static TException CaptureException<TException>(Action action)
         where TException : Exception
     {

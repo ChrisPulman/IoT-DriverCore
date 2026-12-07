@@ -8,11 +8,11 @@ namespace IoT.Driver.Core;
 public enum LogicalTagChangeKind
 {
     /// <summary>A tag was added to the catalog.</summary>
-    Added,
+    Added = 0,
 
     /// <summary>An existing tag was replaced in the catalog.</summary>
-    Updated,
+    Updated = 1,
 
     /// <summary>A tag was removed from the catalog.</summary>
-    Removed,
+    Removed = 2,
 }

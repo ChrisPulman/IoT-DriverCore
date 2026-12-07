@@ -8,20 +8,20 @@ namespace IoT.Driver.S7PlcRx.Mock;
 public enum S7ServerOperation
 {
     /// <summary>Matches every server operation.</summary>
-    Any,
+    Any = 0,
 
     /// <summary>Matches COTP connection setup.</summary>
-    Connect,
+    Connect = 1,
 
     /// <summary>Matches S7 communication setup.</summary>
-    Setup,
+    Setup = 2,
 
     /// <summary>Matches an S7 ReadVar operation.</summary>
-    Read,
+    Read = 3,
 
     /// <summary>Matches an S7 WriteVar operation.</summary>
-    Write,
+    Write = 4,
 
     /// <summary>Matches an S7 SZL user-data read.</summary>
-    Szl,
+    Szl = 5,
 }

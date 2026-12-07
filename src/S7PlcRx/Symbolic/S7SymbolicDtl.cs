@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains a DTL date, nanoseconds within its second, and the PLC structure metadata.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicDtl: {DateTime}")]
 public sealed class S7SymbolicDtl
 {
     /// <summary>The greatest valid fractional second in nanoseconds.</summary>
@@ -28,6 +29,7 @@ public sealed class S7SymbolicDtl
     /// <param name="nanoseconds">The fractional second from zero through 999,999,999 nanoseconds.</param>
     /// <param name="interfaceTimestamp">The PLC interface timestamp.</param>
     /// <param name="transportFlags">The packed structure transport flags.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>nanoseconds &gt; MaximumNanoseconds || dateTime.Ticks % TimeSpan.TicksPerSecond != 0</c>.</exception>
     public S7SymbolicDtl(DateTimeOffset dateTime, uint nanoseconds, ulong interfaceTimestamp, uint transportFlags)
     {
         if (nanoseconds > MaximumNanoseconds || dateTime.Ticks % TimeSpan.TicksPerSecond != 0)

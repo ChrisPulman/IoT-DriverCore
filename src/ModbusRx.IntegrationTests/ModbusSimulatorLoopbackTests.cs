@@ -4,6 +4,7 @@
 
 using System;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
@@ -77,6 +78,7 @@ public sealed class ModbusSimulatorLoopbackTests
 
     /// <summary>Creates a bounded data store for loopback tests.</summary>
     /// <returns>The test data store.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static DataStore CreateDataStore() =>
         DataStoreFactory.CreateDefaultDataStore(
             DataAreaSize,

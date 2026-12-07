@@ -19,21 +19,17 @@ public sealed class S7OperationGateTests
     {
         await using var gate = new S7OperationGate();
         await using var client = new S7SymbolicClient(new("unit-test.invalid"), gate);
-        using var active = await gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
+        var active = await gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
         const string path = "DB.Value";
         var queued = client.ResolveAsync(path, cancellationToken);
         await TUnitAssert.That(queued.IsCompleted).IsFalse();
         var first = client.DisposeAsync().AsTask();
         var second = client.DisposeAsync().AsTask();
-        try
+        using (active)
         {
             await TUnitAssert.That(first.IsCompleted).IsFalse();
             await TUnitAssert.That(second.IsCompleted).IsFalse();
             await TUnitAssert.That(async () => await queued.ConfigureAwait(false)).Throws<ObjectDisposedException>();
-        }
-        finally
-        {
-            active.Dispose();
         }
 
         await first.ConfigureAwait(false);
@@ -49,16 +45,16 @@ public sealed class S7OperationGateTests
     public async Task CallerCancellationDoesNotConsumeTheActivePermit(CancellationToken cancellationToken)
     {
         await using var gate = new S7OperationGate();
-        using var active = await gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var queued = gate.AcquireAsync(cancellation.Token);
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
-        await cancellation.CancelAsync().ConfigureAwait(false);
-#endif
-        await TUnitAssert.That(async () => await queued.ConfigureAwait(false)).Throws<OperationCanceledException>();
-        active.Dispose();
+        var active = await gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
+        using (active)
+        {
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var queued = gate.AcquireAsync(cancellation.Token);
+            await cancellation.CancelAsync().ConfigureAwait(false);
+
+            await TUnitAssert.That(async () => await queued.ConfigureAwait(false)).Throws<OperationCanceledException>();
+        }
+
         using var subsequent = await gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
         await TUnitAssert.That(subsequent).IsNotNull();
     }

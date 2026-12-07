@@ -7,6 +7,7 @@ namespace IoT.Driver.S7PlcRx.Reactive.Symbolic;
 namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 /// <summary>Reports a controller error returned by the symbolic protocol.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicException: {ErrorCode}")]
 public sealed class S7SymbolicException : Exception
 {
     /// <summary>Initializes a new instance of the <see cref = "S7SymbolicException"/> class.</summary>

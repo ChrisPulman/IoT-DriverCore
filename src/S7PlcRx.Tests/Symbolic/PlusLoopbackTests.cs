@@ -540,6 +540,7 @@ public sealed class PlusLoopbackTests
     /// <param name="client">The client operation.</param>
     /// <param name="server">The independent server exchange.</param>
     /// <returns>A task representing both completed exchanges.</returns>
+    /// <exception cref="AggregateException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     private static async Task AwaitPeersAsync(Task client, Task server)
     {
         try

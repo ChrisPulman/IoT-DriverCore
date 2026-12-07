@@ -12,14 +12,14 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 public enum ModbusDataArea
 {
     /// <summary>Read/write coil bits.</summary>
-    Coil,
+    Coil = 0,
 
     /// <summary>Read-only discrete input bits.</summary>
-    DiscreteInput,
+    DiscreteInput = 1,
 
     /// <summary>Read/write holding registers.</summary>
-    HoldingRegister,
+    HoldingRegister = 2,
 
     /// <summary>Read-only input registers.</summary>
-    InputRegister,
+    InputRegister = 3,
 }

@@ -7,12 +7,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests;
 
 /// <summary>Base class for network-related integration tests with proper resource management.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkTestBase: {CancellationToken}")]
 public class NetworkTestBase : IDisposable
 {
     /// <summary>The default polling interval in milliseconds.</summary>
@@ -41,15 +43,15 @@ public class NetworkTestBase : IDisposable
 
     /// <summary>Gets a value indicating whether the tests are running in GitHub Actions CI environment.</summary>
     protected static bool IsRunningInGitHubActions =>
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) ||
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
 
     /// <summary>Gets a value indicating whether the tests are running in any CI environment.</summary>
     protected static bool IsRunningInCI =>
-        IsRunningInGitHubActions ||
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TF_BUILD")) || // Azure DevOps
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JENKINS_URL")) || // Jenkins
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION")); // TeamCity
+        IsRunningInGitHubActions
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TF_BUILD")) // Azure DevOps
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JENKINS_URL")) // Jenkins
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TEAMCITY_VERSION")); // TeamCity
 
     /// <summary>Gets a cancellation token for test operations.</summary>
     protected CancellationToken CancellationToken => _cancellationTokenSource.Token;
@@ -93,6 +95,7 @@ public class NetworkTestBase : IDisposable
     /// <param name="condition">The condition to wait for.</param>
     /// <param name="timeout">The timeout period.</param>
     /// <returns>True if condition was met, false if timeout occurred.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     protected static Task<bool> WaitForConditionAsync(
         Func<bool> condition,
         TimeSpan timeout) =>
@@ -146,15 +149,13 @@ public class NetworkTestBase : IDisposable
     /// <param name="normalTimeout">The normal timeout for local testing.</param>
     /// <param name="reducedTimeout">The reduced timeout for CI environments.</param>
     /// <returns>The appropriate timeout based on the environment.</returns>
-    protected static TimeSpan GetEnvironmentAppropriateTimeout(TimeSpan normalTimeout, TimeSpan reducedTimeout)
-    {
-        return IsRunningInCI ? reducedTimeout : normalTimeout;
-    }
+    protected static TimeSpan GetEnvironmentAppropriateTimeout(TimeSpan normalTimeout, TimeSpan reducedTimeout) => IsRunningInCI ? reducedTimeout : normalTimeout;
 
     /// <summary>Attempts to connect to a network resource with appropriate timeout for the environment.</summary>
     /// <param name="host">The host to connect to.</param>
     /// <param name="port">The port to connect to.</param>
     /// <returns>True if connection succeeded, false otherwise.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     protected static Task<bool> TryConnectAsync(string host, int port) =>
         TryConnectAsync(
             host,
@@ -194,10 +195,8 @@ public class NetworkTestBase : IDisposable
 
     /// <summary>Registers a disposable resource for cleanup.</summary>
     /// <param name="disposable">The disposable resource.</param>
-    protected void RegisterDisposable(IDisposable disposable)
-    {
-        _disposables.Add(disposable);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    protected void RegisterDisposable(IDisposable disposable) => _disposables.Add(disposable);
 
     /// <summary>Disposes the test base.</summary>
     /// <param name="disposing">Whether to dispose managed resources.</param>

@@ -14,6 +14,7 @@ namespace IoT.Driver.MitsubishiRx;
 
 /// <summary>Provides the Responce type.</summary>
 /// <typeparam name="T">The T type parameter.</typeparam>
+[System.Diagnostics.DebuggerDisplay("Responce: {Value}")]
 public class Responce<T> : Responce
 {
     /// <summary>Initializes a new instance of the Responce class.</summary>

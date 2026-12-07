@@ -16,6 +16,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Name">The Name parameter.</param>
 /// <param name="Previous">The Previous parameter.</param>
 /// <param name="Current">The Current parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagGroupChange: {ChangeKinds}")]
 public sealed record MitsubishiTagGroupChange(
     string Name,
     MitsubishiTagGroupDefinition? Previous,

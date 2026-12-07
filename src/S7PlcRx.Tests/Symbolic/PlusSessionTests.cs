@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.IO;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Symbolic;
 using IoT.Driver.S7PlcRx.Symbolic.Protocol;
 using IoT.Driver.S7PlcRx.Symbolic.Transport;
@@ -106,10 +107,7 @@ public sealed class PlusSessionTests
     [Test]
     public async Task WrongSequenceTerminatesConnection()
     {
-        var transport = new FakeTransport
-        {
-            WrongSequence = true
-        };
+        var transport = new FakeTransport { WrongSequence = true, };
         await using var session = new S7PlusSession(new S7SymbolicConnectionOptions("fake"), transport);
         await TAssert.That(
             () => session.ConnectAsync(CancellationToken.None)).Throws<InvalidDataException>();
@@ -136,15 +134,8 @@ public sealed class PlusSessionTests
     [Test]
     public async Task LegacyAuthenticationUsesChallengeResponse()
     {
-        var transport = new FakeTransport
-        {
-            ProtectionLevel = ProtectedLevel
-        };
-        var options = new S7SymbolicConnectionOptions("fake")
-        {
-            Password = "example",
-            AuthenticationMode = S7SymbolicAuthenticationMode.Legacy,
-        };
+        var transport = new FakeTransport { ProtectionLevel = ProtectedLevel, };
+        var options = new S7SymbolicConnectionOptions("fake") { Password = "example", AuthenticationMode = S7SymbolicAuthenticationMode.Legacy, };
         await using var session = new S7PlusSession(options, transport);
         await session.ConnectAsync(CancellationToken.None);
         var expected = Hex.Decode("c3489e242d760c788877f18d7aa423c47f9b2d9c");
@@ -157,16 +148,8 @@ public sealed class PlusSessionTests
     [Test]
     public async Task ModernAuthenticationEncryptsTypedCredentials()
     {
-        var transport = new FakeTransport
-        {
-            ProtectionLevel = ProtectedLevel
-        };
-        var options = new S7SymbolicConnectionOptions("fake")
-        {
-            Username = "user",
-            Password = "example",
-            AuthenticationMode = S7SymbolicAuthenticationMode.Modern,
-        };
+        var transport = new FakeTransport { ProtectionLevel = ProtectedLevel, };
+        var options = new S7SymbolicConnectionOptions("fake") { Username = "user", Password = "example", AuthenticationMode = S7SymbolicAuthenticationMode.Modern, };
         await using var session = new S7PlusSession(options, transport);
         await session.ConnectAsync(CancellationToken.None);
 
@@ -188,11 +171,8 @@ public sealed class PlusSessionTests
         using var cancellation = new CancellationTokenSource();
         var read = session.ReadAsync(SingleRead, cancellation.Token);
         await transport.PausedReadSent.Task;
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
         await cancellation.CancelAsync();
-#endif
+
         await TAssert.That(
             async Task () => _ = await read).Throws<OperationCanceledException>();
         await TAssert.That(session.IsConnected).IsFalse();
@@ -233,11 +213,8 @@ public sealed class PlusSessionTests
         transport.Emit(notification);
         await TAssert.That(await received.Task).IsSameReferenceAs(notification);
         await TAssert.That(read.IsCompleted).IsFalse();
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
         await cancellation.CancelAsync();
-#endif
+
         await TAssert.That(
             async Task () => _ = await read).Throws<OperationCanceledException>();
     }
@@ -380,11 +357,8 @@ public sealed class PlusSessionTests
         await using var session = new S7PlusSession(new S7SymbolicConnectionOptions("fake"), transport);
         await session.ConnectAsync(CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
         await cancellation.CancelAsync();
-#endif
+
         await TAssert.That(() => session.DeleteObjectAsync(MainSessionId, cancellation.Token)).Throws<OperationCanceledException>();
     }
 
@@ -478,6 +452,7 @@ public sealed class PlusSessionTests
         /// <summary>Handles Connect async.</summary>
         /// <param name = "cancellationToken">The cancellationToken.</param>
         /// <returns>A task representing the operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task ConnectAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         /// <summary>Handles Upgrade to tls async.</summary>
@@ -596,6 +571,7 @@ public sealed class PlusSessionTests
 
         /// <summary>Handles Fill session.</summary>
         /// <param name = "body">The body.</param>
+        /// <exception cref="InvalidOperationException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private void FillSession(PlusWriter body)
         {
             if (!TlsUpgraded)
@@ -607,10 +583,7 @@ public sealed class PlusSessionTests
             body.VarUInt32(MainSessionId);
             body.VarUInt32(SubscriptionId);
             var server = new PlusObject(MainSessionId, SessionClass);
-            var fields = new Dictionary<uint, S7SymbolicValue>
-            {
-                [PaomField] = new(S7SymbolicDataType.WString, "1;6ES7 515-1AM01-0AB0;V3.1"),
-            };
+            var fields = new Dictionary<uint, S7SymbolicValue> { [PaomField] = new(S7SymbolicDataType.WString, "1;6ES7 515-1AM01-0AB0;V3.1"), };
             server.Attributes.Add(
                 VersionAttribute,
                 new(S7SymbolicDataType.Struct, new S7SymbolicStruct(VersionType, fields)));
@@ -736,6 +709,7 @@ public sealed class PlusSessionTests
         /// <param name = "reader">The reader.</param>
         /// <param name = "body">The body.</param>
         /// <param name = "sequence">The sequence.</param>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private void FillAuthentication(PlusReader reader, PlusWriter body, ushort sequence)
         {
             _ = reader.UInt32();

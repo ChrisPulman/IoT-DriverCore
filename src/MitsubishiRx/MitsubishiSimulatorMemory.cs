@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -17,6 +19,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// Uninitialised devices read as zero. Word and bit devices share the same
 /// addressable image while their public accessors validate the declared device kind.
 /// </remarks>
+[System.Diagnostics.DebuggerDisplay("MitsubishiSimulatorMemory: {Version}")]
 public sealed class MitsubishiSimulatorMemory
 {
     /// <summary>Synchronizes the memory image and version.</summary>
@@ -47,6 +50,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Reads one word device.</summary>
     /// <param name="address">The word-device address.</param>
     /// <returns>The current value, or zero when the device has not been written.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ushort ReadWord(
         string address) =>
         ReadWord(address, XyAddressNotation.Octal);
@@ -55,6 +59,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The word-device address.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
     /// <returns>The current value, or zero when the device has not been written.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ushort ReadWord(
         string address,
         XyAddressNotation addressNotation) =>
@@ -64,6 +69,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The first word-device address.</param>
     /// <param name="points">The number of words to read.</param>
     /// <returns>A detached value snapshot.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ushort[] ReadWords(
         string address,
         int points) =>
@@ -74,6 +80,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="points">The number of words to read.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
     /// <returns>A detached value snapshot.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ushort[] ReadWords(
         string address,
         int points,
@@ -94,6 +101,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes one word device.</summary>
     /// <param name="address">The word-device address.</param>
     /// <param name="value">The value to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteWord(
         string address,
         ushort value) =>
@@ -103,6 +111,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The word-device address.</param>
     /// <param name="value">The value to write.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteWord(
         string address,
         ushort value,
@@ -112,6 +121,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes consecutive word devices.</summary>
     /// <param name="address">The first word-device address.</param>
     /// <param name="values">The values to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteWords(
         string address,
         IReadOnlyList<ushort> values) =>
@@ -133,6 +143,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes consecutive word devices.</summary>
     /// <param name="address">The first word-device address.</param>
     /// <param name="values">The values to write.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
     public void WriteWords(MitsubishiDeviceAddress address, IReadOnlyList<ushort> values)
     {
         ValidateAddress(address, DeviceValueKind.Word);
@@ -148,6 +159,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Reads one bit device.</summary>
     /// <param name="address">The bit-device address.</param>
     /// <returns>The current value, or <see langword="false"/> when the device has not been written.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool ReadBit(
         string address) =>
         ReadBit(address, XyAddressNotation.Octal);
@@ -156,6 +168,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The bit-device address.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
     /// <returns>The current value, or <see langword="false"/> when the device has not been written.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool ReadBit(
         string address,
         XyAddressNotation addressNotation) =>
@@ -165,6 +178,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The first bit-device address.</param>
     /// <param name="points">The number of bits to read.</param>
     /// <returns>A detached value snapshot.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool[] ReadBits(
         string address,
         int points) =>
@@ -175,6 +189,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="points">The number of bits to read.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
     /// <returns>A detached value snapshot.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool[] ReadBits(
         string address,
         int points,
@@ -202,6 +217,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes one bit device.</summary>
     /// <param name="address">The bit-device address.</param>
     /// <param name="value">The value to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteBit(
         string address,
         bool value) =>
@@ -211,6 +227,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <param name="address">The bit-device address.</param>
     /// <param name="value">The value to write.</param>
     /// <param name="addressNotation">The X/Y address notation.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteBit(
         string address,
         bool value,
@@ -220,6 +237,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes consecutive bit devices.</summary>
     /// <param name="address">The first bit-device address.</param>
     /// <param name="values">The values to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteBits(
         string address,
         IReadOnlyList<bool> values) =>
@@ -241,6 +259,7 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Writes consecutive bit devices.</summary>
     /// <param name="address">The first bit-device address.</param>
     /// <param name="values">The values to write.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
     public void WriteBits(MitsubishiDeviceAddress address, IReadOnlyList<bool> values)
     {
         ValidateAddress(address, DeviceValueKind.Bit);
@@ -343,6 +362,8 @@ public sealed class MitsubishiSimulatorMemory
     /// <summary>Validates a device address and its expected value kind.</summary>
     /// <param name="address">The address to validate.</param>
     /// <param name="expectedKind">The required device kind.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>address.Number &lt; 0</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static void ValidateAddress(
         MitsubishiDeviceAddress address,
         DeviceValueKind expectedKind)

@@ -9,11 +9,13 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains a type identifier and its typed fields.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicStruct: {TypeId}")]
 public sealed class S7SymbolicStruct
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicStruct"/> class.</summary>
     /// <param name="typeId">The type id.</param>
     /// <param name="fields">The fields.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>fields is null</c>.</exception>
     public S7SymbolicStruct(uint typeId, Dictionary<uint, S7SymbolicValue> fields)
     {
 #if NET6_0_OR_GREATER

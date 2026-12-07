@@ -406,11 +406,8 @@ public sealed partial class PlcTagSourceGenerator : IIncrementalGenerator
     /// <summary>Determines whether the PLC adapter supports a type.</summary>
     /// <param name="type">Type to inspect.</param>
     /// <returns>True when the type is supported; otherwise false.</returns>
-    private static bool IsSupported(ITypeSymbol type)
-    {
-        return Array.IndexOf(SupportedSpecialTypes, type.SpecialType) >= 0
+    private static bool IsSupported(ITypeSymbol type) => Array.IndexOf(SupportedSpecialTypes, type.SpecialType) >= 0
             || type.Name is "Bcd16" or "BcdU16" or "Bcd32" or "BcdU32";
-    }
 
     /// <summary>Creates an immutable generation model.</summary>
     /// <param name="memberName">Source member name.</param>

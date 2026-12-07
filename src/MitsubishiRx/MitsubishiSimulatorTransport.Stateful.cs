@@ -223,6 +223,7 @@ public sealed partial class MitsubishiSimulatorTransport
     /// <summary>Writes consecutive simulated buffer-memory words.</summary>
     /// <param name="address">The first buffer-memory address.</param>
     /// <param name="values">The values to write.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
     public void WriteBufferMemory(ushort address, IReadOnlyList<ushort> values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -241,33 +242,13 @@ public sealed partial class MitsubishiSimulatorTransport
         }
     }
 
-    /// <summary>Creates a stateful response for a generated Mitsubishi request.</summary>
-    /// <param name="options">The options parameter.</param>
-    /// <param name="request">The request parameter.</param>
-    /// <returns>The operation result.</returns>
-    private byte[] CreateStatefulResponse(
-        MitsubishiClientOptions options,
-        MitsubishiTransportRequest request)
-    {
-        if (options.TransportKind == MitsubishiTransportKind.Serial)
-        {
-            return CreateSerialStatefulResponse(options, request);
-        }
-
-        var decoded = DecodeMcRequest(options, request.Payload);
-        var payload = ExecuteDecodedRequest(options, decoded);
-        return CreateSuccessResponse(options, payload);
-    }
-
     /// <summary>Executes one decoded MC request against simulator state.</summary>
     /// <param name="options">The options parameter.</param>
     /// <param name="request">The request parameter.</param>
     /// <returns>The operation result.</returns>
-    private byte[] ExecuteDecodedRequest(
+    internal byte[] ExecuteDecodedRequest(
         MitsubishiClientOptions options,
-        DecodedSimulatorRequest request)
-    {
-        return request.Command switch
+        DecodedSimulatorRequest request) => request.Command switch
         {
             MitsubishiCommandCodes.DeviceRead => ExecuteDeviceRead(options, request),
             MitsubishiCommandCodes.DeviceWrite => ExecuteDeviceWrite(options, request),
@@ -290,6 +271,46 @@ public sealed partial class MitsubishiSimulatorTransport
             MitsubishiCommandCodes.LoopbackTest => ExecuteLoopback(request),
             _ => [],
         };
+
+    /// <summary>Reads registered monitor devices.</summary>
+    /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_connectedOptions</c> is <see langword="null"/>.</exception>
+    internal byte[] ExecuteMonitor()
+    {
+        MitsubishiClientOptions options;
+        MitsubishiDeviceAddress[] addresses;
+        lock (_stateGate)
+        {
+            options = _connectedOptions
+                ?? throw new InvalidOperationException("The Mitsubishi simulator is not connected.");
+            addresses = _monitorDevices.ToArray();
+        }
+
+        var words = new ushort[addresses.Length];
+        for (var index = 0; index < addresses.Length; index++)
+        {
+            words[index] = Memory.ReadWords(addresses[index], 1)[0];
+        }
+
+        return EncodeWords(words, options.DataCode);
+    }
+
+    /// <summary>Creates a stateful response for a generated Mitsubishi request.</summary>
+    /// <param name="options">The options parameter.</param>
+    /// <param name="request">The request parameter.</param>
+    /// <returns>The operation result.</returns>
+    private byte[] CreateStatefulResponse(
+        MitsubishiClientOptions options,
+        MitsubishiTransportRequest request)
+    {
+        if (options.TransportKind == MitsubishiTransportKind.Serial)
+        {
+            return CreateSerialStatefulResponse(options, request);
+        }
+
+        var decoded = DecodeMcRequest(options, request.Payload);
+        var payload = ExecuteDecodedRequest(options, decoded);
+        return CreateSuccessResponse(options, payload);
     }
 
     /// <summary>Reads a consecutive device range.</summary>
@@ -465,28 +486,6 @@ public sealed partial class MitsubishiSimulatorTransport
         return [];
     }
 
-    /// <summary>Reads registered monitor devices.</summary>
-    /// <returns>The operation result.</returns>
-    private byte[] ExecuteMonitor()
-    {
-        MitsubishiClientOptions options;
-        MitsubishiDeviceAddress[] addresses;
-        lock (_stateGate)
-        {
-            options = _connectedOptions
-                ?? throw new InvalidOperationException("The Mitsubishi simulator is not connected.");
-            addresses = _monitorDevices.ToArray();
-        }
-
-        var words = new ushort[addresses.Length];
-        for (var index = 0; index < addresses.Length; index++)
-        {
-            words[index] = Memory.ReadWords(addresses[index], 1)[0];
-        }
-
-        return EncodeWords(words, options.DataCode);
-    }
-
     /// <summary>Reads controller buffer memory.</summary>
     /// <param name="options">The options parameter.</param>
     /// <param name="request">The request parameter.</param>
@@ -568,12 +567,9 @@ public sealed partial class MitsubishiSimulatorTransport
     /// <returns>The operation result.</returns>
     private byte[] CreateSerialStatefulResponse(
         MitsubishiClientOptions options,
-        MitsubishiTransportRequest request)
-    {
-        return TryExecuteSerialBatch(options, request, out var payload)
+        MitsubishiTransportRequest request) => TryExecuteSerialBatch(options, request, out var payload)
             ? CreateSuccessResponse(options, payload)
             : CreateSuccessResponse(options, []);
-    }
 
     /// <summary>Executes a serial batch operation when it can be decoded unambiguously.</summary>
     /// <param name="options">The options parameter.</param>
@@ -701,7 +697,7 @@ public sealed partial class MitsubishiSimulatorTransport
     /// <param name="IsAscii">Whether the request uses ASCII encoding.</param>
     /// <param name="IsLegacy">Whether the request uses legacy framing.</param>
     /// <param name="LegacyCommand">The optional legacy command byte.</param>
-    private sealed record DecodedSimulatorRequest(
+    internal sealed record DecodedSimulatorRequest(
         ushort Command,
         ushort Subcommand,
         byte[] Body,

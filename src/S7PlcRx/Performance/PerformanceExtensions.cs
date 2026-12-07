@@ -65,92 +65,9 @@ public static class PerformanceExtensions
     private static readonly ConcurrentDictionary<string, SimpleConnectionMetrics> ConnectionMetrics = new();
 
     /// <summary>
-    /// Monitors the performance of the specified PLC and provides periodic updates as an observable sequence of
-    /// performance metrics.
-    /// </summary>
-    /// <remarks>The returned observable begins emitting metrics immediately and continues at the specified
-    /// interval. Metrics include connection status, tag counts, operation rates, and error rates. The observable is hot
-    /// and shared among subscribers; unsubscribing from all observers will stop monitoring until a new subscription is
-    /// made.</remarks>
-    /// <param name="plc">The PLC to monitor.</param>
-    /// <param name="monitoringInterval">The interval at which performance metrics are sampled. If null, defaults to 30
-    /// seconds.</param>
-    /// <returns>An observable sequence of <see cref="PerformanceMetrics"/> objects containing performance data for the
-    /// PLC,
-    /// emitted at each monitoring interval.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static IObservable<PerformanceMetrics> MonitorPerformance(IRxS7 plc, TimeSpan? monitoringInterval) =>
-        MonitorPerformance(plc, monitoringInterval, TimeProvider.System);
-
-    /// <summary>
-    /// Monitors the performance of the specified PLC and provides periodic updates as an observable sequence of
-    /// performance metrics.
-    /// </summary>
-    /// <remarks>The returned observable begins emitting metrics immediately and continues at the specified
-    /// interval. Metrics include connection status, tag counts, operation rates, and error rates. The observable is hot
-    /// and shared among subscribers; unsubscribing from all observers will stop monitoring until a new subscription is
-    /// made.</remarks>
-    /// <param name="plc">The PLC to monitor.</param>
-    /// <param name="monitoringInterval">The interval at which performance metrics are sampled. If null, defaults to 30
-    /// seconds.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>An observable sequence of <see cref="PerformanceMetrics"/> objects containing performance data for the
-    /// PLC,
-    /// emitted at each monitoring interval.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static IObservable<PerformanceMetrics> MonitorPerformance(IRxS7 plc, TimeSpan? monitoringInterval, TimeProvider timeProvider)
-    {
-        Guard.NotNull(plc, nameof(plc));
-
-        var interval = monitoringInterval ?? TimeSpan.FromSeconds(DefaultMonitoringIntervalSeconds);
-        var metricsKey = $"{plc.IP}_{plc.PLCType}";
-
-        return Observable.Timer(TimeSpan.Zero, interval)
-            .Select(_ =>
-            {
-                var activeTagCount = 0;
-                foreach (var item in plc.TagList.Values)
-                {
-                    if (item is Tag { DoNotPoll: false })
-                    {
-                        activeTagCount++;
-                    }
-                }
-
-                var metrics = new PerformanceMetrics
-                {
-                    PLCIdentifier = metricsKey,
-                    Timestamp = timeProvider.GetUtcNow(),
-                    IsConnected = plc.IsConnectedValue,
-                    TagCount = plc.TagList.Count,
-                    ActiveTagCount = activeTagCount,
-                };
-
-                // Get or create performance counter
-                var counter = PerformanceCounters.GetOrAdd(metricsKey, static _ => new PerformanceCounter());
-                metrics.OperationsPerSecond = counter.GetOperationsPerSecond();
-                metrics.AverageResponseTime = counter.GetAverageResponseTime();
-                metrics.ErrorRate = counter.GetErrorRate();
-
-                // Get connection metrics
-                var connectionMetrics = ConnectionMetrics.GetOrAdd(metricsKey, static _ => new SimpleConnectionMetrics());
-                metrics.ConnectionUptime = connectionMetrics.GetUptime();
-                metrics.ReconnectionCount = connectionMetrics.ReconnectionCount;
-
-                return metrics;
-            })
-            .Publish()
-            .RefCount();
-    }
-
-    /// <summary>
     /// Reads the specified tags from the PLC using optimized grouping and optional parallelization, returning a
     /// dictionary of tag names and their corresponding values.
     /// </summary>
-    /// <remarks>Tags are grouped by data block for efficient reading. When parallel reads are enabled in the
-    /// optimization configuration, tag groups are read concurrently to improve performance. The method records
-    /// performance metrics and errors for diagnostic purposes. If an error occurs while reading a tag, the operation is
-    /// aborted and an exception is thrown.</remarks>
     /// <typeparam name="T">The type of the value to read for each tag.</typeparam>
     /// <param name="plc">The PLC from which to read the tags.</param>
     /// <param name="tagNames">A collection of tag names to read from the PLC. Cannot be null. If empty, an empty
@@ -166,6 +83,10 @@ public static class PerformanceExtensions
     /// null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if reading a tag fails due to a PLC communication error or
     /// invalid tag name.</exception>
+    /// <remarks>Tags are grouped by data block for efficient reading. When parallel reads are enabled in the
+    /// optimization configuration, tag groups are read concurrently to improve performance. The method records
+    /// performance metrics and errors for diagnostic purposes. If an error occurs while reading a tag, the operation is
+    /// aborted and an exception is thrown.</remarks>
     public static async Task<Dictionary<string, T?>> ReadOptimizedAsync<T>(
             IRxS7 plc,
             IEnumerable<string> tagNames,
@@ -225,11 +146,6 @@ public static class PerformanceExtensions
     /// Writes multiple values to the PLC in an optimized manner, grouping operations and optionally verifying writes
     /// for accuracy.
     /// </summary>
-    /// <remarks>Writes are grouped by data block for performance optimization. If parallel writes are enabled
-    /// in the configuration, write operations within each group are performed concurrently. When write verification is
-    /// enabled, each value is read back after writing to ensure accuracy. Delays between groups can be configured to
-    /// control write pacing. The method is thread-safe and intended for batch write scenarios to improve throughput and
-    /// reliability.</remarks>
     /// <typeparam name="T">The type of the values to be written to the PLC.</typeparam>
     /// <param name="plc">The PLC to which values are written.</param>
     /// <param name="values">A dictionary containing tag names and their corresponding values to write. Cannot be
@@ -244,6 +160,12 @@ public static class PerformanceExtensions
     /// null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if write verification is enabled and a written value does not
     /// match the value read back from the PLC.</exception>
+    /// <remarks>Writes are grouped by data block for performance optimization. If parallel writes are enabled
+    /// in the configuration, write operations within each group are performed concurrently. When write verification is
+    /// enabled, each value is read back after writing to ensure accuracy. Delays between groups can be configured to
+    /// control write pacing. The method is thread-safe and intended for batch write scenarios to improve throughput and
+    /// reliability.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<Optimization.WriteOptimizationResult> WriteOptimizedAsync<T>(
             IRxS7 plc,
             Dictionary<string, T> values,
@@ -254,11 +176,6 @@ public static class PerformanceExtensions
     /// Writes multiple values to the PLC in an optimized manner, grouping operations and optionally verifying writes
     /// for accuracy.
     /// </summary>
-    /// <remarks>Writes are grouped by data block for performance optimization. If parallel writes are enabled
-    /// in the configuration, write operations within each group are performed concurrently. When write verification is
-    /// enabled, each value is read back after writing to ensure accuracy. Delays between groups can be configured to
-    /// control write pacing. The method is thread-safe and intended for batch write scenarios to improve throughput and
-    /// reliability.</remarks>
     /// <typeparam name="T">The type of the values to be written to the PLC.</typeparam>
     /// <param name="plc">The PLC to which values are written.</param>
     /// <param name="values">A dictionary containing tag names and their corresponding values to write. Cannot be
@@ -274,6 +191,11 @@ public static class PerformanceExtensions
     /// null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if write verification is enabled and a written value does not
     /// match the value read back from the PLC.</exception>
+    /// <remarks>Writes are grouped by data block for performance optimization. If parallel writes are enabled
+    /// in the configuration, write operations within each group are performed concurrently. When write verification is
+    /// enabled, each value is read back after writing to ensure accuracy. Delays between groups can be configured to
+    /// control write pacing. The method is thread-safe and intended for batch write scenarios to improve throughput and
+    /// reliability.</remarks>
     public static async Task<Optimization.WriteOptimizationResult> WriteOptimizedAsync<T>(
             IRxS7 plc,
             Dictionary<string, T> values,
@@ -311,123 +233,200 @@ public static class PerformanceExtensions
         return result;
     }
 
-    /// <summary>Runs latency, throughput, and reliability benchmarks.</summary>
-    /// <remarks>The returned <see cref="BenchmarkResult"/> includes timing information, test scores, and any
-    /// errors encountered during benchmarking. The method performs multiple tests and aggregates results to provide an
-    /// overall score. This method does not throw on benchmark failures; errors are recorded in the result.</remarks>
-    /// <param name="plc">The PLC to benchmark.</param>
-    /// <param name="benchmarkConfig">An optional configuration object specifying benchmark parameters. If null, default
-    /// settings are used.</param>
-    /// <returns>A task that represents the asynchronous operation. The result contains detailed benchmark metrics and
-    /// scores for
-    /// the PLC.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static Task<BenchmarkResult> RunBenchmarkAsync(IRxS7 plc, BenchmarkConfig? benchmarkConfig) =>
-        RunBenchmarkAsync(plc, benchmarkConfig, TimeProvider.System);
-
-    /// <summary>Runs latency, throughput, and reliability benchmarks.</summary>
-    /// <remarks>The returned <see cref="BenchmarkResult"/> includes timing information, test scores, and any
-    /// errors encountered during benchmarking. The method performs multiple tests and aggregates results to provide an
-    /// overall score. This method does not throw on benchmark failures; errors are recorded in the result.</remarks>
-    /// <param name="plc">The PLC to benchmark.</param>
-    /// <param name="benchmarkConfig">An optional configuration object specifying benchmark parameters. If null, default
-    /// settings are used.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>A task that represents the asynchronous operation. The result contains detailed benchmark metrics and
-    /// scores for
-    /// the PLC.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static async Task<BenchmarkResult> RunBenchmarkAsync(IRxS7 plc, BenchmarkConfig? benchmarkConfig, TimeProvider timeProvider)
+    /// <summary>Extension members for <c>IRxS7</c>.</summary>
+    /// <param name="plc">The PLC instance.</param>
+    extension(IRxS7 plc)
     {
-        Guard.NotNull(plc, nameof(plc));
+        /// <summary>
+        /// Monitors the performance of the specified PLC and provides periodic updates as an observable sequence of
+        /// performance metrics.
+        /// </summary>
+        /// <param name="monitoringInterval">The interval at which performance metrics are sampled. If null, defaults to 30
+        /// seconds.</param>
+        /// <returns>An observable sequence of <see cref="PerformanceMetrics"/> objects containing performance data for the
+        /// PLC,
+        /// emitted at each monitoring interval.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned observable begins emitting metrics immediately and continues at the specified
+        /// interval. Metrics include connection status, tag counts, operation rates, and error rates. The observable is hot
+        /// and shared among subscribers; unsubscribing from all observers will stop monitoring until a new subscription is
+        /// made.</remarks>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservable<PerformanceMetrics> MonitorPerformance(TimeSpan? monitoringInterval) =>
+            MonitorPerformance(plc, monitoringInterval, TimeProvider.System);
 
-        var config = benchmarkConfig ?? new BenchmarkConfig();
-        var result = new BenchmarkResult
+        /// <summary>
+        /// Monitors the performance of the specified PLC and provides periodic updates as an observable sequence of
+        /// performance metrics.
+        /// </summary>
+        /// <param name="monitoringInterval">The interval at which performance metrics are sampled. If null, defaults to 30
+        /// seconds.</param>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>An observable sequence of <see cref="PerformanceMetrics"/> objects containing performance data for the
+        /// PLC,
+        /// emitted at each monitoring interval.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned observable begins emitting metrics immediately and continues at the specified
+        /// interval. Metrics include connection status, tag counts, operation rates, and error rates. The observable is hot
+        /// and shared among subscribers; unsubscribing from all observers will stop monitoring until a new subscription is
+        /// made.</remarks>
+        public IObservable<PerformanceMetrics> MonitorPerformance(TimeSpan? monitoringInterval, TimeProvider timeProvider)
         {
-            StartTime = timeProvider.GetUtcNow(),
-            PLCIdentifier = $"{plc.IP}:{plc.PLCType}",
-        };
+            Guard.NotNull(plc, nameof(plc));
 
-        try
-        {
-            // Test connection latency
-            await BenchmarkLatencyAsync(plc, result, config);
+            var interval = monitoringInterval ?? TimeSpan.FromSeconds(DefaultMonitoringIntervalSeconds);
+            var metricsKey = $"{plc.IP}_{plc.PLCType}";
 
-            // Test throughput
-            await BenchmarkThroughputAsync(plc, result, config);
+            return Observable.Timer(TimeSpan.Zero, interval)
+                .Select(_ =>
+                {
+                    var activeTagCount = 0;
+                    foreach (var item in plc.TagList.Values)
+                    {
+                        if (item is Tag { DoNotPoll: false })
+                        {
+                            activeTagCount++;
+                        }
+                    }
 
-            // Test reliability
-            await BenchmarkReliabilityAsync(plc, result, config);
+                    var metrics = new PerformanceMetrics
+                    {
+                        PLCIdentifier = metricsKey,
+                        Timestamp = timeProvider.GetUtcNow(),
+                        IsConnected = plc.IsConnectedValue,
+                        TagCount = plc.TagList.Count,
+                        ActiveTagCount = activeTagCount,
+                    };
 
-            result.OverallScore = CalculateBenchmarkScore(result);
+                    // Get or create performance counter
+                    var counter = PerformanceCounters.GetOrAdd(metricsKey, static _ => new PerformanceCounter());
+                    metrics.OperationsPerSecond = counter.GetOperationsPerSecond();
+                    metrics.AverageResponseTime = counter.GetAverageResponseTime();
+                    metrics.ErrorRate = counter.GetErrorRate();
+
+                    // Get connection metrics
+                    var connectionMetrics = ConnectionMetrics.GetOrAdd(metricsKey, static _ => new SimpleConnectionMetrics());
+                    metrics.ConnectionUptime = connectionMetrics.GetUptime();
+                    metrics.ReconnectionCount = connectionMetrics.ReconnectionCount;
+
+                    return metrics;
+                })
+                .Publish()
+                .RefCount();
         }
-        catch (Exception ex)
+
+        /// <summary>Runs latency, throughput, and reliability benchmarks.</summary>
+        /// <param name="benchmarkConfig">An optional configuration object specifying benchmark parameters. If null, default
+        /// settings are used.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains detailed benchmark metrics and
+        /// scores for
+        /// the PLC.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned <see cref="BenchmarkResult"/> includes timing information, test scores, and any
+        /// errors encountered during benchmarking. The method performs multiple tests and aggregates results to provide an
+        /// overall score. This method does not throw on benchmark failures; errors are recorded in the result.</remarks>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Task<BenchmarkResult> RunBenchmarkAsync(BenchmarkConfig? benchmarkConfig) =>
+            RunBenchmarkAsync(plc, benchmarkConfig, TimeProvider.System);
+
+        /// <summary>Runs latency, throughput, and reliability benchmarks.</summary>
+        /// <param name="benchmarkConfig">An optional configuration object specifying benchmark parameters. If null, default
+        /// settings are used.</param>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>A task that represents the asynchronous operation. The result contains detailed benchmark metrics and
+        /// scores for
+        /// the PLC.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned <see cref="BenchmarkResult"/> includes timing information, test scores, and any
+        /// errors encountered during benchmarking. The method performs multiple tests and aggregates results to provide an
+        /// overall score. This method does not throw on benchmark failures; errors are recorded in the result.</remarks>
+        public async Task<BenchmarkResult> RunBenchmarkAsync(BenchmarkConfig? benchmarkConfig, TimeProvider timeProvider)
         {
-            result.Errors.Add($"Benchmark failed: {ex.Message}");
+            Guard.NotNull(plc, nameof(plc));
+
+            var config = benchmarkConfig ?? new BenchmarkConfig();
+            var result = new BenchmarkResult { StartTime = timeProvider.GetUtcNow(), PLCIdentifier = $"{plc.IP}:{plc.PLCType}", };
+
+            try
+            {
+                // Test connection latency
+                await BenchmarkLatencyAsync(plc, result, config);
+
+                // Test throughput
+                await BenchmarkThroughputAsync(plc, result, config);
+
+                // Test reliability
+                await BenchmarkReliabilityAsync(plc, result, config);
+
+                result.OverallScore = CalculateBenchmarkScore(result);
+            }
+            catch (Exception ex)
+            {
+                result.Errors.Add($"Benchmark failed: {ex.Message}");
+            }
+
+            result.EndTime = timeProvider.GetUtcNow();
+            return result;
         }
 
-        result.EndTime = timeProvider.GetUtcNow();
-        return result;
-    }
+        /// <summary>
+        /// Retrieves aggregated performance statistics for the specified PLC connection, including operation counts, error
+        /// rates, response times, and connection metrics.
+        /// </summary>
+        /// <returns>A PerformanceStatistics object containing metrics such as total operations, error rate, average
+        /// response time,
+        /// connection uptime, and reconnection count for the specified PLC.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned statistics reflect metrics collected since the application started or since the
+        /// PLC connection was first established. This method is thread-safe and can be called concurrently from multiple
+        /// threads.</remarks>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public PerformanceStatistics GetPerformanceStatistics() =>
+            GetPerformanceStatistics(plc, TimeProvider.System);
 
-    /// <summary>
-    /// Retrieves aggregated performance statistics for the specified PLC connection, including operation counts, error
-    /// rates, response times, and connection metrics.
-    /// </summary>
-    /// <remarks>The returned statistics reflect metrics collected since the application started or since the
-    /// PLC connection was first established. This method is thread-safe and can be called concurrently from multiple
-    /// threads.</remarks>
-    /// <param name="plc">The PLC for which to retrieve performance statistics.</param>
-    /// <returns>A PerformanceStatistics object containing metrics such as total operations, error rate, average
-    /// response time,
-    /// connection uptime, and reconnection count for the specified PLC.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static PerformanceStatistics GetPerformanceStatistics(IRxS7 plc) =>
-        GetPerformanceStatistics(plc, TimeProvider.System);
-
-    /// <summary>
-    /// Retrieves aggregated performance statistics for the specified PLC connection, including operation counts, error
-    /// rates, response times, and connection metrics.
-    /// </summary>
-    /// <remarks>The returned statistics reflect metrics collected since the application started or since the
-    /// PLC connection was first established. This method is thread-safe and can be called concurrently from multiple
-    /// threads.</remarks>
-    /// <param name="plc">The PLC for which to retrieve performance statistics.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>A PerformanceStatistics object containing metrics such as total operations, error rate, average
-    /// response time,
-    /// connection uptime, and reconnection count for the specified PLC.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
-    public static PerformanceStatistics GetPerformanceStatistics(IRxS7 plc, TimeProvider timeProvider)
-    {
-        Guard.NotNull(plc, nameof(plc));
-
-        var metricsKey = $"{plc.IP}_{plc.PLCType}";
-        var counter = PerformanceCounters.GetOrAdd(metricsKey, static _ => new PerformanceCounter());
-        var connectionMetrics = ConnectionMetrics.GetOrAdd(metricsKey, static _ => new SimpleConnectionMetrics());
-
-        return new PerformanceStatistics
+        /// <summary>
+        /// Retrieves aggregated performance statistics for the specified PLC connection, including operation counts, error
+        /// rates, response times, and connection metrics.
+        /// </summary>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>A PerformanceStatistics object containing metrics such as total operations, error rate, average
+        /// response time,
+        /// connection uptime, and reconnection count for the specified PLC.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="plc"/> is null.</exception>
+        /// <remarks>The returned statistics reflect metrics collected since the application started or since the
+        /// PLC connection was first established. This method is thread-safe and can be called concurrently from multiple
+        /// threads.</remarks>
+        public PerformanceStatistics GetPerformanceStatistics(TimeProvider timeProvider)
         {
-            PLCIdentifier = metricsKey,
-            TotalOperations = counter.TotalOperations,
-            TotalErrors = counter.TotalErrors,
-            AverageResponseTime = counter.GetAverageResponseTime(),
-            OperationsPerSecond = counter.GetOperationsPerSecond(),
-            ErrorRate = counter.GetErrorRate(),
-            ConnectionUptime = connectionMetrics.GetUptime(),
-            ReconnectionCount = connectionMetrics.ReconnectionCount,
-            LastUpdated = timeProvider.GetUtcNow(),
-        };
+            Guard.NotNull(plc, nameof(plc));
+
+            var metricsKey = $"{plc.IP}_{plc.PLCType}";
+            var counter = PerformanceCounters.GetOrAdd(metricsKey, static _ => new PerformanceCounter());
+            var connectionMetrics = ConnectionMetrics.GetOrAdd(metricsKey, static _ => new SimpleConnectionMetrics());
+
+            return new PerformanceStatistics
+            {
+                PLCIdentifier = metricsKey,
+                TotalOperations = counter.TotalOperations,
+                TotalErrors = counter.TotalErrors,
+                AverageResponseTime = counter.GetAverageResponseTime(),
+                OperationsPerSecond = counter.GetOperationsPerSecond(),
+                ErrorRate = counter.GetErrorRate(),
+                ConnectionUptime = connectionMetrics.GetUptime(),
+                ReconnectionCount = connectionMetrics.ReconnectionCount,
+                LastUpdated = timeProvider.GetUtcNow(),
+            };
+        }
     }
 
     /// <summary>
     /// Retrieves the performance counter associated with the specified PLC instance, creating a new counter if one does
     /// not already exist.
     /// </summary>
-    /// <remarks>This method ensures that each PLC instance is associated with a unique performance counter.
-    /// If a counter does not exist for the given PLC, a new one is created and stored for future retrieval.</remarks>
     /// <param name="plc">The PLC instance.</param>
     /// <returns>The performance counter corresponding to the specified PLC instance.</returns>
+    /// <remarks>This method ensures that each PLC instance is associated with a unique performance counter.
+    /// If a counter does not exist for the given PLC, a new one is created and stored for future retrieval.</remarks>
     private static PerformanceCounter GetPerformanceCounter(IRxS7 plc)
     {
         var metricsKey = $"{plc.IP}_{plc.PLCType}";
@@ -440,6 +439,7 @@ public static class PerformanceExtensions
     /// <param name="counter">The performance counter.</param>
     /// <param name="tagName">The tag name.</param>
     /// <returns>The read tag value paired with its name.</returns>
+    /// <exception cref="InvalidOperationException">The current state does not support the operation.</exception>
     private static async Task<KeyValuePair<string, T?>> ReadOptimizedTagAsync<T>(
         IRxS7 plc,
         PerformanceCounter counter,
@@ -504,6 +504,7 @@ public static class PerformanceExtensions
     /// <param name="counter">The performance counter.</param>
     /// <param name="kvp">The tag write pair.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>readBack is null || !EqualityComparer&lt;T&gt;.Default.Equals(readBack, kvp.Value)</c>.</exception>
     private static async Task WriteOptimizedTagAsync<T>(
         IRxS7 plc,
         Optimization.WriteOptimizationConfig config,
@@ -622,8 +623,6 @@ public static class PerformanceExtensions
     }
 
     /// <summary>Groups tag-value pairs by their associated data block.</summary>
-    /// <remarks>The grouping is based on the data block extracted from each tag using the provided PLC
-    /// instance. Tags that resolve to the same data block are grouped together in the result.</remarks>
     /// <typeparam name="T">The type of the values to be grouped by data block.</typeparam>
     /// <param name="values">A dictionary containing tag names as keys and their corresponding values to be
     /// grouped.</param>
@@ -631,6 +630,8 @@ public static class PerformanceExtensions
     /// <returns>A dictionary where each key is a data block name and the value is a dictionary of tag-value pairs
     /// belonging to
     /// that data block.</returns>
+    /// <remarks>The grouping is based on the data block extracted from each tag using the provided PLC
+    /// instance. Tags that resolve to the same data block are grouped together in the result.</remarks>
     private static Dictionary<string, Dictionary<string, T>> GroupWritesByDataBlock<T>(
         Dictionary<string, T> values,
         IRxS7 plc)
@@ -679,12 +680,12 @@ public static class PerformanceExtensions
     }
 
     /// <summary>Extracts the data block identifier from a given address string, if present.</summary>
-    /// <remarks>If the address does not start with "DB" (case-insensitive), is null or empty, or does not
-    /// contain a valid data block segment, the method returns "SYSTEM".</remarks>
     /// <param name="address">The address string to parse for a data block identifier. Can be null or empty.</param>
     /// <returns>A string containing the extracted data block identifier if the address is valid and formatted
     /// correctly;
     /// otherwise, "SYSTEM".</returns>
+    /// <remarks>If the address does not start with "DB" (case-insensitive), is null or empty, or does not
+    /// contain a valid data block segment, the method returns "SYSTEM".</remarks>
     private static string ExtractDataBlockFromAddress(string? address)
     {
         if (string.IsNullOrEmpty(address) || !address!.StartsWith("DB", StringComparison.OrdinalIgnoreCase))
@@ -700,10 +701,6 @@ public static class PerformanceExtensions
     /// Measures the latency of CPU information retrieval operations on the specified PLC and records the results in the
     /// provided benchmark result object.
     /// </summary>
-    /// <remarks>This method performs multiple latency tests by repeatedly invoking CPU information retrieval
-    /// on the PLC. The results include average, minimum, and maximum latency values in milliseconds, as well as any
-    /// errors encountered during individual test iterations. The method does not throw exceptions for individual test
-    /// failures; instead, errors are recorded in the result object.</remarks>
     /// <param name="plc">The PLC instance to benchmark.</param>
     /// <param name="result">The object in which the measured latency statistics and any errors encountered during the
     /// benchmark are
@@ -712,6 +709,10 @@ public static class PerformanceExtensions
     /// the number of test
     /// iterations.</param>
     /// <returns>A task that represents the asynchronous latency benchmarking operation.</returns>
+    /// <remarks>This method performs multiple latency tests by repeatedly invoking CPU information retrieval
+    /// on the PLC. The results include average, minimum, and maximum latency values in milliseconds, as well as any
+    /// errors encountered during individual test iterations. The method does not throw exceptions for individual test
+    /// failures; instead, errors are recorded in the result object.</remarks>
     private static async Task BenchmarkLatencyAsync(IRxS7 plc, BenchmarkResult result, BenchmarkConfig config)
     {
         var latencies = new List<double>();
@@ -776,9 +777,6 @@ public static class PerformanceExtensions
     /// Performs a throughput benchmark by repeatedly retrieving CPU information from the specified PLC and records the
     /// number of operations completed per second.
     /// </summary>
-    /// <remarks>This method measures the maximum number of CPU information retrieval operations that can be
-    /// performed on the PLC within the configured test duration. Any exceptions encountered during the benchmark are
-    /// recorded in the result object. The method does not throw exceptions to the caller.</remarks>
     /// <param name="plc">The PLC instance to benchmark.</param>
     /// <param name="result">The object that receives the benchmark results, including operations per second and any
     /// errors encountered
@@ -786,6 +784,9 @@ public static class PerformanceExtensions
     /// <param name="config">The configuration settings for the benchmark, including the duration of the throughput
     /// test.</param>
     /// <returns>A task that represents the asynchronous benchmark operation.</returns>
+    /// <remarks>This method measures the maximum number of CPU information retrieval operations that can be
+    /// performed on the PLC within the configured test duration. Any exceptions encountered during the benchmark are
+    /// recorded in the result object. The method does not throw exceptions to the caller.</remarks>
     private static async Task BenchmarkThroughputAsync(IRxS7 plc, BenchmarkResult result, BenchmarkConfig config)
     {
         var operations = 0;
@@ -825,9 +826,6 @@ public static class PerformanceExtensions
     /// Performs a reliability benchmark by repeatedly querying CPU information from the specified PLC and records the
     /// success rate in the provided result object.
     /// </summary>
-    /// <remarks>This method executes multiple read operations against the PLC to assess communication
-    /// reliability. Errors encountered during individual operations are logged in the result object. The reliability
-    /// rate is calculated as the ratio of successful operations to the total number of attempts.</remarks>
     /// <param name="plc">The PLC instance to benchmark.</param>
     /// <param name="result">The result object that will be updated with reliability statistics and any errors
     /// encountered during the
@@ -835,6 +833,9 @@ public static class PerformanceExtensions
     /// <param name="config">The configuration settings for the benchmark, including the number of reliability test
     /// iterations to perform.</param>
     /// <returns>A task that represents the asynchronous operation of the reliability benchmark.</returns>
+    /// <remarks>This method executes multiple read operations against the PLC to assess communication
+    /// reliability. Errors encountered during individual operations are logged in the result object. The reliability
+    /// rate is calculated as the ratio of successful operations to the total number of attempts.</remarks>
     private static async Task BenchmarkReliabilityAsync(IRxS7 plc, BenchmarkResult result, BenchmarkConfig config)
     {
         var successCount = 0;
@@ -862,13 +863,13 @@ public static class PerformanceExtensions
     }
 
     /// <summary>Calculates a composite benchmark score based on latency, throughput, and reliability metrics.</summary>
-    /// <remarks>The score is determined by combining weighted contributions from latency, throughput, and
-    /// reliability. Lower latency and higher throughput and reliability yield higher scores. The final score is capped
-    /// at 100.</remarks>
     /// <param name="result">The benchmark result containing average latency in milliseconds, operations per second, and
     /// reliability rate to
     /// be evaluated.</param>
     /// <returns>A double value representing the overall benchmark score, ranging from 0 to 100.</returns>
+    /// <remarks>The score is determined by combining weighted contributions from latency, throughput, and
+    /// reliability. Lower latency and higher throughput and reliability yield higher scores. The final score is capped
+    /// at 100.</remarks>
     private static double CalculateBenchmarkScore(BenchmarkResult result)
     {
         var score = 0.0;

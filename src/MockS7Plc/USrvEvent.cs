@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 namespace IoT.Driver.S7PlcRx.Mock;
 
 /// <summary>Represents a Snap7 server event payload.</summary>
+[System.Diagnostics.DebuggerDisplay("USrvEvent: {EvtTime}")]
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public readonly record struct USrvEvent
 {

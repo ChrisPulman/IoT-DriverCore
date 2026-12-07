@@ -6,6 +6,7 @@ namespace IoT.Driver.Core;
 
 /// <summary>Identifies a logical tag together with its expected value type.</summary>
 /// <typeparam name="T">The expected PLC value type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("LogicalTagKey: {Name}")]
 public sealed class LogicalTagKey<T>
 {
     /// <summary>Initializes a new instance of the <see cref="LogicalTagKey{T}"/> class from a logical tag name.</summary>
@@ -14,6 +15,7 @@ public sealed class LogicalTagKey<T>
 
     /// <summary>Initializes a new instance of the <see cref="LogicalTagKey{T}"/> class from a logical tag definition.</summary>
     /// <param name="tag">The logical tag definition.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public LogicalTagKey(LogicalTag tag)
     {
         if (tag is null)

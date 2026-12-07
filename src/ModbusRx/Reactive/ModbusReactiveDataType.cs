@@ -12,26 +12,26 @@ namespace IoT.Driver.ModbusRx;
 public enum ModbusReactiveDataType
 {
     /// <summary>Infer the value representation from the decorated property.</summary>
-    Auto,
+    Auto = 0,
 
     /// <summary>Use a Boolean value.</summary>
-    Bool,
+    Bool = 1,
 
     /// <summary>Use an unsigned 16-bit value.</summary>
-    UInt16,
+    UInt16 = 2,
 
     /// <summary>Use a signed 16-bit value.</summary>
-    Int16,
+    Int16 = 3,
 
     /// <summary>Use an unsigned 32-bit value.</summary>
-    UInt32,
+    UInt32 = 4,
 
     /// <summary>Use a signed 32-bit value.</summary>
-    Int32,
+    Int32 = 5,
 
     /// <summary>Use a single-precision floating-point value.</summary>
-    Float32,
+    Float32 = 6,
 
     /// <summary>Use a double-precision floating-point value.</summary>
-    Float64,
+    Float64 = 7,
 }

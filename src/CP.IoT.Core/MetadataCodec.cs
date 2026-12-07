@@ -38,6 +38,7 @@ internal static class MetadataCodec
     /// <summary>Decodes a URL-encoded key=value pair string into a metadata dictionary.</summary>
     /// <param name="value">The encoded string to decode.</param>
     /// <returns>A read-only dictionary containing the decoded metadata entries.</returns>
+    /// <exception cref="FormatException">Thrown when <c>separator &lt; 1</c>.</exception>
     internal static IReadOnlyDictionary<string, string> Decode(string value)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal);

@@ -28,11 +28,7 @@ internal sealed class ReadClockRequest : FINSRequest
     /// <summary>Initializes a new instance of the <see cref="CreateNew"/> class.</summary>
     /// <param name="plc">The p lc value.</param>
     /// <returns>The result produced by the operation.</returns>
-    internal static ReadClockRequest CreateNew(OmronPLCConnection plc) => new(plc)
-    {
-        FunctionCode = (byte)Enums.FunctionCode.TimeData,
-        SubFunctionCode = (byte)TimeDataFunctionCode.ReadClock,
-    };
+    internal static ReadClockRequest CreateNew(OmronPLCConnection plc) => new(plc) { FunctionCode = (byte)Enums.FunctionCode.TimeData, SubFunctionCode = (byte)TimeDataFunctionCode.ReadClock, };
 
     protected override List<byte> BuildRequestData() => [];
 }

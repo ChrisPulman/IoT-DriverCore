@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -14,6 +16,7 @@ namespace IoT.Driver.MitsubishiRx;
 
 /// <summary>Provides the MitsubishiReactiveWritePipeline type.</summary>
 /// <typeparam name="TPayload">The TPayload type parameter.</typeparam>
+[System.Diagnostics.DebuggerDisplay("MitsubishiReactiveWritePipeline: {Mode}")]
 public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
 {
     /// <summary>Stores the gate field.</summary>
@@ -54,7 +57,7 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
     private bool _hasPendingLatest;
 
     /// <summary>Stores the disposed field.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the MitsubishiReactiveWritePipeline class.</summary>
     /// <param name="scheduler">The scheduler parameter.</param>
@@ -62,6 +65,7 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
     /// <param name="mode">The mode parameter.</param>
     /// <param name="writer">The writer parameter.</param>
     /// <param name="coalescingWindow">The coalescingWindow parameter.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>scheduler</c> is <see langword="null"/>.</exception>
     internal MitsubishiReactiveWritePipeline(
         IScheduler scheduler,
         string target,
@@ -84,9 +88,10 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
 
     /// <summary>Executes the Post operation.</summary>
     /// <param name="payload">The payload parameter.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     public void Post(TPayload payload)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         if (Mode == MitsubishiReactiveWriteMode.Queued)
         {
             lock (_gate)
@@ -126,12 +131,11 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
     /// <summary>Executes the Dispose operation.</summary>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         lock (_gate)
         {
             _scheduledDrain?.Dispose();
@@ -147,17 +151,9 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
         _results.Dispose();
     }
 
-    /// <summary>Executes the ScheduleImmediate operation.</summary>
-    /// <param name="action">The action parameter.</param>
-    /// <returns>The ScheduleImmediate operation result.</returns>
-    private IDisposable ScheduleImmediate(Func<Task<Unit>> action) =>
-        Observable.Return(Unit.Default, _scheduler)
-            .SelectAsyncSequential(_ => action())
-            .Subscribe(static _ => { });
-
     /// <summary>Executes the DrainQueuedAsync operation.</summary>
     /// <returns>A completion value after all queued writes have been drained.</returns>
-    private async Task<Unit> DrainQueuedAsync()
+    internal async Task<Unit> DrainQueuedAsync()
     {
         while (true)
         {
@@ -180,7 +176,7 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
 
     /// <summary>Executes the DrainLatestWinsAsync operation.</summary>
     /// <returns>A completion value after the latest pending write has been processed.</returns>
-    private async Task<Unit> DrainLatestWinsAsync()
+    internal async Task<Unit> DrainLatestWinsAsync()
     {
         TPayload payload;
         lock (_gate)
@@ -213,7 +209,7 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
 
     /// <summary>Executes the FlushCoalescedAsync operation.</summary>
     /// <returns>A completion value after the coalesced write has been processed.</returns>
-    private async Task<Unit> FlushCoalescedAsync()
+    internal async Task<Unit> FlushCoalescedAsync()
     {
         TPayload payload;
         lock (_gate)
@@ -233,6 +229,15 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
         PublishResult(await WriteAsync(payload).ConfigureAwait(false));
         return Unit.Default;
     }
+
+    /// <summary>Executes the ScheduleImmediate operation.</summary>
+    /// <param name="action">The action parameter.</param>
+    /// <returns>The ScheduleImmediate operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private IDisposable ScheduleImmediate(Func<Task<Unit>> action) =>
+        Observable.Return(Unit.Default, _scheduler)
+            .SelectAsyncSequential(_ => action())
+            .Subscribe(static _ => { });
 
     /// <summary>Executes the WriteAsync operation.</summary>
     /// <param name="payload">The payload parameter.</param>
@@ -267,7 +272,7 @@ public sealed class MitsubishiReactiveWritePipeline<TPayload> : IDisposable
     /// <param name="result">The result parameter.</param>
     private void PublishResult(MitsubishiReactiveWriteResult result)
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }

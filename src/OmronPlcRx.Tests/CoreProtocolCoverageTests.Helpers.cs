@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Core.Channels;
 using IoT.Driver.OmronPlcRx.Core.Requests;
@@ -41,10 +42,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <returns>The connection instance.</returns>
     private static OmronPLCConnection CreateConnection() =>
         new(
-            new OmronConnectionOptions(TestSourceNode, TestDestinationNode, ConnectionMethod.UDP, LoopbackHost)
-            {
-                Retries = 0,
-            });
+            new OmronConnectionOptions(TestSourceNode, TestDestinationNode, ConnectionMethod.UDP, LoopbackHost) { Retries = 0, });
 
     /// <summary>Creates an injected PLC connection for unit tests.</summary>
     /// <param name="channel">The test channel.</param>
@@ -56,12 +54,8 @@ public sealed partial class CoreProtocolCoverageTests
         PlcType plcType = PlcType.CJ2,
         bool isInitialized = true) =>
         new(
-            new OmronConnectionOptions(TestSourceNode, TestDestinationNode, ConnectionMethod.UDP, LoopbackHost)
-            {
-                Timeout = ConnectionTimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+            new OmronConnectionOptions(TestSourceNode, TestDestinationNode, ConnectionMethod.UDP, LoopbackHost) { Timeout = ConnectionTimeoutMilliseconds, Retries = 0, },
+            channel.Channel,
             plcType,
             "CJ2M",
             "1.0",
@@ -71,6 +65,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="host">The remote host.</param>
     /// <param name="port">The remote port.</param>
     /// <returns>The TCP client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static CoreTcpClient CreateTcpClient(string host, int port) =>
         CreateSocketClient(static (endpoint, targetPort) => new CoreTcpClient(endpoint, targetPort), host, port);
 
@@ -78,6 +73,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="address">The remote address.</param>
     /// <param name="port">The remote port.</param>
     /// <returns>The TCP client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static CoreTcpClient CreateTcpClient(System.Net.IPAddress address, int port) =>
         CreateSocketClient(static (endpoint, targetPort) => new CoreTcpClient(endpoint, targetPort), address, port);
 
@@ -85,6 +81,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="host">The remote host.</param>
     /// <param name="port">The remote port.</param>
     /// <returns>The UDP client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static CoreUdpClient CreateUdpClient(string host, int port) =>
         CreateSocketClient(static (endpoint, targetPort) => new CoreUdpClient(endpoint, targetPort), host, port);
 
@@ -92,6 +89,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="address">The remote address.</param>
     /// <param name="port">The remote port.</param>
     /// <returns>The UDP client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static CoreUdpClient CreateUdpClient(System.Net.IPAddress address, int port) =>
         CreateSocketClient(static (endpoint, targetPort) => new CoreUdpClient(endpoint, targetPort), address, port);
 
@@ -102,21 +100,23 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="endpoint">The remote endpoint.</param>
     /// <param name="port">The remote port.</param>
     /// <returns>The created socket client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static TClient CreateSocketClient<TEndpoint, TClient>(
         Func<TEndpoint, int, TClient> factory,
         TEndpoint endpoint,
         int port) => factory(endpoint, port);
 
     /// <summary>Echoes a TCP message using the core TCP socket wrapper.</summary>
-    /// <param name="listener">The TCP listener.</param>
+    /// <param name="endpoint">Receives the listening port.</param>
     /// <returns>The number of bytes received from the client.</returns>
-    private static async Task<int> EchoTcpAsync(NetTcpListener listener)
+    private static async Task<int> EchoTcpAsync(TaskCompletionSource<int> endpoint)
     {
-        using var acceptedSocket = await listener.AcceptSocketAsync().ConfigureAwait(false);
-        using var server = new CoreTcpClient(acceptedSocket)
-        {
-            LingerState = new(false, 0),
-        };
+        using var listener = new NetTcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        endpoint.SetResult(((System.Net.IPEndPoint)listener.LocalEndpoint).Port);
+        using var timeout = new CancellationTokenSource(SocketTimeoutMilliseconds);
+        using var acceptedSocket = await listener.AcceptSocketAsync(timeout.Token).ConfigureAwait(false);
+        using var server = new CoreTcpClient(acceptedSocket) { LingerState = new(false, 0), };
         var receiveBuffer = new byte[3];
         var received = await server.ReceiveAsync(
             receiveBuffer,
@@ -130,11 +130,14 @@ public sealed partial class CoreProtocolCoverageTests
     }
 
     /// <summary>Echoes a UDP message using the framework UDP server.</summary>
-    /// <param name="server">The UDP server.</param>
+    /// <param name="endpoint">Receives the bound server endpoint.</param>
     /// <returns>The number of bytes received from the client.</returns>
-    private static async Task<int> EchoUdpAsync(NetUdpClient server)
+    private static async Task<int> EchoUdpAsync(TaskCompletionSource<System.Net.IPEndPoint> endpoint)
     {
-        var result = await server.ReceiveAsync(CancellationToken.None).ConfigureAwait(false);
+        using var server = new NetUdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        endpoint.SetResult((System.Net.IPEndPoint)server.Client.LocalEndPoint!);
+        using var timeout = new CancellationTokenSource(SocketTimeoutMilliseconds);
+        var result = await server.ReceiveAsync(timeout.Token).ConfigureAwait(false);
         var response = new byte[] { 7, 8 };
         _ = await server.SendAsync(response, response.Length, result.RemoteEndPoint).ConfigureAwait(false);
         return result.Buffer.Length;
@@ -161,6 +164,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <param name="request">The request.</param>
     /// <param name="data">The response data.</param>
     /// <returns>The parsed response.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static FINSResponse CreateResponse(FINSRequest request, byte[] data) =>
         FINSResponse.CreateNew(BuildResponseFrame(request, data), request);
 
@@ -263,12 +267,14 @@ public sealed partial class CoreProtocolCoverageTests
     /// <summary>Converts a memory value to uppercase hexadecimal.</summary>
     /// <param name="memory">The memory value.</param>
     /// <returns>The hexadecimal text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string ToHex(ReadOnlyMemory<byte> memory) => Convert.ToHexString(memory.ToArray());
 
     /// <summary>Captures an expected exception from an action.</summary>
     /// <typeparam name="TException">The expected exception type.</typeparam>
     /// <param name="action">The action to invoke.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static TException CaptureException<TException>(Action action)
         where TException : Exception
     {
@@ -288,6 +294,7 @@ public sealed partial class CoreProtocolCoverageTests
     /// <typeparam name="TException">The expected exception type.</typeparam>
     /// <param name="action">The action to invoke.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task<TException> CaptureExceptionAsync<TException>(Func<Task> action)
         where TException : Exception
     {
@@ -315,7 +322,7 @@ public sealed partial class CoreProtocolCoverageTests
     }
 
     /// <summary>Fake channel used to exercise base-channel orchestration without sockets.</summary>
-    internal sealed class TestChannel : BaseChannel
+    internal sealed class TestChannel : IDisposable
     {
         /// <summary>Stores the last sent request message.</summary>
         private byte[] _lastSent = [];
@@ -324,10 +331,18 @@ public sealed partial class CoreProtocolCoverageTests
         private byte[] _responseData = [];
 
         /// <summary>Initializes a new instance of the <see cref="TestChannel"/> class.</summary>
-        public TestChannel()
-            : base("test", TestSerialPort)
-        {
-        }
+        public TestChannel() =>
+            Channel = new ComposedChannel(
+                "test",
+                TestSerialPort,
+                InitializeAsync,
+                DestroyAndInitializeClientAsync,
+                SendMessageAsync,
+                ReceiveMessageAsync,
+                PurgeReceiveBufferAsync);
+
+        /// <summary>Gets the composed channel used by the connection.</summary>
+        internal BaseChannel Channel { get; }
 
         /// <summary>Gets or sets a value indicating whether the first send should fail.</summary>
         internal bool FailFirstSend { get; set; }
@@ -359,12 +374,19 @@ public sealed partial class CoreProtocolCoverageTests
         /// <summary>Gets the response data to emit.</summary>
         private byte[] ResponseData => _responseData;
 
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => Channel.Dispose();
+
         /// <summary>Copies response data for the fixture to emit.</summary>
         /// <param name="responseData">The response data to copy.</param>
         internal void SetResponseData(ReadOnlySpan<byte> responseData) => _responseData = responseData.ToArray();
 
-        /// <inheritdoc />
-        internal override Task InitializeAsync(int timeout, CancellationToken cancellationToken)
+        /// <summary>Records initialization and applies the configured error.</summary>
+        /// <param name="timeout">The timeout in milliseconds.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>A task representing the operation.</returns>
+        private Task InitializeAsync(int timeout, CancellationToken cancellationToken)
         {
             InitializeCount++;
             return InitializeException is null
@@ -372,8 +394,11 @@ public sealed partial class CoreProtocolCoverageTests
                 : Task.FromException(InitializeException);
         }
 
-        /// <inheritdoc />
-        protected override Task DestroyAndInitializeClientAsync(
+        /// <summary>Records reinitialization.</summary>
+        /// <param name="timeout">The timeout in milliseconds.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>A task representing the operation.</returns>
+        private Task DestroyAndInitializeClientAsync(
             int timeout,
             CancellationToken cancellationToken)
         {
@@ -381,8 +406,13 @@ public sealed partial class CoreProtocolCoverageTests
             return Task.CompletedTask;
         }
 
-        /// <inheritdoc />
-        protected override Task<SendMessageResult> SendMessageAsync(
+        /// <summary>Records and stores a request, with an optional first failure.</summary>
+        /// <param name="message">The request message.</param>
+        /// <param name="timeout">The timeout in milliseconds.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The send result.</returns>
+        /// <exception cref="TimeoutException">The configured first send fails.</exception>
+        private Task<SendMessageResult> SendMessageAsync(
             ReadOnlyMemory<byte> message,
             int timeout,
             CancellationToken cancellationToken)
@@ -394,30 +424,28 @@ public sealed partial class CoreProtocolCoverageTests
             }
 
             _lastSent = message.ToArray();
-            return Task.FromResult(new SendMessageResult
-            {
-                Bytes = _lastSent.Length,
-                Packets = 1,
-            });
+            return Task.FromResult(new SendMessageResult { Bytes = _lastSent.Length, Packets = 1, });
         }
 
-        /// <inheritdoc />
-        protected override Task<ReceiveMessageResult> ReceiveMessageAsync(
+        /// <summary>Records a receive and returns the configured response.</summary>
+        /// <param name="timeout">The timeout in milliseconds.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The receive result.</returns>
+        private Task<ReceiveMessageResult> ReceiveMessageAsync(
             int timeout,
             CancellationToken cancellationToken)
         {
             ReceiveCount++;
             var response = BuildResponseFromLastSent();
-            return Task.FromResult(new ReceiveMessageResult
-            {
-                Bytes = response.Length,
-                Packets = 1,
-                Message = response,
-            });
+            return Task.FromResult(new ReceiveMessageResult { Bytes = response.Length, Packets = 1, Message = response, });
         }
 
-        /// <inheritdoc />
-        protected override Task PurgeReceiveBufferAsync(
+        /// <summary>Records a purge, with an optional failure.</summary>
+        /// <param name="timeout">The timeout in milliseconds.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>A task representing the operation.</returns>
+        /// <exception cref="TimeoutException">The configured purge fails.</exception>
+        private Task PurgeReceiveBufferAsync(
             int timeout,
             CancellationToken cancellationToken)
         {

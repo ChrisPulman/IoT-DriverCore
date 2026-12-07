@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Marks a directly observed TwinCAT property.</summary>
+[System.Diagnostics.DebuggerDisplay("DirectNotificationAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class DirectNotificationAttribute : Attribute
 {

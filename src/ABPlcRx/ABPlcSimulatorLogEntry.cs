@@ -55,13 +55,7 @@ public sealed class ABPlcSimulatorLogEntry
 
     /// <summary>Gets debugger-only type information without affecting the public API.</summary>
     [System.Diagnostics.DebuggerBrowsable(System.Diagnostics.DebuggerBrowsableState.Never)]
-    private string DebuggerDisplay
-    {
-        get
-        {
-            return ToString();
-        }
-    }
+    private string DebuggerDisplay => ToString();
 
     /// <inheritdoc/>
     public override string ToString() =>

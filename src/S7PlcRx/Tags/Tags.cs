@@ -19,6 +19,7 @@ namespace IoT.Driver.S7PlcRx;
 /// The class supports adding individual tags, collections of tags, and retrieving all tags as a list. When adding or
 /// retrieving tags, thread safety is ensured by internal locking. This class is serializable and can be used in
 /// scenarios where tag metadata needs to be associated with objects or entities.</remarks>
+[System.Diagnostics.DebuggerDisplay("Tags: {_lockObject}")]
 [Serializable]
 public class Tags : Hashtable
 {
@@ -26,9 +27,9 @@ public class Tags : Hashtable
     private readonly Lock _lockObject = new();
 
     /// <summary>Gets or sets the value associated with the specified key.</summary>
-    /// <remarks>Access to this indexer is thread-safe for set operations.</remarks>
     /// <param name="key">The key whose value to get or set. Cannot be null.</param>
     /// <returns>The associated value, or <see langword="null"/> when the key is absent.</returns>
+    /// <remarks>Access to this indexer is thread-safe for set operations.</remarks>
     public new object? this[object key]
     {
         get => key is Tag tag ? Get(tag) : base[key];
@@ -52,10 +53,10 @@ public class Tags : Hashtable
     public Tag? Get(Tag? tag) => tag?.Name is null ? null : (Tag?)base[tag.Name];
 
     /// <summary>Adds an element with the specified key and value to the collection in a thread-safe manner.</summary>
-    /// <remarks>This method ensures that the add operation is thread-safe. If an element with the same key
-    /// already exists, an exception is thrown.</remarks>
     /// <param name="key">The key of the element to add. Cannot be null.</param>
     /// <param name="value">The value of the element to add. Can be null.</param>
+    /// <remarks>This method ensures that the add operation is thread-safe. If an element with the same key
+    /// already exists, an exception is thrown.</remarks>
     public new void Add(object key, object value)
     {
         lock (_lockObject)
@@ -65,10 +66,10 @@ public class Tags : Hashtable
     }
 
     /// <summary>Adds the specified tag to the collection with the associated key.</summary>
-    /// <remarks>If the collection already contains an element with the same key, an exception may be thrown
-    /// depending on the underlying implementation. This method is thread-safe.</remarks>
     /// <param name="key">The key with which the specified tag is to be associated. Cannot be null.</param>
     /// <param name="tag">The tag to add to the collection. Cannot be null.</param>
+    /// <remarks>If the collection already contains an element with the same key, an exception may be thrown
+    /// depending on the underlying implementation. This method is thread-safe.</remarks>
     public void Add(object key, Tag tag)
     {
         lock (_lockObject)
@@ -135,9 +136,9 @@ public class Tags : Hashtable
     }
 
     /// <summary>Returns a list containing all tags in the collection.</summary>
+    /// <returns>A snapshot of the tags, or an empty list when retrieval fails.</returns>
     /// <remarks>The returned list is a snapshot of the collection at the time of the call. Subsequent
     /// modifications to the collection are not reflected in the returned list. This method is thread-safe.</remarks>
-    /// <returns>A snapshot of the tags, or an empty list when retrieval fails.</returns>
     public List<Tag> ToList()
     {
         if (Count == 0)
@@ -172,6 +173,7 @@ public class Tags : Hashtable
     /// <summary>Gets a validated tag name.</summary>
     /// <param name="tag">The tag to validate.</param>
     /// <returns>The non-empty tag name.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>name is null || string.IsNullOrWhiteSpace(name)</c>.</exception>
     private static string GetRequiredName(Tag tag)
     {
         Guard.NotNull(tag, nameof(tag));

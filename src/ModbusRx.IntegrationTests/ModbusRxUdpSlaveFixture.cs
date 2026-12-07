@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
 using IoT.Driver.Serial;
+using TUnit.Assertions.Extensions;
+using NativeAssert = TUnit.Assertions.Assert;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests;
 
@@ -50,11 +52,11 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
 
     /// <summary>The register values expected by the first master.</summary>
     private static readonly ushort[] FirstMasterExpectedRegisters =
-        [ SecondRegisterValue, ThirdRegisterValue, FourthRegisterValue, FifthRegisterValue, SixthRegisterValue];
+        [SecondRegisterValue, ThirdRegisterValue, FourthRegisterValue, FifthRegisterValue, SixthRegisterValue];
 
     /// <summary>The register values expected by the second master.</summary>
     private static readonly ushort[] SecondMasterExpectedRegisters =
-        [ ThirdRegisterValue, FourthRegisterValue, FifthRegisterValue, SixthRegisterValue, SeventhRegisterValue];
+        [ThirdRegisterValue, FourthRegisterValue, FifthRegisterValue, SixthRegisterValue, SeventhRegisterValue];
 
     /// <summary>Modbuses the UDP slave ensure the slave shuts down cleanly.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
@@ -104,7 +106,7 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
             CancellationToken);
 
         // Assert - Test passes if no exceptions are thrown
-        Assert.True(slaveStarted);
+        await NativeAssert.That(slaveStarted).IsTrue();
     }
 
     /// <summary>Modbuses the UDP slave not bound.</summary>
@@ -119,7 +121,7 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
         RegisterDisposable(client);
 
         // Act & Assert
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await slave.ListenAsync());
+        await NativeAssert.ThrowsExactlyAsync<InvalidOperationException>(async () => await slave.ListenAsync());
     }
 
     /// <summary>Modbuses the UDP slave multiple masters.</summary>
@@ -157,9 +159,8 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
                     TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(MaximumInterReadDelayMilliseconds)));
                 await Task.Delay(delay, CancellationToken);
                 Debug.WriteLine("Read from master 1");
-                Assert.Equal(
-                    FirstMasterExpectedRegisters,
-                    await master1.ReadHoldingRegistersAsync(1, MasterReadCount));
+                var registers = await master1.ReadHoldingRegistersAsync(1, MasterReadCount);
+                await NativeAssert.That(FirstMasterExpectedRegisters.SequenceEqual(registers)).IsTrue();
             }
 
             master1Complete = true;
@@ -173,9 +174,8 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
                     TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(MaximumInterReadDelayMilliseconds)));
                 await Task.Delay(delay, CancellationToken);
                 Debug.WriteLine("Read from master 2");
-                Assert.Equal(
-                    SecondMasterExpectedRegisters,
-                    await master2.ReadHoldingRegistersAsync(SecondRegisterValue, MasterReadCount));
+                var registers = await master2.ReadHoldingRegistersAsync(SecondRegisterValue, MasterReadCount);
+                await NativeAssert.That(SecondMasterExpectedRegisters.SequenceEqual(registers)).IsTrue();
             }
 
             master2Complete = true;
@@ -184,8 +184,8 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
         await Task.WhenAll(master1Task, master2Task);
 
         // Assert
-        Assert.True(master1Complete);
-        Assert.True(master2Complete);
+        await NativeAssert.That(master1Complete).IsTrue();
+        await NativeAssert.That(master2Complete).IsTrue();
     }
 
     /// <summary>Modbuses the UDP slave multi threaded.</summary>
@@ -222,7 +222,7 @@ public sealed class ModbusRxUdpSlaveFixture : NetworkTestBase
         for (var i = 0; i < MasterReadCount; i++)
         {
             var coils = await master.ReadCoilsAsync(1, 1);
-            _ = Assert.Single(coils);
+            await NativeAssert.That(coils).Count().IsEqualTo(1);
             Debug.WriteLine($"{Environment.CurrentManagedThreadId}: Reading coil value");
 
             var delay = GetEnvironmentAppropriateTimeout(

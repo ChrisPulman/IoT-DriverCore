@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx;
 /// name, and type information. It supports both scalar and array values, as indicated by the ArrayLength property. The
 /// DoNotPoll property can be used to control whether the tag should be excluded from polling operations in scenarios
 /// such as industrial automation or data acquisition systems.</remarks>
+[System.Diagnostics.DebuggerDisplay("Tag: {Address}")]
 [Serializable]
 public class Tag : ITag
 {

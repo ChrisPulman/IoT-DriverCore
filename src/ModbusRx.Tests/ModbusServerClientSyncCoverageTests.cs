@@ -4,7 +4,6 @@
 
 using System.Net;
 using System.Net.Sockets;
-using System.Reflection;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
 using IoT.Driver.Serial;
@@ -14,7 +13,7 @@ namespace IoT.Driver.ModbusRx.UnitTests;
 
 /// <summary>Deterministic coverage for synchronizing server data from a loopback Modbus client.</summary>
 [TUnit.Core.NotInParallel]
-public sealed class ModbusServerClientSyncCoverageTests
+    public sealed class ModbusServerClientSyncCoverageTests
 {
     /// <summary>The loopback slave identifier.</summary>
     private const byte UnitId = 1;
@@ -52,12 +51,8 @@ public sealed class ModbusServerClientSyncCoverageTests
             });
         using var master = ModbusIpMaster.CreateIp(new TcpClientRx(IPAddress.Loopback.ToString(), port));
         using var server = new ModbusServer { DataStore = destination };
-        var updateMethod = typeof(ModbusServer).GetMethod(
-            "UpdateDataFromClientAsync",
-            BindingFlags.Instance | BindingFlags.NonPublic);
 
-        await NativeAssert.That(updateMethod).IsNotNull();
-        await InvokeUpdateAsync(updateMethod!, server, master);
+        await server.UpdateDataFromClientAsync(master, UnitId).WaitAsync(SyncTimeout);
 
         await NativeAssert.That(destination.HoldingRegisters[UnitId]).IsEqualTo(RegisterValue);
         await NativeAssert.That(destination.InputRegisters[UnitId]).IsEqualTo(RegisterValue);
@@ -66,7 +61,7 @@ public sealed class ModbusServerClientSyncCoverageTests
         await NativeAssert.That(slave?.UnitId).IsEqualTo(UnitId);
 
         server.DataStore = null;
-        await InvokeUpdateAsync(updateMethod!, server, master);
+        await server.UpdateDataFromClientAsync(master, UnitId).WaitAsync(SyncTimeout);
     }
 
     /// <summary>Synchronizes configured TCP and UDP clients while the server is running.</summary>
@@ -124,17 +119,8 @@ public sealed class ModbusServerClientSyncCoverageTests
         server.Start();
         server.Start();
         var data = server.GetCurrentData();
-        var updateSimulation = typeof(ModbusServer).GetMethod(
-            "UpdateSimulationData",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-        updateSimulation?.Invoke(server, null);
-        var getRandomInt32 = typeof(ModbusServer).GetMethod(
-            "GetRandomInt32",
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            types: [typeof(int), typeof(int)],
-            modifiers: null);
-        var zeroWidthRandomValue = (int?)getRandomInt32?.Invoke(server, [UnitId, UnitId]);
+        server.UpdateSimulationData();
+        var zeroWidthRandomValue = server.GetRandomInt32(UnitId, UnitId);
         server.SimulationMode = false;
         server.Stop();
 
@@ -144,21 +130,12 @@ public sealed class ModbusServerClientSyncCoverageTests
         await NativeAssert.That(data.InputRegisters).IsEmpty();
         await NativeAssert.That(data.Coils).IsEmpty();
         await NativeAssert.That(data.Inputs).IsEmpty();
-        await NativeAssert.That(updateSimulation).IsNotNull();
-        await NativeAssert.That(getRandomInt32).IsNotNull();
     }
-
-    /// <summary>Invokes the private update operation through its deterministic composition boundary.</summary>
-    /// <param name="method">The resolved update method.</param>
-    /// <param name="server">The server under test.</param>
-    /// <param name="master">The loopback master.</param>
-    /// <returns>A task representing the invocation.</returns>
-    private static Task InvokeUpdateAsync(MethodInfo method, ModbusServer server, ModbusIpMaster master) =>
-        ((Task)method.Invoke(server, [master, UnitId])!).WaitAsync(SyncTimeout);
 
     /// <summary>Waits until a deterministic synchronization predicate succeeds.</summary>
     /// <param name="predicate">The completion predicate.</param>
     /// <returns>A task representing the wait.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>await Task.WhenAny(delay, timeout) == timeout</c>.</exception>
     private static async Task WaitForAsync(Func<bool> predicate)
     {
         var timeout = Task.Delay(SyncTimeout);

@@ -103,7 +103,7 @@ internal sealed class MitsubishiReactiveWritePipelineCompletionTests
                 null));
 
         var completed = false;
-        using var pipeline = new MitsubishiReactiveWritePipeline<int>(
+        var pipeline = new MitsubishiReactiveWritePipeline<int>(
             scheduler,
             "InvalidMode",
             (MitsubishiReactiveWriteMode)int.MaxValue,
@@ -148,11 +148,5 @@ internal sealed class MitsubishiReactiveWritePipelineCompletionTests
     /// <summary>Creates a deterministic failed response.</summary>
     /// <returns>The failed response.</returns>
     private static Responce CreateFailure() =>
-        new()
-        {
-            IsSucceed = false,
-            Err = "simulated failure",
-            ErrCode = ErrorCode,
-            Exception = new InvalidOperationException("protocol failure"),
-        };
+        new() { IsSucceed = false, Err = "simulated failure", ErrCode = ErrorCode, Exception = new InvalidOperationException("protocol failure"), };
 }

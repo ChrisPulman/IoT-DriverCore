@@ -203,14 +203,7 @@ public sealed class TwinCatLogicalTagClientTests
             name,
             $"{StructureRoot}.{member}",
             member == CountName ? "DINT" : "BOOL",
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["TwinCAT.StructureRoot"] = StructureRoot,
-                    ["TwinCAT.MemberAddress"] = member,
-                },
-            });
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["TwinCAT.StructureRoot"] = StructureRoot, ["TwinCAT.MemberAddress"] = member, }, });
 
     /// <summary>Creates a current logical tag value.</summary>
     /// <param name="name">The logical name.</param>

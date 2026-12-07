@@ -25,7 +25,7 @@ internal sealed class MitsubishiPublicSurfaceCompletionTests
     {
         var attributeType = typeof(MitsubishiTagAttribute);
         var assembly = attributeType.Assembly;
-        string attributeNamespace = $"{attributeType.Namespace}.";
+        var attributeNamespace = $"{attributeType.Namespace}.";
         var cases = new[]
         {
             ("MitsubishiTagAttribute", "TagName", "Value"),

@@ -52,11 +52,7 @@ public sealed class S7AdvancedExtensionsDeterministicCoverageTests
         using var plc = new S7PlcRxAsyncExtensionsTests.TestPlc();
         plc.SetSyncValue(FirstTagName, FirstValue);
         plc.SetSyncValue(SecondTagName, SecondValue);
-        var writes = new Dictionary<string, int>
-        {
-            [FirstTagName] = SecondValue,
-            [SecondTagName] = FirstValue,
-        };
+        var writes = new Dictionary<string, int> { [FirstTagName] = SecondValue, [SecondTagName] = FirstValue, };
 
         var values = await AdvancedExtensions.ValueBatchAsync(plc, 0, FirstTagName, SecondTagName);
         await AdvancedExtensions.ValueBatchAsync(plc, writes);
@@ -72,11 +68,7 @@ public sealed class S7AdvancedExtensionsDeterministicCoverageTests
     [Test]
     public async Task ReadBatchOptimizedAsyncReportsSuccessPartialAndFailureAsync()
     {
-        var mapping = new Dictionary<string, string>
-        {
-            [FirstTagName] = FirstTagName,
-            [SecondTagName] = SecondTagName,
-        };
+        var mapping = new Dictionary<string, string> { [FirstTagName] = FirstTagName, [SecondTagName] = SecondTagName, };
 
         using var successfulPlc = new S7PlcRxAsyncExtensionsTests.TestPlc();
         successfulPlc.SetAsyncValue(FirstTagName, FirstValue);
@@ -124,11 +116,7 @@ public sealed class S7AdvancedExtensionsDeterministicCoverageTests
     [Test]
     public async Task WriteBatchOptimizedAsyncReportsSuccessPartialAndFailureAsync()
     {
-        var values = new Dictionary<string, int>
-        {
-            [FirstTagName] = FirstValue,
-            [SecondTagName] = SecondValue,
-        };
+        var values = new Dictionary<string, int> { [FirstTagName] = FirstValue, [SecondTagName] = SecondValue, };
 
         using var successfulPlc = new S7PlcRxAsyncExtensionsTests.TestPlc();
         successfulPlc.SetSyncValue(FirstTagName, FirstValue);

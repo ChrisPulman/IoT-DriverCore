@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic.Protocol;
@@ -93,6 +94,7 @@ internal static class PlusTypeDecoder
     /// <param name="data">The encoded type description.</param>
     /// <param name="names">The corresponding symbol names.</param>
     /// <returns>The decoded type members.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>names.Length != 0</c>.</exception>
     internal static PlusTypeMember[] Decode(byte[] data, string[] names)
     {
         var reader = new PlusReader(data);
@@ -189,6 +191,7 @@ internal static class PlusTypeDecoder
     /// <summary>Reads a member's multidimensional array bounds.</summary>
     /// <param name="reader">The protocol reader.</param>
     /// <param name="member">The member receiving dimensions.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void ReadDimensions(PlusReader reader, PlusTypeMember member) => ReadDimensions(reader, member, 0);
 
     /// <summary>Reads array dimensions, retaining an FB-array count when dimension counts are absent.</summary>

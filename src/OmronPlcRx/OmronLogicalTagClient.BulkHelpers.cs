@@ -20,42 +20,11 @@ namespace IoT.Driver.OmronPlcRx;
 /// <summary>Contains conversion and result helpers for grouped logical-tag operations.</summary>
 public sealed partial class OmronLogicalTagClient
 {
-    /// <summary>Marks every still-pending batch member as failed.</summary>
-    /// <param name="items">Batch items.</param>
-    /// <param name="results">Caller-positioned result array.</param>
-    /// <param name="error">Failure detail.</param>
-    private static void ApplyBatchFailure(
-        IReadOnlyList<OmronLogicalBatchItem> items,
-        TagOperationResult<LogicalTagValue>?[] results,
-        string error)
-    {
-        foreach (var item in items)
-        {
-            results[item.InputIndex] = TagOperationResult<LogicalTagValue>.Failure(error);
-        }
-    }
-
-    /// <summary>Completes missing result positions defensively and returns a non-null array.</summary>
-    /// <param name="results">Caller-positioned result array.</param>
-    /// <returns>The completed result array.</returns>
-    private static TagOperationResult<LogicalTagValue>[] CompleteResults(
-        TagOperationResult<LogicalTagValue>?[] results)
-    {
-        var completed = new TagOperationResult<LogicalTagValue>[results.Length];
-        for (var index = 0; index < results.Length; index++)
-        {
-            completed[index] = results[index]
-                ?? TagOperationResult<LogicalTagValue>.Failure(
-                    "The grouped FINS operation did not return a result.");
-        }
-
-        return completed;
-    }
-
     /// <summary>Gets the runtime tag type represented by a logical definition.</summary>
     /// <param name="tag">Logical tag definition.</param>
     /// <returns>The runtime tag type.</returns>
-    private static Type GetValueType(LogicalTag tag) =>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
+    internal static Type GetValueType(LogicalTag tag) =>
         GetTypeKey(tag) switch
         {
             "BOOLEAN" or "BOOL" => typeof(bool),
@@ -79,7 +48,8 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="tag">Logical tag definition.</param>
     /// <param name="value">Logical value.</param>
     /// <returns>The converted value.</returns>
-    private static object? ConvertBatchValue(LogicalTag tag, object? value) =>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
+    internal static object? ConvertBatchValue(LogicalTag tag, object? value) =>
         GetTypeKey(tag) switch
         {
             "BOOLEAN" or "BOOL" => ConvertValue<bool>(value),
@@ -98,4 +68,36 @@ public sealed partial class OmronLogicalTagClient
             _ => throw new NotSupportedException(
                 $"Logical tag data type '{tag.DataType}' is not supported by OmronPlcRx."),
         };
+
+    /// <summary>Completes missing result positions defensively and returns a non-null array.</summary>
+    /// <param name="results">Caller-positioned result array.</param>
+    /// <returns>The completed result array.</returns>
+    internal static TagOperationResult<LogicalTagValue>[] CompleteResults(
+        TagOperationResult<LogicalTagValue>?[] results)
+    {
+        var completed = new TagOperationResult<LogicalTagValue>[results.Length];
+        for (var index = 0; index < results.Length; index++)
+        {
+            completed[index] = results[index]
+                ?? TagOperationResult<LogicalTagValue>.Failure(
+                    "The grouped FINS operation did not return a result.");
+        }
+
+        return completed;
+    }
+
+    /// <summary>Marks every still-pending batch member as failed.</summary>
+    /// <param name="items">Batch items.</param>
+    /// <param name="results">Caller-positioned result array.</param>
+    /// <param name="error">Failure detail.</param>
+    private static void ApplyBatchFailure(
+        IReadOnlyList<OmronLogicalBatchItem> items,
+        TagOperationResult<LogicalTagValue>?[] results,
+        string error)
+    {
+        foreach (var item in items)
+        {
+            results[item.InputIndex] = TagOperationResult<LogicalTagValue>.Failure(error);
+        }
+    }
 }

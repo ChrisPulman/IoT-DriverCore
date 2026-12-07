@@ -86,8 +86,7 @@ public sealed partial class OmronPlcRx : IOmronLogicalBatchOperations
 
     /// <summary>Adapts a concrete PLC connection to native memory-area operations.</summary>
     /// <param name="connection">Concrete FINS connection.</param>
-    private sealed class ConnectionMemoryAreaOperations(OmronPLCConnection connection)
-        : IOmronMemoryAreaOperations
+    internal sealed class ConnectionMemoryAreaOperations(OmronPLCConnection connection) : IOmronMemoryAreaOperations
     {
         /// <summary>Gets the concrete FINS connection.</summary>
         private readonly OmronPLCConnection _connection =
@@ -121,12 +120,9 @@ public sealed partial class OmronPlcRx : IOmronLogicalBatchOperations
             short[] values,
             ushort address,
             MemoryWordDataType dataType,
-            CancellationToken cancellationToken)
-        {
-            _ = await _connection
+            CancellationToken cancellationToken) => _ = await _connection
                 .WriteWordsAsync(values, address, dataType, cancellationToken)
                 .ConfigureAwait(false);
-        }
 
         /// <inheritdoc />
         public async Task<bool[]> ReadBitsAsync(
@@ -148,11 +144,8 @@ public sealed partial class OmronPlcRx : IOmronLogicalBatchOperations
             ushort address,
             byte bitIndex,
             MemoryBitDataType dataType,
-            CancellationToken cancellationToken)
-        {
-            _ = await _connection
+            CancellationToken cancellationToken) => _ = await _connection
                 .WriteBitsAsync(values, address, bitIndex, dataType, cancellationToken)
                 .ConfigureAwait(false);
-        }
     }
 }

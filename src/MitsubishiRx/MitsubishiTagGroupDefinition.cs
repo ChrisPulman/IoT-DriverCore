@@ -15,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiTagGroupDefinition record.</summary>
 /// <param name="Name">The Name parameter.</param>
 /// <param name="TagNames">The TagNames parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagGroupDefinition: {ResolvedTagNames}")]
 public sealed record MitsubishiTagGroupDefinition(string Name, IReadOnlyList<string> TagNames)
 {
     /// <summary>Gets or sets the ResolvedTagNames property.</summary>

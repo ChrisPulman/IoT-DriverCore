@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -21,6 +22,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="request">The request parameter.</param>
     /// <returns>The Encode operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] Encode(
         MitsubishiClientOptions options,
         MitsubishiRawCommandRequest request)
@@ -41,6 +43,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="request">The request parameter.</param>
     /// <param name="response">The response parameter.</param>
     /// <returns>The Decode operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static Responce<byte[]> Decode(
         MitsubishiClientOptions options,
         MitsubishiTransportRequest request,
@@ -75,9 +78,7 @@ internal static partial class MitsubishiProtocolEncoding
         CommunicationDataCode dataCode,
         ushort command,
         int requestBodyLength,
-        int? explicitLength = null)
-    {
-        return explicitLength
+        int? explicitLength = null) => explicitLength
             ?? frameType switch
             {
                 MitsubishiFrameType.OneE => GetFixedResponseLength1E(
@@ -87,7 +88,6 @@ internal static partial class MitsubishiProtocolEncoding
                 MitsubishiFrameType.ThreeE or MitsubishiFrameType.FourE => null,
                 _ => null,
             };
-    }
 
     /// <summary>Executes the EncodeDeviceBatchRead operation.</summary>
     /// <param name="options">The options parameter.</param>
@@ -125,6 +125,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="values">The values parameter.</param>
     /// <param name="bitUnits">The bitUnits parameter.</param>
     /// <returns>The EncodeDeviceBatchWrite operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values.IsEmpty</c>.</exception>
     internal static byte[] EncodeDeviceBatchWrite(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -157,6 +158,8 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="wordDevices">The wordDevices parameter.</param>
     /// <returns>The EncodeRandomRead operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>wordDevices.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRandomRead(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> wordDevices)
@@ -187,6 +190,8 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="values">The values parameter.</param>
     /// <returns>The EncodeRandomWrite operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRandomWrite(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceValue> values)
@@ -217,6 +222,8 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="wordDevices">The wordDevices parameter.</param>
     /// <returns>The EncodeMonitorRegistration operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>wordDevices.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeMonitorRegistration(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> wordDevices)
@@ -246,6 +253,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <summary>Executes the EncodeExecuteMonitor operation.</summary>
     /// <param name="options">The options parameter.</param>
     /// <returns>The EncodeExecuteMonitor operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] EncodeExecuteMonitor(MitsubishiClientOptions options) =>
         Encode(
             options,
@@ -259,6 +267,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="request">The request parameter.</param>
     /// <returns>The EncodeBlockRead operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>options.FrameType == MitsubishiFrameType.OneE</c>.</exception>
     internal static byte[] EncodeBlockRead(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -283,6 +292,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="request">The request parameter.</param>
     /// <returns>The EncodeBlockWrite operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>options.FrameType == MitsubishiFrameType.OneE</c>.</exception>
     internal static byte[] EncodeBlockWrite(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -306,6 +316,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <summary>Executes the EncodeReadTypeName operation.</summary>
     /// <param name="options">The options parameter.</param>
     /// <returns>The EncodeReadTypeName operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] EncodeReadTypeName(MitsubishiClientOptions options) =>
         Encode(
             options,
@@ -321,13 +332,14 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="force">The force parameter.</param>
     /// <param name="clearMode">The clearMode parameter.</param>
     /// <returns>The EncodeRemoteOperation operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRemoteOperation(
         MitsubishiClientOptions options,
         ushort command,
         bool force = true,
         bool clearMode = false)
     {
-        byte[] body = command switch
+        var body = command switch
         {
             MitsubishiCommandCodes.RemoteRun => options.DataCode == CommunicationDataCode.Binary
                 ? [Convert.ToByte(force ? 0x01 : 0x00), Convert.ToByte(clearMode ? 0x01 : 0x00)]
@@ -348,6 +360,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="options">The options parameter.</param>
     /// <param name="data">The data parameter.</param>
     /// <returns>The EncodeLoopback operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>data.IsEmpty</c>.</exception>
     internal static byte[] EncodeLoopback(MitsubishiClientOptions options, ReadOnlySpan<byte> data)
     {
         if (data.IsEmpty)

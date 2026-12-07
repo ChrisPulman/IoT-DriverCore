@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reactive.Subjects;
+using System.Runtime.CompilerServices;
 using ReactiveBridge = IoT.Driver.TwinCATRx.Reactive.ObservableBridgeExtensions;
 
 namespace IoT.Driver.TwinCATRx.Tests.Rx;
@@ -89,6 +90,7 @@ public class ReactiveGeneratorCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => values.Add(value);
     }
 }

@@ -16,10 +16,7 @@ internal sealed class ArrayEqualityComparer<T> : IEqualityComparer<T[]>
     /// <param name="x">The first array to compare.</param>
     /// <param name="y">The second array to compare.</param>
     /// <returns>True if the arrays are equal; otherwise, false.</returns>
-    public bool Equals(T[]? x, T[]? y)
-    {
-        return ReferenceEquals(x, y) || (x is not null && y is not null && x.Length == y.Length && x.SequenceEqual(y));
-    }
+    public bool Equals(T[]? x, T[]? y) => ReferenceEquals(x, y) || (x is not null && y is not null && x.Length == y.Length && x.SequenceEqual(y));
 
     /// <summary>Returns a hash code for the specified array.</summary>
     /// <param name="obj">The array for which a hash code is to be returned.</param>

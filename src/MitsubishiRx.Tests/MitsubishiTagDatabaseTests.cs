@@ -83,6 +83,7 @@ RecipeNumber,D300,dword
 
     /// <summary>Executes the CsvImportRejectsUnknownDataTypeValues operation.</summary>
     /// <returns>The CsvImportRejectsUnknownDataTypeValues operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     [Test]
     internal async Task CsvImportRejectsUnknownDataTypeValuesAsync()
     {
@@ -123,10 +124,7 @@ Name,Address,DataType,Description
 MotorSpeed,D100,Word,Main spindle RPM
 """);
 
-        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate)
-        {
-            TagDatabase = tags,
-        };
+        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate) { TagDatabase = tags, };
 
         var result = await client.ReadWordsByTagAsync(MotorSpeedTagName, TwoTagReadCount, CancellationToken.None);
 

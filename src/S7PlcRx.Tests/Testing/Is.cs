@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.S7PlcRx.Tests.Testing;
 
 /// <summary>Creates value constraints.</summary>
@@ -20,31 +22,35 @@ public static class Is
     public static IConstraint EmptyValue => new Constraint(AssertionHelpers.IsEmpty, "empty");
 
     /// <summary>Gets a constraint for an equal value.</summary>
-    /// <returns>The result.</returns>
     /// <param name="expected">Describes parameter expected for helper member 60.</param>
+    /// <returns>The result.</returns>
     public static EqualConstraint EqualTo(object? expected) => new(expected);
 
     /// <summary>Gets a constraint for a greater value.</summary>
     /// <param name="expected">Describes parameter expected for helper member 61.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint GreaterThan(object expected) =>
         CreateComparison(expected, static value => value > 0, "greater than");
 
     /// <summary>Gets a constraint for a greater or equal value.</summary>
     /// <param name="expected">Describes parameter expected for helper member 62.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint GreaterThanOrEqualTo(object expected) =>
         CreateComparison(expected, static value => value >= 0, "greater than or equal to");
 
     /// <summary>Gets a constraint for a lesser value.</summary>
     /// <param name="expected">Describes parameter expected for helper member 63.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint LessThan(object expected) =>
         CreateComparison(expected, static value => value < 0, "less than");
 
     /// <summary>Gets a constraint for a lesser or equal value.</summary>
     /// <param name="expected">Describes parameter expected for helper member 64.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint LessThanOrEqualTo(object expected) =>
         CreateComparison(expected, static value => value <= 0, "less than or equal to");
 
@@ -52,10 +58,11 @@ public static class Is
     /// <param name="minimum">Describes parameter minimum for helper member 65.</param>
     /// <param name="maximum">Describes parameter maximum for helper member 66.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint InRange(object minimum, object maximum) =>
         new Constraint(
-            actual => AssertionHelpers.Compare(actual, minimum) >= 0 &&
-                AssertionHelpers.Compare(actual, maximum) <= 0,
+            actual => AssertionHelpers.Compare(actual, minimum) >= 0
+                && AssertionHelpers.Compare(actual, maximum) <= 0,
             $"in range {AssertionHelpers.Format(minimum)}..{AssertionHelpers.Format(maximum)}");
 
     /// <summary>Gets a constraint for an instance of the supplied type.</summary>
@@ -91,18 +98,21 @@ public static class Is
     /// <summary>Gets a constraint for equivalent sequences.</summary>
     /// <param name="expected">Describes parameter expected for helper member 70.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint EquivalentTo(object? expected) =>
         new Constraint(actual => AssertionHelpers.AreEquivalent(actual, expected), "an equivalent value");
 
     /// <summary>Gets a constraint for an equivalent typed sequence.</summary>
     /// <typeparam name="T">The type parameter.</typeparam>
-    /// <returns>The result.</returns>
     /// <param name="expected">Describes parameter expected for helper member 71.</param>
+    /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint EquivalentTo<T>(IEnumerable<T> expected) => EquivalentTo((object?)expected);
 
     /// <summary>Gets a constraint for the same object reference.</summary>
     /// <param name="expected">Describes parameter expected for helper member 72.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IConstraint SameAs(object? expected) =>
         new Constraint(
             actual => ReferenceEquals(actual, expected),

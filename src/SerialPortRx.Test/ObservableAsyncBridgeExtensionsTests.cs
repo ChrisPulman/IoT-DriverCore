@@ -169,6 +169,7 @@ public sealed class ObservableAsyncBridgeExtensionsTests
 
         /// <summary>Disposes the observer.</summary>
         /// <returns>A completed value task.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <summary>Records completion.</summary>
@@ -217,12 +218,15 @@ public sealed class ObservableAsyncBridgeExtensionsTests
         public Task<T> NextValue => _nextValue.Task;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask OnCompletedAsync(Result result) => default;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask OnErrorResumeAsync(Exception error, CancellationToken cancellationToken) => default;
 
         /// <inheritdoc/>
@@ -238,8 +242,7 @@ public sealed class ObservableAsyncBridgeExtensionsTests
     /// <typeparam name="T">The observed value type.</typeparam>
     /// <param name="publish">The delegate that publishes notifications.</param>
     private sealed class ManualAsyncObservable<T>(
-        Func<IObserverAsync<T>, CancellationToken, ValueTask> publish)
-        : IObservableAsync<T>
+        Func<IObserverAsync<T>, CancellationToken, ValueTask> publish) : IObservableAsync<T>
     {
         /// <summary>Subscribes the observer and publishes configured notifications.</summary>
         /// <param name="observer">The async observer.</param>
@@ -262,6 +265,7 @@ public sealed class ObservableAsyncBridgeExtensionsTests
 
         /// <summary>Disposes the no-op resource.</summary>
         /// <returns>A completed value task.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
     }
 }

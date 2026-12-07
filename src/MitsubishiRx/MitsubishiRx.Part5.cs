@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -23,6 +24,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="pollInterval">The pollInterval parameter.</param>
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <returns>The ObserveTagGroup operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Responce<MitsubishiTagGroupSnapshot>> ObserveTagGroup(
         string groupName,
         TimeSpan pollInterval,
@@ -50,6 +52,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="heartbeatAfter">The heartbeatAfter parameter.</param>
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <returns>The ObserveTagGroupHeartbeat operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Heartbeat<Responce<MitsubishiTagGroupSnapshot>>> ObserveTagGroupHeartbeat(
         string groupName,
         TimeSpan pollInterval,
@@ -64,6 +67,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="staleAfter">The staleAfter parameter.</param>
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <returns>The ObserveTagGroupStale operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Stale<Responce<MitsubishiTagGroupSnapshot>>> ObserveTagGroupStale(
         string groupName,
         TimeSpan pollInterval,
@@ -99,18 +103,18 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the ObserveConnectionHealth operation.</summary>
     /// <param name="staleAfter">The staleAfter parameter.</param>
     /// <returns>The ObserveConnectionHealth operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Stale<MitsubishiConnectionState>> ObserveConnectionHealth(
         TimeSpan staleAfter) => ConnectionStates.DetectStale(staleAfter, _scheduler);
 
     /// <summary>Executes the Dispose operation.</summary>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _connectionStates.OnCompleted();
         _operationLogs.OnCompleted();
         _connectionStates.Dispose();
@@ -124,12 +128,11 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <returns>The DisposeAsync operation result.</returns>
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _connectionStates.OnCompleted();
         _operationLogs.OnCompleted();
         _connectionStates.Dispose();
@@ -142,20 +145,41 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the BuildEndPoint operation.</summary>
     /// <param name="options">The options parameter.</param>
     /// <returns>The BuildEndPoint operation result.</returns>
-    private static IPEndPoint BuildEndPoint(MitsubishiClientOptions options)
-    {
-        return IPAddress.TryParse(options.Host, out var ipAddress)
-            ? new IPEndPoint(ipAddress, options.Port)
-            : new IPEndPoint(IPAddress.Any, options.Port);
-    }
+    internal static IPEndPoint BuildEndPoint(MitsubishiClientOptions options) => IPAddress.TryParse(options.Host, out var ipAddress)
+        ? new IPEndPoint(ipAddress, options.Port)
+        : new IPEndPoint(IPAddress.Any, options.Port);
 
     /// <summary>Executes the CreateDefaultTransport operation.</summary>
     /// <param name="options">The options parameter.</param>
     /// <returns>The CreateDefaultTransport operation result.</returns>
-    private static IMitsubishiTransport CreateDefaultTransport(MitsubishiClientOptions options) =>
+    internal static IMitsubishiTransport CreateDefaultTransport(MitsubishiClientOptions options) =>
         options.TransportKind == MitsubishiTransportKind.Serial
             ? new ReactiveSerialMitsubishiTransport()
             : new SocketMitsubishiTransport();
+
+    /// <summary>Executes the GetTextEncoding operation.</summary>
+    /// <param name="tag">The tag parameter.</param>
+    /// <returns>The GetTextEncoding operation result.</returns>
+    internal static Encoding GetTextEncoding(MitsubishiTagDefinition tag) =>
+        tag.Encoding switch
+        {
+            "Utf8" => Encoding.UTF8,
+            "Utf16" => Encoding.Unicode,
+            _ => Encoding.ASCII,
+        };
+
+    /// <summary>Executes the GetWordCountForScaledRead operation.</summary>
+    /// <param name="tag">The tag parameter.</param>
+    /// <returns>The GetWordCountForScaledRead operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
+    internal static int GetWordCountForScaledRead(MitsubishiTagDefinition tag) =>
+        tag.DataType switch
+        {
+            null or "Word" or "Int16" or "UInt16" => 1,
+            "DWord" or "Int32" or "UInt32" or "Float" => MitsubishiNumericConstants.Two,
+            _ => throw new InvalidOperationException(
+                $"Scaled access is not supported for DataType '{tag.DataType}'."),
+        };
 
     /// <summary>Executes the ParseWordPayload operation.</summary>
     /// <param name="options">The options parameter.</param>
@@ -192,17 +216,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         return valuesFromAscii;
     }
 
-    /// <summary>Executes the GetTextEncoding operation.</summary>
-    /// <param name="tag">The tag parameter.</param>
-    /// <returns>The GetTextEncoding operation result.</returns>
-    private static Encoding GetTextEncoding(MitsubishiTagDefinition tag) =>
-        tag.Encoding switch
-        {
-            "Utf8" => Encoding.UTF8,
-            "Utf16" => Encoding.Unicode,
-            _ => Encoding.ASCII,
-        };
-
     /// <summary>Executes the ValidateStringTagLength operation.</summary>
     /// <param name="tag">The tag parameter.</param>
     /// <param name="result">The result parameter.</param>
@@ -222,18 +235,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         result.ErrList.Add(
             $"Tag '{tag.Name}' uses DataType 'String' and must define a positive Length.");
     }
-
-    /// <summary>Executes the GetWordCountForScaledRead operation.</summary>
-    /// <param name="tag">The tag parameter.</param>
-    /// <returns>The GetWordCountForScaledRead operation result.</returns>
-    private static int GetWordCountForScaledRead(MitsubishiTagDefinition tag) =>
-        tag.DataType switch
-        {
-            null or "Word" or "Int16" or "UInt16" => 1,
-            "DWord" or "Int32" or "UInt32" or "Float" => MitsubishiNumericConstants.Two,
-            _ => throw new InvalidOperationException(
-                $"Scaled access is not supported for DataType '{tag.DataType}'."),
-        };
 
     /// <summary>Executes the ParseAsciiBits operation.</summary>
     /// <param name="payload">The payload parameter.</param>
@@ -362,6 +363,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="engineeringValue">The engineeringValue parameter.</param>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The RemoveScaleAndOffset operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>tag.Scale == 0</c>.</exception>
     private static double RemoveScaleAndOffset(double engineeringValue, MitsubishiTagDefinition tag)
     {
         if (tag.Scale == 0)

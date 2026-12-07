@@ -26,6 +26,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus serial slave device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSerialSlave: {SerialTransport}")]
 public sealed class ModbusSerialSlave : ModbusSlave
 {
     /// <summary>Initializes a new instance of the Modbus Serial Slave class.</summary>
@@ -37,14 +38,8 @@ public sealed class ModbusSerialSlave : ModbusSlave
     }
 
     /// <summary>Gets the Serial Transport value.</summary>
-    private ModbusSerialTransport? SerialTransport
-    {
-        get
-        {
-            return Transport as ModbusSerialTransport
+    private ModbusSerialTransport? SerialTransport => Transport as ModbusSerialTransport
                 ?? throw new ObjectDisposedException(nameof(SerialTransport));
-        }
-    }
 
     /// <summary>Modbus ASCII slave factory method.</summary>
     /// <param name="unitId">The unit identifier.</param>
@@ -96,6 +91,8 @@ public sealed class ModbusSerialSlave : ModbusSlave
 
     /// <summary>Start slave listening for requests.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>SerialTransport</c> is <see langword="null"/>.</exception>
+    /// <exception cref="IOException">Thrown when <c>transport.CheckFrame &amp;&amp; !transport.ChecksumsMatch(request, frame)</c>.</exception>
     public override async Task ListenAsync()
     {
         while (true)
@@ -110,8 +107,8 @@ public sealed class ModbusSerialSlave : ModbusSlave
 
                 if (transport.CheckFrame && !transport.ChecksumsMatch(request, frame))
                 {
-                    var msg = $"Checksums failed to match {string.Join(", ", request.ToMessageFrame())} " +
-                              $"!= {string.Join(", ", frame)}.";
+                    var msg = $"Checksums failed to match {string.Join(", ", request.ToMessageFrame())} "
+                              + $"!= {string.Join(", ", frame)}.";
                     Debug.WriteLine(msg);
                     throw new IOException(msg);
                 }
@@ -120,8 +117,8 @@ public sealed class ModbusSerialSlave : ModbusSlave
                 if (request.SlaveAddress != UnitId)
                 {
                     Debug.WriteLine(
-                        $"NModbus Slave {UnitId} ignoring request intended for NModbus Slave " +
-                        $"{request.SlaveAddress}");
+                        $"NModbus Slave {UnitId} ignoring request intended for NModbus Slave "
+                        + $"{request.SlaveAddress}");
                     continue;
                 }
 

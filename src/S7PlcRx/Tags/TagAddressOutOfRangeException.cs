@@ -13,6 +13,7 @@ namespace IoT.Driver.S7PlcRx;
 /// not supported or is out of bounds. It is typically thrown by APIs that validate tag addresses before performing read
 /// or write operations. Catch this exception to handle cases where tag addressing errors may occur, such as user input
 /// or dynamic tag selection.</remarks>
+[System.Diagnostics.DebuggerDisplay("TagAddressOutOfRangeException: {ParamName}")]
 [Serializable]
 public class TagAddressOutOfRangeException : ArgumentOutOfRangeException
 {

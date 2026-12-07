@@ -110,8 +110,7 @@ public sealed class OmronParserResidualCoverageTests
     {
         var portSource = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var peerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var peerToken = peerCancellation.Token;
-        var peer = RunTcpNegotiationPeerAsync(portSource, peerToken);
+        var peer = RunTcpNegotiationPeerAsync(portSource, peerCancellation.Token);
         var port = await portSource.Task.ConfigureAwait(false);
         using var channel = new TCPChannel(IPAddress.Loopback.ToString(), port);
         try
@@ -210,6 +209,7 @@ public sealed class OmronParserResidualCoverageTests
     /// <typeparam name="TException">The expected exception type.</typeparam>
     /// <param name="action">The action to invoke.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static TException CaptureException<TException>(Action action)
         where TException : Exception
     {

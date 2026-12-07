@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -273,6 +274,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <summary>Executes the BuildLoopback1EAscii operation.</summary>
     /// <param name="data">The data parameter.</param>
     /// <returns>The BuildLoopback1EAscii operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] BuildLoopback1EAscii(ReadOnlySpan<byte> data) =>
         Encoding.ASCII.GetBytes(
             FormatAsciiByte((byte)data.Length) + Encoding.ASCII.GetString(data));
@@ -291,6 +293,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <summary>Executes the BuildLoopback3EAscii operation.</summary>
     /// <param name="data">The data parameter.</param>
     /// <returns>The BuildLoopback3EAscii operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] BuildLoopback3EAscii(ReadOnlySpan<byte> data) =>
         Encoding.ASCII.GetBytes(
             FormatAsciiUInt16((ushort)data.Length) + Encoding.ASCII.GetString(data));
@@ -310,6 +313,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <summary>Executes the BuildAsciiPasswordPayload operation.</summary>
     /// <param name="password">The password parameter.</param>
     /// <returns>The BuildAsciiPasswordPayload operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] BuildAsciiPasswordPayload(string password) =>
         Encoding.ASCII.GetBytes(
             FormatAsciiUInt16((ushort)password.Length) + password.ToUpperInvariant());

@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains a system structure transmitted as packed bytes.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicPackedStruct: {TypeId}")]
 public sealed class S7SymbolicPackedStruct
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicPackedStruct"/> class.</summary>
@@ -27,6 +28,7 @@ public sealed class S7SymbolicPackedStruct
     /// <param name="transportFlags">The transport flags.</param>
     /// <param name="data">The data.</param>
     /// <param name="firstLength">The first length.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>data is null</c>.</exception>
     public S7SymbolicPackedStruct(uint typeId, ulong interfaceTimestamp, uint transportFlags, byte[] data, uint? firstLength)
     {
 #if NET6_0_OR_GREATER

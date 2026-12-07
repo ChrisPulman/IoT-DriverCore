@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive;
 #else
@@ -16,6 +18,7 @@ public static class S7200
     /// <param name="rack">The PLC rack number.</param>
     /// <param name="slot">The PLC CPU slot.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(string ip, short rack, short slot) =>
         Create(ip, rack, slot, new(), null);
 
@@ -26,6 +29,7 @@ public static class S7200
     /// <param name="polling">The polling configuration.</param>
     /// <param name="watchdog">The optional watchdog configuration.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(
         string ip,
         short rack,

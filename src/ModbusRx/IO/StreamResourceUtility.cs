@@ -16,6 +16,8 @@ internal static class StreamResourceUtility
     /// <summary>Executes the Read Line Async operation.</summary>
     /// <param name="stream">The stream value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>stream.ReadTimeout &gt; 0</c>.</exception>
+    /// <exception cref="IOException">Thrown when <c>await stream.ReadAsync(singleByteBuffer, 0, 1) == 0</c>.</exception>
     internal static async Task<string> ReadLineAsync(IStreamResource stream)
     {
         var result = new StringBuilder();

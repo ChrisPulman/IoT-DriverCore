@@ -152,7 +152,7 @@ internal sealed class MitsubishiReactiveSerialTransportTests
         _ = await Assert.ThrowsAsync<ArgumentNullException>(
             async () => await unconfigured.ExchangeAsync(null!, CancellationToken.None));
         await unconfigured.DisconnectAsync(CancellationToken.None);
-        unconfigured.Dispose();
+        await Task.Run(unconfigured.Dispose);
 
         _ = Assert.Throws<ArgumentNullException>(
             static () =>

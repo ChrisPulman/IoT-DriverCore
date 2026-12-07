@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// <remarks>Use this class to capture and inspect the outcome of a system validation run, such as for a PLC or
 /// similar automated system. It provides details about the validation period, individual test results, critical errors,
 /// and an overall score indicating system readiness for production.</remarks>
+[System.Diagnostics.DebuggerDisplay("SystemValidationResult: {ValidationStartTime}")]
 public sealed class SystemValidationResult
 {
     /// <summary>Gets or sets the validation start time.</summary>

@@ -24,14 +24,14 @@ internal partial class S7SocketRx
     /// using the specified connection parameters.
     /// connection parameters.
     /// </summary>
-    /// <remarks>This constructor configures the connection and initializes metrics reporting for the PLC
-    /// communication session. The optimal data read length is set automatically based on the specified PLC
-    /// type.</remarks>
     /// <param name="ip">The IP address of the target PLC. Cannot be null.</param>
     /// <param name="plcType">The type of PLC CPU to connect to.</param>
     /// <param name="rack">The rack number of the PLC to connect to.</param>
     /// <param name="slot">The slot number of the PLC to connect to.</param>
     /// <exception cref="ArgumentNullException">Thrown if ip is null.</exception>
+    /// <remarks>This constructor configures the connection and initializes metrics reporting for the PLC
+    /// communication session. The optimal data read length is set automatically based on the specified PLC
+    /// type.</remarks>
     public S7SocketRx(string ip, CpuType plcType, short rack, short slot)
         : this(ip, plcType, rack, slot, TimeProvider.System)
     {
@@ -42,15 +42,15 @@ internal partial class S7SocketRx
     /// using the specified connection parameters.
     /// connection parameters.
     /// </summary>
-    /// <remarks>This constructor configures the connection and initializes metrics reporting for the PLC
-    /// communication session. The optimal data read length is set automatically based on the specified PLC
-    /// type.</remarks>
     /// <param name="ip">The IP address of the target PLC. Cannot be null.</param>
     /// <param name="plcType">The type of PLC CPU to connect to.</param>
     /// <param name="rack">The rack number of the PLC to connect to.</param>
     /// <param name="slot">The slot number of the PLC to connect to.</param>
     /// <param name="timeProvider">The time provider.</param>
     /// <exception cref="ArgumentNullException">Thrown if ip is null.</exception>
+    /// <remarks>This constructor configures the connection and initializes metrics reporting for the PLC
+    /// communication session. The optimal data read length is set automatically based on the specified PLC
+    /// type.</remarks>
     public S7SocketRx(string ip, CpuType plcType, short rack, short slot, TimeProvider timeProvider)
     {
         IP = ip ?? throw new ArgumentNullException(nameof(ip));
@@ -58,6 +58,7 @@ internal partial class S7SocketRx
         Rack = rack;
         Slot = slot;
         _timeProvider = timeProvider;
+        IsConnected = CreateConnectionStatusObservable();
 
         // Set optimized data read length based on PLC type capabilities
         DataReadLength = GetOptimalDataReadLength(plcType);
@@ -80,6 +81,7 @@ internal partial class S7SocketRx
     /// <param name="socket">The socket owned by this connection.</param>
     /// <param name="timeProvider">The time provider used for diagnostics.</param>
     /// <param name="port">The TCP port used by connection and availability probes.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>ip</c> is <see langword="null"/>.</exception>
     internal S7SocketRx(
         string ip,
         CpuType plcType,
@@ -100,6 +102,7 @@ internal partial class S7SocketRx
         _initComplete = true;
         _isConnected = socket.Connected;
         _isAvailable = socket.Connected;
+        IsConnected = CreateConnectionStatusObservable();
         _disposable = Disposable.Empty;
     }
 
@@ -159,15 +162,26 @@ internal partial class S7SocketRx
             dis.Add(IsConnected.Subscribe(
                 deviceConnected =>
                 {
-                    var isAvail = _isAvailable == true;
-                    obs.OnNext(isAvail && deviceConnected);
-                    if (!_initComplete || deviceConnected)
+                    obs.OnNext((_isAvailable == true) && deviceConnected);
+                    if (deviceConnected)
                     {
                         return;
                     }
 
-                    CloseSocketOptimized(_socket, _timeProvider);
-                    _socket = null;
+                    Socket? disconnectedSocket;
+                    lock (_lifecycleSync)
+                    {
+                        if (!_initComplete || _isConnected == true)
+                        {
+                            return;
+                        }
+
+                        disconnectedSocket = _socket;
+                        _socket = null;
+                        _initComplete = false;
+                    }
+
+                    CloseSocketOptimized(disconnectedSocket, _timeProvider);
                     obs.OnError(new S7Exception(DeviceNotConnectedMessage));
                 },
                 ex =>
@@ -256,45 +270,7 @@ internal partial class S7SocketRx
     /// langword="true"/> when the connection is established and <see langword="false"/> when it is lost. The sequence
     /// emits the current status immediately upon subscription and continues to provide updates as the connection state
     /// changes. The observable is shared among all subscribers and only emits distinct consecutive values.</remarks>
-    internal IObservable<bool> IsConnected =>
-        Observable.Create<bool>(obs =>
-        {
-            _isConnected = null;
-
-            // Faster startup: check frequently until connected, then slow down.
-            SerialDisposable? timer = null;
-            timer = new SerialDisposable
-            {
-                Disposable = Observable.Timer(
-                    TimeSpan.Zero,
-                    TimeSpan.FromMilliseconds(ConnectionStartupProbeIntervalMilliseconds)).Subscribe(_ =>
-                {
-                    _isConnected = EvaluateConnectionStateWithHysteresis();
-                    var isConnectedNow = _initComplete && _isConnected == true;
-                    obs.OnNext(isConnectedNow);
-
-                    if (!isConnectedNow)
-                    {
-                        return;
-                    }
-
-                    // Switch to steady-state checks.
-                    timer!.Disposable = Observable.Timer(
-                        TimeSpan.FromSeconds(1),
-                        TimeSpan.FromSeconds(1)).Subscribe(__ =>
-                    {
-                        _isConnected = EvaluateConnectionStateWithHysteresis();
-                        obs.OnNext(_initComplete && _isConnected == true);
-                    });
-                }),
-            };
-
-            return timer;
-        })
-        .Merge(_connectionStateSubject)
-        .OnErrorRetry()
-        .ReplayLastOnSubscribe(false)
-        .DistinctUntilChanged();
+    internal IObservable<bool> IsConnected { get; }
 
     /// <summary>Gets the type of PLC (Programmable Logic Controller) associated with this instance.</summary>
     internal CpuType PLCType { get; }
@@ -315,9 +291,6 @@ internal partial class S7SocketRx
         TimeSpan.FromSeconds(AvailabilityFailureThreshold);
 
     /// <summary>Receives data from the connected device and writes it into the specified buffer.</summary>
-    /// <remarks>If the device is not connected or initialization is incomplete, the method returns -1 and no
-    /// data is written to the buffer. Exceptions encountered during the receive operation are reported through the
-    /// socket exception subject. The method is not thread-safe.</remarks>
     /// <param name="tag">The tag associated with the data to be received. Can be null if tag information is not
     /// required.</param>
     /// <param name="buffer">The buffer to store the received data. Must not be null and must have sufficient space to
@@ -332,13 +305,14 @@ internal partial class S7SocketRx
     /// <returns>The number of bytes received and written to the buffer, or -1 if the operation fails or the device
     /// is not
     /// connected.</returns>
-    internal int Receive(Tag tag, byte[] buffer, int size, int offset = 0)
-        => ReceiveCore(tag, buffer, size, offset, traceOperation: true);
+    /// <remarks>If the device is not connected or initialization is incomplete, the method returns -1 and no
+    /// data is written to the buffer. Exceptions encountered during the receive operation are reported through the
+    /// socket exception subject. The method is not thread-safe.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal int Receive(Tag tag, byte[] buffer, int size, int offset = 0) =>
+        ReceiveCore(tag, buffer, size, offset, traceOperation: true);
 
     /// <summary>Sends data to the connected device using the specified tag and buffer.</summary>
-    /// <remarks>If the device is not connected or an error occurs during the send operation, the method
-    /// returns -1 and notifies subscribers of the exception. The method does not throw exceptions for connection or
-    /// send failures.</remarks>
     /// <param name="tag">The tag associated with the data being sent. Can be null if no tag information is
     /// required.</param>
     /// <param name="buffer">The buffer containing the data to send. Cannot be null.</param>
@@ -349,6 +323,9 @@ internal partial class S7SocketRx
     /// <returns>The number of bytes sent if the operation is successful; otherwise, -1 if the device is not connected
     /// or an
     /// error occurs.</returns>
+    /// <remarks>If the device is not connected or an error occurs during the send operation, the method
+    /// returns -1 and notifies subscribers of the exception. The method does not throw exceptions for connection or
+    /// send failures.</remarks>
     internal int Send(Tag tag, byte[] buffer, int size)
     {
         if (!_initComplete)
@@ -380,8 +357,8 @@ internal partial class S7SocketRx
                 {
                     var result = sent == size ? Success : Failed;
                     Debug.WriteLine(
-                        $"{_timeProvider.GetUtcNow().LocalDateTime} Wrote Tag: {tag.Name} value: {tag.Value} {result} " +
-                        $"({sent}/{size} bytes, {elapsed.TotalMilliseconds}ms)");
+                        $"{_timeProvider.GetUtcNow().LocalDateTime} Wrote Tag: {tag.Name} value: {tag.Value} {result} "
+                        + $"({sent}/{size} bytes, {elapsed.TotalMilliseconds}ms)");
                 }
 
                 return sent;
@@ -405,4 +382,44 @@ internal partial class S7SocketRx
         Dispose(true);
         GC.SuppressFinalize(this);
     }
+
+    /// <summary>Creates the shared connection monitor and replays its latest state to new observers.</summary>
+    /// <returns>The single reference-counted connection monitor.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private IObservable<bool> CreateConnectionStatusObservable() =>
+        Observable.Create<bool>(obs =>
+        {
+            // Faster startup: check frequently until connected, then slow down.
+            SerialDisposable? timer = null;
+            timer = new SerialDisposable
+            {
+                Disposable = Observable.Timer(
+                    TimeSpan.Zero,
+                    TimeSpan.FromMilliseconds(ConnectionStartupProbeIntervalMilliseconds)).Subscribe(_ =>
+                {
+                    var isConnectedNow = UpdateConnectionState();
+                    obs.OnNext(isConnectedNow);
+
+                    if (!isConnectedNow)
+                    {
+                        return;
+                    }
+
+                    // Switch to steady-state checks.
+                    timer!.Disposable = Observable.Timer(
+                        TimeSpan.FromSeconds(1),
+                        TimeSpan.FromSeconds(1)).Subscribe(__ =>
+                    {
+                        obs.OnNext(UpdateConnectionState());
+                    });
+                }),
+            };
+
+            return timer;
+        })
+        .Merge(_connectionStateSubject)
+        .OnErrorRetry()
+        .DistinctUntilChanged()
+        .Replay(1)
+        .RefCount();
 }

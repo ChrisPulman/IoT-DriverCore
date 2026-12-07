@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace IoT.Driver.Core;
@@ -29,6 +30,7 @@ public static class LogicalTagCsv
     /// <param name="tags">The tags to export.</param>
     /// <param name="writer">The destination text writer.</param>
     /// <returns>A task that represents the asynchronous export operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task ExportAsync(IEnumerable<LogicalTag> tags, TextWriter writer) =>
         ExportAsync(tags, writer, DefaultDelimiter, CancellationToken.None);
 
@@ -37,6 +39,7 @@ public static class LogicalTagCsv
     /// <param name="writer">The destination text writer.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>A task that represents the asynchronous export operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task ExportAsync(IEnumerable<LogicalTag> tags, TextWriter writer, CancellationToken cancellationToken) =>
         ExportAsync(tags, writer, DefaultDelimiter, cancellationToken);
 
@@ -45,6 +48,7 @@ public static class LogicalTagCsv
     /// <param name="writer">The destination text writer.</param>
     /// <param name="delimiter">The field delimiter character.</param>
     /// <returns>A task that represents the asynchronous export operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task ExportAsync(IEnumerable<LogicalTag> tags, TextWriter writer, char delimiter) =>
         ExportAsync(tags, writer, delimiter, CancellationToken.None);
 
@@ -54,6 +58,8 @@ public static class LogicalTagCsv
     /// <param name="delimiter">The field delimiter character.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>A task that represents the asynchronous export operation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tags is null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>tag is null</c>.</exception>
     public static async Task ExportAsync(
         IEnumerable<LogicalTag> tags,
         TextWriter writer,
@@ -103,6 +109,7 @@ public static class LogicalTagCsv
     /// <summary>Imports logical tags from <paramref name="reader"/> using a comma delimiter and no cancellation.</summary>
     /// <param name="reader">The source text reader containing RFC 4180 CSV.</param>
     /// <returns>The parsed logical tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task<IReadOnlyList<LogicalTag>> ImportAsync(TextReader reader) =>
         ImportAsync(reader, DefaultDelimiter, CancellationToken.None);
 
@@ -110,6 +117,7 @@ public static class LogicalTagCsv
     /// <param name="reader">The source text reader containing RFC 4180 CSV.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>The parsed logical tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task<IReadOnlyList<LogicalTag>> ImportAsync(TextReader reader, CancellationToken cancellationToken) =>
         ImportAsync(reader, DefaultDelimiter, cancellationToken);
 
@@ -117,6 +125,7 @@ public static class LogicalTagCsv
     /// <param name="reader">The source text reader containing RFC 4180 CSV.</param>
     /// <param name="delimiter">The field delimiter character.</param>
     /// <returns>The parsed logical tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task<IReadOnlyList<LogicalTag>> ImportAsync(TextReader reader, char delimiter) =>
         ImportAsync(reader, delimiter, CancellationToken.None);
 
@@ -125,6 +134,8 @@ public static class LogicalTagCsv
     /// <param name="delimiter">The field delimiter character.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>The parsed logical tags.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>reader is null</c>.</exception>
+    /// <exception cref="FormatException">Thrown when <c>!rows[0].SequenceEqual(Header, StringComparer.OrdinalIgnoreCase)</c>.</exception>
     public static async Task<IReadOnlyList<LogicalTag>> ImportAsync(
         TextReader reader,
         char delimiter,
@@ -180,6 +191,7 @@ public static class LogicalTagCsv
     /// <param name="row">The field values from one CSV row.</param>
     /// <param name="rowNumber">The 1-based row number used in error messages.</param>
     /// <returns>The parsed <see cref="LogicalTag"/>.</returns>
+    /// <exception cref="FormatException">The access mode is invalid.</exception>
     private static LogicalTag ParseTagRow(List<string> row, int rowNumber)
     {
         if (!Enum.TryParse<LogicalTagAccessMode>(row[6], true, out var accessMode)
@@ -194,20 +206,14 @@ public static class LogicalTagCsv
             row[0],
             row[1],
             row[2],
-            new()
-            {
-                GroupName = row[3],
-                Description = row[4],
-                Metadata = MetadataCodec.Decode(row[5]),
-                AccessMode = accessMode,
-                ScanInterval = scanInterval,
-            });
+            new() { GroupName = row[3], Description = row[4], Metadata = MetadataCodec.Decode(row[5]), AccessMode = accessMode, ScanInterval = scanInterval, });
     }
 
     /// <summary>Parses an optional scan interval from its millisecond string representation.</summary>
     /// <param name="value">The raw field value; may be empty.</param>
     /// <param name="rowNumber">The 1-based row number used in error messages.</param>
     /// <returns>The parsed <see cref="TimeSpan"/>, or <see langword="null"/> when <paramref name="value"/> is empty.</returns>
+    /// <exception cref="FormatException">The scan interval is invalid.</exception>
     private static TimeSpan? ParseScanInterval(string value, int rowNumber)
     {
         if (string.IsNullOrEmpty(value))
@@ -285,6 +291,7 @@ public static class LogicalTagCsv
 
     /// <summary>Validates that <paramref name="delimiter"/> is a legal CSV delimiter character.</summary>
     /// <param name="delimiter">The delimiter to validate.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The delimiter is invalid.</exception>
     private static void ValidateDelimiter(char delimiter)
     {
         if (delimiter is not ('"' or '\r' or '\n'))
@@ -347,6 +354,7 @@ public static class LogicalTagCsv
         }
 
         /// <summary>Finalizes parsing by flushing any trailing partial row.</summary>
+        /// <exception cref="FormatException">Thrown when <c>Quoted</c>.</exception>
         internal void Complete()
         {
             if (Quoted)
@@ -399,6 +407,7 @@ public static class LogicalTagCsv
         /// <summary>Handles an opening quote character at the start of a field.</summary>
         /// <param name="index">The current character index.</param>
         /// <returns>The unchanged character index.</returns>
+        /// <exception cref="FormatException">Thrown when <c>!AtStartOfField</c>.</exception>
         private int ProcessOpenQuote(int index)
         {
             if (!AtStartOfField)
@@ -446,6 +455,7 @@ public static class LogicalTagCsv
         /// <param name="index">The current character index.</param>
         /// <param name="current">The current character.</param>
         /// <returns>The unchanged character index.</returns>
+        /// <exception cref="FormatException">Thrown when <c>AfterClosingQuote</c>.</exception>
         private int HandleRegularChar(int index, char current)
         {
             if (AfterClosingQuote)

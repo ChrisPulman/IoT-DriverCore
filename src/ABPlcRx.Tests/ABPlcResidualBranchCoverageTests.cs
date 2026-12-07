@@ -2,7 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using Microsoft.CodeAnalysis;
 using TUnit.Assertions;
@@ -93,10 +93,10 @@ public sealed class ABPlcResidualBranchCoverageTests
         await Assert.That(metrics.FailedOperations).IsGreaterThan(0L);
         await Assert.That(metrics.TotalOperations)
             .IsEqualTo(
-                metrics.CreateOperations +
-                metrics.DestroyOperations +
-                metrics.ReadOperations +
-                metrics.WriteOperations);
+                metrics.CreateOperations
+                + metrics.DestroyOperations
+                + metrics.ReadOperations
+                + metrics.WriteOperations);
     }
 
     /// <summary>Verifies bit projection covers every supported primitive tag storage type.</summary>
@@ -206,10 +206,7 @@ public sealed class ABPlcResidualBranchCoverageTests
     internal async Task WrapperAndHelpersCoverCompositeValuesCachedResultsAndNullScaleValuesAsync()
     {
         using var native = new SimulatedPlcTagNative(TimeProvider.System);
-        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native)
-        {
-            AutoWriteValue = false,
-        };
+        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native) { AutoWriteValue = false, };
         using var tags = plc.CreateTagList("CompositeCoverage", TimeSpan.FromMinutes(1));
         using var tag = tags.CreateTagType<int>("Composite", "N7:2");
 
@@ -263,10 +260,7 @@ public sealed class ABPlcResidualBranchCoverageTests
     internal async Task CoreResidualBranchesUseDeterministicValuesAsync()
     {
         using var native = new SimulatedPlcTagNative(TimeProvider.System);
-        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native)
-        {
-            AutoWriteValue = false,
-        };
+        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native) { AutoWriteValue = false, };
         using var tags = plc.CreateTagList("NullValues", TimeSpan.FromMinutes(1));
         using var nullTag = tags.CreateTagType<string>("NullValue", "ST9:0");
         nullTag.Value = null;
@@ -277,11 +271,7 @@ public sealed class ABPlcResidualBranchCoverageTests
             () => TagMixins.ScaleSquareRoot(nullTag, 0D, 1D, 0D, 1D));
         _ = Assert.Throws<InvalidOperationException>(
             static () => TagHelper.CreateObject<int?>(null, 1));
-        var fixStringMethod = typeof(TagHelper).GetMethod(
-            "FixStringNullToEmpty",
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(TagHelper).FullName, "FixStringNullToEmpty");
-        _ = fixStringMethod.Invoke(null, [null]);
+        TagHelper.FixStringNullToEmpty(null);
 
         var expectedTimestamp = new DateTimeOffset(2026, 7, 24, 8, 0, 0, TimeSpan.Zero);
         var reduced = PlcTagResult.Reduce([], new FixedTimeProvider(expectedTimestamp));
@@ -359,10 +349,7 @@ public sealed class ABPlcResidualBranchCoverageTests
     {
         using var simulator = new ABPlcSimulator(PlcType.SLC);
         using var client = simulator.CreateLogicalTagClient();
-        var options = new LogicalTagOptions
-        {
-            Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["Bit"] = "0" },
-        };
+        var options = new LogicalTagOptions { Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["Bit"] = "0" }, };
         client.RegisterTag(new("Flag", "N7:20", "bool", options));
 
         var result = await client.WriteManyAsync(
@@ -417,21 +404,12 @@ public sealed class ABPlcResidualBranchCoverageTests
         await Assert.That(clearValue.Value).IsFalse();
     }
 
-    /// <summary>Runs the existing generator harness without duplicating its compilation setup.</summary>
-    /// <param name="source">The source snippet supplied to the generator.</param>
+    /// <summary>Runs the existing generator harness.</summary>
+    /// <param name="source">The source snippet.</param>
     /// <returns>The completed generator driver.</returns>
-    private static GeneratorDriver RunGeneratorThroughExistingTestHarness(string source)
-    {
-        var method = typeof(SourceGeneratorTests).GetMethod(
-            "RunGenerator",
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(SourceGeneratorTests).FullName, "RunGenerator");
-        var run = method.Invoke(null, [source, false])
-            ?? throw new InvalidOperationException("The source generator test harness did not return a result.");
-        var driver = run.GetType().GetProperty("Driver")?.GetValue(run);
-        return driver as GeneratorDriver
-            ?? throw new InvalidOperationException("The source generator test harness returned an invalid driver.");
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static GeneratorDriver RunGeneratorThroughExistingTestHarness(string source) =>
+        SourceGeneratorTests.RunGenerator(source).Driver;
 
     /// <summary>Small composite value used to exercise the wrapper class-value path.</summary>
     private sealed class IntComposite

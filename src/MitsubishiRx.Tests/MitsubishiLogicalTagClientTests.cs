@@ -66,11 +66,7 @@ internal sealed class MitsubishiLogicalTagClientTests
             new LogicalTagOptions
             {
                 GroupName = Line1GroupName,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["Units"] = "rpm",
-                    ["ByteOrder"] = "LittleEndian",
-                },
+                Metadata = new Dictionary<string, string> { ["Units"] = "rpm", ["ByteOrder"] = "LittleEndian", },
                 ScanInterval = TimeSpan.FromMilliseconds(RegisteredTagScanIntervalMilliseconds),
             }));
 
@@ -159,7 +155,7 @@ internal sealed class MitsubishiLogicalTagClientTests
                     ? [0x34, 0x12]
                     : []));
         await using var owner = new MitsubishiRx(options, simulator, Scheduler.Immediate);
-        using var logical = owner.CreateLogicalTagClient(null, null, null);
+        var logical = owner.CreateLogicalTagClient(null, null, null);
         var created = RegisterLogicalOperationTags(logical);
 
         var read = await logical.ReadAsync(CountTagName, CancellationToken.None);
@@ -199,7 +195,6 @@ internal sealed class MitsubishiLogicalTagClientTests
         await Assert.That(writes[1].Succeeded).IsFalse();
         await Assert.That(writes[2].Succeeded).IsFalse();
         await Assert.That(logical.RemoveTag(CreatedTagName)).IsTrue();
-
         logical.Dispose();
         _ = Assert.Throws<ObjectDisposedException>(
             () => logical.RegisterTag(new("Disposed", "D200", UInt16DataType)));

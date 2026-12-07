@@ -15,15 +15,17 @@ internal static class Guard
     /// <typeparam name="T">The reference type.</typeparam>
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value</c> is <see langword="null"/>.</exception>
     internal static void NotNull<T>(T? value, string parameterName)
-        where T : class
-        => _ = value ?? throw new ArgumentNullException(parameterName);
+        where T : class =>
+        _ = value ?? throw new ArgumentNullException(parameterName);
 
     /// <summary>Requires an integer to be less than an exclusive upper bound.</summary>
     /// <param name="value">The value to validate.</param>
     /// <param name="exclusiveUpperBound">The exclusive upper bound.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <param name="message">The exception message.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     internal static void LessThan(int value, int exclusiveUpperBound, string parameterName, string message)
     {
         if (value < exclusiveUpperBound)
@@ -37,6 +39,7 @@ internal static class Guard
     /// <summary>Requires text containing at least one non-whitespace character.</summary>
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     internal static void NotNullOrWhiteSpace(string? value, string parameterName)
     {
         if (!string.IsNullOrWhiteSpace(value))

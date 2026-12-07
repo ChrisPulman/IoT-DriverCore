@@ -5,6 +5,7 @@
 namespace IoT.Driver.S7PlcRx.Mock;
 
 /// <summary>Represents one queued, single-use simulator fault.</summary>
+[System.Diagnostics.DebuggerDisplay("S7ServerFault: {Kind}")]
 public sealed class S7ServerFault
 {
     /// <summary>Initializes a new instance of the <see cref="S7ServerFault"/> class.</summary>

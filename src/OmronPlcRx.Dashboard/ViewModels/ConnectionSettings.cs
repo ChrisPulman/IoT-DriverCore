@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO.Ports;
+using System.Runtime.CompilerServices;
 using IoT.Driver.OmronPlcRx;
 using IoT.Driver.OmronPlcRx.Enums;
 using ReactiveUI;
@@ -10,6 +11,7 @@ using ReactiveUI;
 namespace IoT.Driver.OmronPlcRx.Dashboard.ViewModels;
 
 /// <summary>Stores dashboard PLC connection settings.</summary>
+[System.Diagnostics.DebuggerDisplay("ConnectionSettings: {LocalNodeId}")]
 public sealed class ConnectionSettings : ReactiveObject
 {
     /// <summary>Stores the Toolbus baud rate.</summary>
@@ -190,6 +192,7 @@ public sealed class ConnectionSettings : ReactiveObject
 
     /// <summary>Raises a dependent-property change notification.</summary>
     /// <param name="propertyName">Dependent property name.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void RaiseDependentProperty(string propertyName) =>
         ((IReactiveObject)this).RaisePropertyChanged(
             new(propertyName));

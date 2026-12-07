@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace IoT.Driver.Core;
 
 /// <summary>Represents one immutable, ordered write to a <see cref="SimulatorMemoryImage"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulatorMemoryChange: {Sequence}")]
 public sealed class SimulatorMemoryChange
 {
     /// <summary>Initializes a new instance of the <see cref="SimulatorMemoryChange"/> class.</summary>

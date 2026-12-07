@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Generators;
@@ -90,10 +91,12 @@ internal sealed class PlusLoopbackTlsServer : DefaultTlsServer
 
     /// <summary>Obtains keying material from the independently negotiated server context.</summary>
     /// <returns>The OMS authentication exporter.</returns>
+    /// <exception cref="InvalidOperationException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     internal byte[] Export() => HandshakeComplete
         ? (byte[])_exporter.Clone()
         : throw new InvalidOperationException("The independent server TLS handshake is incomplete.");
 
     /// <summary>Erases the cached exporter when the peer releases its connection.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void ClearExporter() => Array.Clear(_exporter, 0, _exporter.Length);
 }

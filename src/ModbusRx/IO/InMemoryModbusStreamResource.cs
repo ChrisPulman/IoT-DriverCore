@@ -37,6 +37,7 @@ internal sealed class InMemoryModbusStreamResource : IStreamResource
 
     /// <summary>Initializes a new instance of the <see cref="InMemoryModbusStreamResource"/> class.</summary>
     /// <param name="simulator">The simulator that processes complete request frames.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>simulator</c> is <see langword="null"/>.</exception>
     internal InMemoryModbusStreamResource(ModbusSimulator simulator) =>
         _simulator = simulator ?? throw new ArgumentNullException(nameof(simulator));
 
@@ -149,6 +150,8 @@ internal sealed class InMemoryModbusStreamResource : IStreamResource
     /// <param name="buffer">The buffer.</param>
     /// <param name="offset">The segment offset.</param>
     /// <param name="count">The segment length.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>buffer</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="offset"/> is outside the supported range.</exception>
     private static void ValidateBuffer(byte[] buffer, int offset, int count)
     {
         _ = buffer ?? throw new ArgumentNullException(nameof(buffer));
@@ -161,6 +164,7 @@ internal sealed class InMemoryModbusStreamResource : IStreamResource
     }
 
     /// <summary>Throws when this resource is disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfDisposed() =>
         _ = Volatile.Read(ref _disposed) != 0
             ? throw new ObjectDisposedException(nameof(InMemoryModbusStreamResource))

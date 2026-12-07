@@ -221,6 +221,7 @@ public class GeneratedAttributeCoverageTests
     /// <param name="typeName">The attribute type name.</param>
     /// <param name="arguments">The constructor arguments.</param>
     /// <returns>The generated attribute.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>assembly.GetType($"{attributeNamespace}.{typeName}", throwOnError: true)</c> is <see langword="null"/>.</exception>
     private static object CreateAttribute(
         Assembly assembly,
         string attributeNamespace,
@@ -238,6 +239,8 @@ public class GeneratedAttributeCoverageTests
     /// <param name="attribute">The generated attribute.</param>
     /// <param name="propertyName">The property name.</param>
     /// <returns>The property value.</returns>
+    /// <exception cref="MissingMemberException">Thrown when <c>attribute.GetType().GetProperty(propertyName)</c> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The property value does not match the requested type.</exception>
     private static T GetProperty<T>(object attribute, string propertyName)
     {
         var property = attribute.GetType().GetProperty(propertyName)
@@ -252,6 +255,8 @@ public class GeneratedAttributeCoverageTests
     /// <param name="attribute">The generated attribute.</param>
     /// <param name="propertyName">The property name.</param>
     /// <returns>The property value, or null.</returns>
+    /// <exception cref="MissingMemberException">Thrown when <c>attribute.GetType().GetProperty(propertyName)</c> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The property value does not match the requested type.</exception>
     private static T? GetNullableProperty<T>(object attribute, string propertyName)
         where T : class
     {
@@ -267,6 +272,7 @@ public class GeneratedAttributeCoverageTests
     /// <param name="attribute">The generated attribute.</param>
     /// <param name="propertyName">The property name.</param>
     /// <param name="value">The property value.</param>
+    /// <exception cref="MissingMemberException">Thrown when <c>attribute.GetType().GetProperty(propertyName)</c> is <see langword="null"/>.</exception>
     private static void SetProperty(object attribute, string propertyName, object value)
     {
         var property = attribute.GetType().GetProperty(propertyName)

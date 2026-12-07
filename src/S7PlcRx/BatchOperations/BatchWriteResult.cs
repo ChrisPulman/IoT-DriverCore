@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.BatchOperations;
 /// <remarks>Use this class to inspect which items in a batch write succeeded or failed, retrieve error details
 /// for failed items, and determine whether the entire batch was successful or if a rollback was performed. The
 /// dictionaries map item identifiers (such as tag names) to their respective statuses and error messages.</remarks>
+[System.Diagnostics.DebuggerDisplay("BatchWriteResult: {Success}")]
 public class BatchWriteResult
 {
     /// <summary>Gets the success status for each tag.</summary>

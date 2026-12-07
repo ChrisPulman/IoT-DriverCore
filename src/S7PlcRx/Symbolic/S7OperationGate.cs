@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic;
 #else
@@ -35,6 +37,7 @@ internal sealed class S7OperationGate : IAsyncDisposable
     /// <summary>Acquires exclusive access or fails when the gate is closing.</summary>
     /// <param name="cancellationToken">Cancels the caller's queued acquisition.</param>
     /// <returns>A lease that releases the admitted operation exactly once.</returns>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     internal async Task<S7OperationLease> AcquireAsync(CancellationToken cancellationToken)
     {
         lock (_sync)
@@ -87,13 +90,16 @@ internal sealed class S7OperationGate : IAsyncDisposable
     }
 
     /// <summary>Returns an active lease to the gate.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void ReleaseAcquired() => CompleteEntry(true);
 
     /// <summary>Cancels queued acquisitions and drains active leases.</summary>
     /// <returns>The shared shutdown operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     ValueTask IAsyncDisposable.DisposeAsync() => DisposeAsync();
 
     /// <summary>Rejects an entry after shutdown admission has closed.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfClosed()
     {
 #if NETFRAMEWORK
@@ -118,11 +124,7 @@ internal sealed class S7OperationGate : IAsyncDisposable
             _ = _drained.TrySetResult(true);
         }
 
-#if NET8_0_OR_GREATER
         await _closing.CancelAsync().ConfigureAwait(false);
-#else
-        _closing.Cancel();
-#endif
         await _drained.Task.ConfigureAwait(false);
         _semaphore.Dispose();
         _closing.Dispose();

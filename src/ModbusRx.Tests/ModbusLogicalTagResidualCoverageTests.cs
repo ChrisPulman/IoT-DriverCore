@@ -1,7 +1,7 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.ModbusRx.LogicalTags;
 using NativeAssert = TUnit.Assertions.Assert;
@@ -37,26 +37,15 @@ public sealed class ModbusLogicalTagResidualCoverageTests
     {
         await NativeAssert.That(static () => CreateTag(count: 0)).Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => CreateTag(count: 126)).Throws<ArgumentOutOfRangeException>();
-        await NativeAssert.That(static () => CreateTag(address: ushort.MaxValue, count: 2))
-            .Throws<ArgumentOutOfRangeException>();
-        await NativeAssert.That(static () => CreateTag(
-                dataArea: ModbusDataArea.Coil,
-                count: 2001,
-                clrType: typeof(bool[])))
+        await NativeAssert.That(static () => CreateTag(address: ushort.MaxValue, count: 2)).Throws<ArgumentOutOfRangeException>();
+        await NativeAssert.That(
+            static () => CreateTag(dataArea: ModbusDataArea.Coil, count: 2001, clrType: typeof(bool[])))
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => CreateTag(name: " ")).Throws<ArgumentException>();
         await NativeAssert.That(
-                static () => new ModbusLogicalTag(
-                    new(
-                        "Tag",
-                        1,
-                        ModbusDataArea.HoldingRegister,
-                        0,
-                        1,
-                        null!)))
+            static () => new ModbusLogicalTag(new("Tag", 1, ModbusDataArea.HoldingRegister, 0, 1, null!)))
             .Throws<ArgumentNullException>();
-        await NativeAssert.That(static () => CreateTag(scanInterval: TimeSpan.Zero))
-            .Throws<ArgumentOutOfRangeException>();
+        await NativeAssert.That(static () => CreateTag(scanInterval: TimeSpan.Zero)).Throws<ArgumentOutOfRangeException>();
     }
 
     /// <summary>Verifies caller metadata null values are normalized to empty strings.</summary>
@@ -64,10 +53,7 @@ public sealed class ModbusLogicalTagResidualCoverageTests
     [TUnit.Core.Test]
     public async Task Constructor_NormalizesNullableMetadataValuesAsync()
     {
-        var metadata = new Dictionary<string, string>
-        {
-            ["caller"] = null!,
-        };
+        var metadata = new Dictionary<string, string> { ["caller"] = null!, };
         var tag = CreateTag(metadata: metadata);
         await NativeAssert.That(tag.Metadata["caller"]).IsEmpty();
         await NativeAssert.That(tag.ScanInterval).IsNull();
@@ -78,16 +64,9 @@ public sealed class ModbusLogicalTagResidualCoverageTests
     /// <param name="address">The serialized address.</param>
     /// <param name="dataType">The serialized data type.</param>
     /// <returns>The converted Modbus tag.</returns>
-    private static ModbusLogicalTag Convert(
-        IReadOnlyDictionary<string, string> metadata,
-        string address = "0",
-        string dataType = "ushort") =>
-        ModbusLogicalTag.FromLogicalTag(
-            new(
-                "Tag",
-                address,
-                dataType,
-                new LogicalTagOptions { Metadata = metadata }));
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ModbusLogicalTag Convert(IReadOnlyDictionary<string, string> metadata, string address = "0", string dataType = "ushort") =>
+        ModbusLogicalTag.FromLogicalTag(new("Tag", address, dataType, new LogicalTagOptions { Metadata = metadata }));
 
     /// <summary>Creates protocol metadata with optional overrides.</summary>
     /// <param name="unitId">The unit identifier text.</param>
@@ -95,18 +74,19 @@ public sealed class ModbusLogicalTagResidualCoverageTests
     /// <param name="count">The count text.</param>
     /// <param name="byteOrder">The byte-order text.</param>
     /// <returns>The metadata dictionary.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Dictionary<string, string> CreateMetadata(
         string unitId = "1",
         string dataArea = "HoldingRegister",
         string count = "1",
         string byteOrder = "BigEndian") =>
         new Dictionary<string, string>
-        {
-            [ModbusLogicalTag.UnitIdMetadata] = unitId,
-            [ModbusLogicalTag.DataAreaMetadata] = dataArea,
-            [ModbusLogicalTag.CountMetadata] = count,
-            [ModbusLogicalTag.ByteOrderMetadata] = byteOrder,
-        };
+    {
+        [ModbusLogicalTag.UnitIdMetadata] = unitId,
+        [ModbusLogicalTag.DataAreaMetadata] = dataArea,
+        [ModbusLogicalTag.CountMetadata] = count,
+        [ModbusLogicalTag.ByteOrderMetadata] = byteOrder,
+    };
 
     /// <summary>Creates a tag with controlled validation inputs.</summary>
     /// <param name="name">The tag name.</param>
@@ -133,10 +113,7 @@ public sealed class ModbusLogicalTagResidualCoverageTests
             address,
             count,
             clrType ?? (dataArea is ModbusDataArea.Coil ? typeof(bool[]) : typeof(ushort)))
-        {
-            Metadata = metadata,
-            ScanInterval = scanInterval,
-        };
+        { Metadata = metadata, ScanInterval = scanInterval, };
         return new(configuration);
     }
 }

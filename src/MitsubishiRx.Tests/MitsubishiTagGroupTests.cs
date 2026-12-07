@@ -71,10 +71,7 @@ internal sealed class MitsubishiTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default),
             transport,
-            Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+            Scheduler.Immediate) { TagDatabase = database, };
 
         var result = client.ValidateTagDatabase();
 
@@ -127,10 +124,7 @@ internal sealed class MitsubishiTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default),
             transport,
-            Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+            Scheduler.Immediate) { TagDatabase = database, };
 
         var result = await client.ReadTagGroupSnapshotAsync(Line1GroupName, CancellationToken.None);
 
@@ -189,10 +183,7 @@ internal sealed class MitsubishiTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default),
             transport,
-            Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+            Scheduler.Immediate) { TagDatabase = database, };
 
         var result = await client.ReadTagGroupSnapshotAsync("Thermals", CancellationToken.None);
 

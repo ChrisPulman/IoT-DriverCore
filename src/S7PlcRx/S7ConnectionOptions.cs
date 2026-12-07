@@ -17,6 +17,7 @@ namespace IoT.Driver.S7PlcRx;
 /// <param name="address">The PLC IP address.</param>
 /// <param name="rack">The PLC rack number.</param>
 /// <param name="slot">The PLC CPU slot number.</param>
+[System.Diagnostics.DebuggerDisplay("S7ConnectionOptions: {CpuType}")]
 public sealed class S7ConnectionOptions(CpuType cpuType, string address, short rack, short slot)
 {
     /// <summary>Gets the PLC CPU family.</summary>

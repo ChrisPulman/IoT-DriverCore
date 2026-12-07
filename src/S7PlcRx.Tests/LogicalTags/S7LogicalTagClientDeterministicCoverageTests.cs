@@ -253,7 +253,7 @@ public sealed class S7LogicalTagClientDeterministicCoverageTests
         using var catalog = CreateCatalog();
         using var client = new S7LogicalTagClient(plc, catalog, TimeProvider.System);
         var observed = new List<LogicalTagValue>();
-        using var subscription = client.ObserveMany([ReadTagName, ReadOnlyTagName]).SubscribeSafe(
+        using var subscription = ObserveMany(client, [ReadTagName, ReadOnlyTagName]).SubscribeSafe(
             observed.Add,
             static error => throw error);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(ObservationTimeoutSeconds));
@@ -294,11 +294,8 @@ public sealed class S7LogicalTagClientDeterministicCoverageTests
             ArrayTagName,
             "DB1.DBB0",
             "WORD[]",
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string> { ["ArrayLength"] = ArrayLengthText },
-            });
-        using var client = new S7LogicalTagClient(plc, catalog);
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["ArrayLength"] = ArrayLengthText }, });
+        var client = new S7LogicalTagClient(plc, catalog);
         Func<Task> missingStore = async () => _ = await client.ListTagsAsync();
 
         catalog.Upsert(arrayTag);
@@ -325,6 +322,13 @@ public sealed class S7LogicalTagClientDeterministicCoverageTests
         Func<Task> disposedRead = async () => _ = await client.ReadAsync(ArrayTagName, CancellationToken.None);
         await TUnit.Assertions.Assert.That(disposedRead).Throws<ObjectDisposedException>();
     }
+
+    /// <summary>Gets the synchronous observable contract under test.</summary>
+    /// <param name="client">The logical tag client.</param>
+    /// <param name="names">The observed tag names.</param>
+    /// <returns>The synchronous observable.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveMany(S7LogicalTagClient client, IReadOnlyCollection<string> names) => client.ObserveMany(names);
 
     /// <summary>Creates a persisted logical tag for store forwarding tests.</summary>
     /// <returns>A logical tag suitable for persistence.</returns>

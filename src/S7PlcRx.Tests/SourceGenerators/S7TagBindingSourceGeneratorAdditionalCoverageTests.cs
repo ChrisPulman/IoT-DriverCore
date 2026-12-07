@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.S7PlcRx.Tests.SourceGenerators;
 
 /// <summary>Exercises generator metadata normalisation and deterministic source emission.</summary>
@@ -122,6 +124,7 @@ public sealed class S7TagBindingSourceGeneratorAdditionalCoverageTests
     /// <summary>Runs the existing generator harness and concatenates its generated source.</summary>
     /// <param name="source">The source supplied to the generator.</param>
     /// <returns>The generated source text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string GetGeneratedSource(string source) => string.Join(
         Environment.NewLine,
         S7TagBindingSourceGeneratorTests.RunGenerator(source)

@@ -11,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.SourceGeneration;
 #endif
 
 /// <summary>Marks a partial property as a PLC tag binding target.</summary>
+[System.Diagnostics.DebuggerDisplay("S7TagAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, Inherited = false, AllowMultiple = false)]
 public sealed class S7TagAttribute : Attribute
 {

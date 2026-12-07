@@ -12,17 +12,17 @@ namespace IoT.Driver.TwinCATRx;
 public enum InMemoryAdsConnectionState
 {
     /// <summary>The simulator is disconnected and can be connected.</summary>
-    Disconnected,
+    Disconnected = 0,
 
     /// <summary>The simulator is validating settings and creating handles.</summary>
-    Connecting,
+    Connecting = 1,
 
     /// <summary>The simulator is ready to service reads, writes, and notifications.</summary>
-    Connected,
+    Connected = 2,
 
     /// <summary>The latest connection attempt or simulated operation failed.</summary>
-    Faulted,
+    Faulted = 3,
 
     /// <summary>The simulator and its observable streams have been disposed.</summary>
-    Disposed,
+    Disposed = 4,
 }

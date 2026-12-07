@@ -1,6 +1,7 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -73,14 +74,7 @@ public sealed class LogicalTagCoreTests
             "Temperature",
             "DB1,DBD0",
             "Double",
-            new()
-            {
-                GroupName = "Process",
-                Description = "A \"quoted\" value",
-                Metadata = source,
-                AccessMode = LogicalTagAccessMode.Read,
-                ScanInterval = TimeSpan.FromSeconds(1),
-            });
+            new() { GroupName = "Process", Description = "A \"quoted\" value", Metadata = source, AccessMode = LogicalTagAccessMode.Read, ScanInterval = TimeSpan.FromSeconds(1), });
         source["unit"] = "F";
 
         await Assert.That(tag.Metadata["unit"]).IsEqualTo("C");
@@ -312,6 +306,7 @@ public sealed class LogicalTagCoreTests
 
     /// <summary>Returns a unique file-system path for a temporary SQLite database.</summary>
     /// <returns>The temporary database file path.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string TemporaryDatabasePath() =>
         Path.Combine(Path.GetTempPath(), $"cp-iot-core-{Guid.NewGuid():N}.db");
 
@@ -393,6 +388,7 @@ public sealed class LogicalTagCoreTests
         public IReadOnlyCollection<LogicalTagValue>? LastValues { get; private set; }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<LogicalTagValue>> WriteAsync(
             LogicalTagValue value,
             CancellationToken cancellationToken) =>

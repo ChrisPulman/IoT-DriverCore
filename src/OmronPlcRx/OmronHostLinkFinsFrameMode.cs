@@ -12,8 +12,8 @@ namespace IoT.Driver.OmronPlcRx;
 public enum OmronHostLinkFinsFrameMode
 {
     /// <summary>Directly connected host-computer-to-CPU format using ICF/DA2/SA2/SID fields.</summary>
-    Direct,
+    Direct = 0,
 
     /// <summary>Network-capable format using the complete FINS header.</summary>
-    Network,
+    Network = 1,
 }

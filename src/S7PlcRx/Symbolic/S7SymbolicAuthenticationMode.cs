@@ -12,11 +12,11 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 public enum S7SymbolicAuthenticationMode
 {
     /// <summary>Choose the exchange advertised by the controller.</summary>
-    Auto,
+    Auto = 0,
 
     /// <summary>Use the legacy password challenge.</summary>
-    Legacy,
+    Legacy = 1,
 
     /// <summary>Use the TLS exporter based authentication exchange.</summary>
-    Modern,
+    Modern = 2,
 }

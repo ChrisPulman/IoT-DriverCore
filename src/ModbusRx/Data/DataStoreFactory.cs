@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.ModbusRx.Reactive.Data;
 #else
@@ -13,6 +15,7 @@ public static class DataStoreFactory
 {
     /// <summary>Creates a default data store with zeroed registers and false discrete values.</summary>
     /// <returns>A DataStore.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static DataStore CreateDefaultDataStore() =>
         CreateDefaultDataStore(ushort.MaxValue, ushort.MaxValue, ushort.MaxValue, ushort.MaxValue);
 

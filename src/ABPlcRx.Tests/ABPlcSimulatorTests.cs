@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -423,10 +424,7 @@ public sealed class ABPlcSimulatorTests
                 new LogicalTagOptions
                 {
                     GroupName = "Fast",
-                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal)
-                    {
-                        [BitTagName] = LogicalBit.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    },
+                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [BitTagName] = LogicalBit.ToString(System.Globalization.CultureInfo.InvariantCulture), },
                 }));
         client.RegisterTag(
             new(
@@ -556,12 +554,7 @@ public sealed class ABPlcSimulatorTests
             .IsEqualTo(WriterCounterValue);
 
         var writes = await simulator.WriteManyAsync(
-            new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                [CounterTagName] = BulkCounterValue,
-                [FlagsTagName] = BulkFlagsValue,
-                [MissingTagName] = 1,
-            },
+            new Dictionary<string, object?>(StringComparer.Ordinal) { [CounterTagName] = BulkCounterValue, [FlagsTagName] = BulkFlagsValue, [MissingTagName] = 1, },
             CancellationToken.None);
         var reads = await simulator.ReadManyAsync(
             [FlagsTagName, MissingTagName, CounterTagName],
@@ -799,6 +792,7 @@ public sealed class ABPlcSimulatorTests
     /// <typeparam name="T">The observed type.</typeparam>
     /// <param name="task">The observation task.</param>
     /// <returns>The observed value.</returns>
+    /// <exception cref="TimeoutException">The expected observation does not arrive before the timeout.</exception>
     private static async Task<T> AwaitObservationAsync<T>(Task<T> task)
     {
         var completed = await Task.WhenAny(task, Task.Delay(ObservationTimeout));
@@ -871,6 +865,7 @@ public sealed class ABPlcSimulatorTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

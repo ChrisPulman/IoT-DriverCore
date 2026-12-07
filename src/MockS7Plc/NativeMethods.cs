@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -35,9 +36,9 @@ internal static class NativeMethods
             Path.GetDirectoryName(typeof(NativeMethods).Assembly.Location) ?? AppContext.BaseDirectory;
         var assemblyCandidate = Path.Combine(assemblyDirectory, "runtimes", rid, "native", LibName);
         var appCandidate = Path.Combine(AppContext.BaseDirectory, "runtimes", rid, "native", LibName);
-        _ = NativeLibrary.TryLoad(assemblyCandidate, out var handle) ||
-            NativeLibrary.TryLoad(appCandidate, out handle) ||
-            NativeLibrary.TryLoad(LibName, out handle);
+        _ = NativeLibrary.TryLoad(assemblyCandidate, out var handle)
+            || NativeLibrary.TryLoad(appCandidate, out handle)
+            || NativeLibrary.TryLoad(LibName, out handle);
         LibraryHandle = handle;
 #elif NETFRAMEWORK
         var rid = Environment.Is64BitProcess ? "win-x64" : "win-x86";
@@ -78,17 +79,20 @@ internal static class NativeMethods
 
     /// <summary>Creates a Snap7 server instance.</summary>
     /// <returns>The native server handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static nint Srv_Create() => GetExport<SrvCreateDelegate>(nameof(Srv_Create))();
 
     /// <summary>Clears the pending server events.</summary>
     /// <param name="server">The native server handle.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_ClearEvents(nint server) =>
         GetExport<SrvClearEventsDelegate>(nameof(Srv_ClearEvents))(server);
 
     /// <summary>Destroys a Snap7 server instance.</summary>
     /// <param name="server">The native server handle reference.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_Destroy(ref nint server) =>
         GetExport<SrvDestroyDelegate>(nameof(Srv_Destroy))(ref server);
 
@@ -97,6 +101,7 @@ internal static class NativeMethods
     /// <param name="maskKind">The mask category.</param>
     /// <param name="mask">Receives the mask value.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_GetMask(nint server, int maskKind, ref uint mask) =>
         GetExport<SrvGetMaskDelegate>(nameof(Srv_GetMask))(server, maskKind, ref mask);
 
@@ -105,6 +110,7 @@ internal static class NativeMethods
     /// <param name="maskKind">The mask category.</param>
     /// <param name="mask">The mask value.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_SetMask(nint server, int maskKind, uint mask) =>
         GetExport<SrvSetMaskDelegate>(nameof(Srv_SetMask))(server, maskKind, mask);
 
@@ -114,6 +120,7 @@ internal static class NativeMethods
     /// <param name="cpuStatus">Receives the CPU status.</param>
     /// <param name="clientsCount">Receives the connected client count.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_GetStatus(
         nint server,
         ref int serverStatus,
@@ -129,6 +136,7 @@ internal static class NativeMethods
     /// <param name="server">The native server handle.</param>
     /// <param name="cpuStatus">The CPU status value.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_SetCpuStatus(nint server, int cpuStatus) =>
         GetExport<SrvSetCpuStatusDelegate>(nameof(Srv_SetCpuStatus))(server, cpuStatus);
 
@@ -137,6 +145,7 @@ internal static class NativeMethods
     /// <param name="event">Receives the event data.</param>
     /// <param name="eventReady">Receives whether an event was available.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_PickEvent(nint server, ref USrvEvent @event, ref int eventReady) =>
         GetExport<SrvPickEventDelegate>(nameof(Srv_PickEvent))(server, ref @event, ref eventReady);
 
@@ -145,6 +154,7 @@ internal static class NativeMethods
     /// <param name="callback">The callback delegate.</param>
     /// <param name="userDataPointer">The user data pointer.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_SetRWAreaCallback(
         nint server,
         SrvRwAreaCallback callback,
@@ -158,6 +168,7 @@ internal static class NativeMethods
     /// <param name="server">The native server handle.</param>
     /// <param name="address">The bind address.</param>
     /// <returns>The Snap7 result code.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address is null</c>.</exception>
     internal static int Srv_StartTo(nint server, string address)
     {
 #if NET8_0_OR_GREATER
@@ -178,6 +189,7 @@ internal static class NativeMethods
     /// <param name="areaCode">The Snap7 area code.</param>
     /// <param name="index">The area index.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_LockArea(nint server, int areaCode, int index) =>
         GetExport<SrvLockAreaDelegate>(nameof(Srv_LockArea))(server, areaCode, index);
 
@@ -186,6 +198,7 @@ internal static class NativeMethods
     /// <param name="areaCode">The Snap7 area code.</param>
     /// <param name="index">The area index.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_UnlockArea(nint server, int areaCode, int index) =>
         GetExport<SrvUnlockAreaDelegate>(nameof(Srv_UnlockArea))(server, areaCode, index);
 
@@ -196,6 +209,7 @@ internal static class NativeMethods
     /// <param name="userDataPointer">The pinned area pointer.</param>
     /// <param name="size">The area size in bytes.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_RegisterArea(
         nint server,
         int areaCode,
@@ -212,11 +226,13 @@ internal static class NativeMethods
     /// <summary>Starts the server using the default address configuration.</summary>
     /// <param name="server">The native server handle.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_Start(nint server) => GetExport<SrvStartDelegate>(nameof(Srv_Start))(server);
 
     /// <summary>Stops the server.</summary>
     /// <param name="server">The native server handle.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_Stop(nint server) => GetExport<SrvStopDelegate>(nameof(Srv_Stop))(server);
 
     /// <summary>Unregisters a server memory area.</summary>
@@ -224,6 +240,7 @@ internal static class NativeMethods
     /// <param name="areaCode">The Snap7 area code.</param>
     /// <param name="index">The area index.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_UnregisterArea(nint server, int areaCode, int index) =>
         GetExport<SrvUnregisterAreaDelegate>(nameof(Srv_UnregisterArea))(server, areaCode, index);
 
@@ -232,6 +249,7 @@ internal static class NativeMethods
     /// <param name="callback">The callback delegate.</param>
     /// <param name="userDataPointer">The user data pointer.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_SetEventsCallback(nint server, SrvCallback callback, nint userDataPointer) =>
         GetExport<SrvSetEventsCallbackDelegate>(nameof(Srv_SetEventsCallback))(
             server,
@@ -243,6 +261,7 @@ internal static class NativeMethods
     /// <param name="callback">The callback delegate.</param>
     /// <param name="userDataPointer">The user data pointer.</param>
     /// <returns>The Snap7 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Srv_SetReadEventsCallback(
         nint server,
         SrvCallback callback,
@@ -255,7 +274,7 @@ internal static class NativeMethods
     /// <summary>Converts a null-terminated native buffer into a managed string.</summary>
     /// <param name="buffer">The buffer to decode.</param>
     /// <returns>The decoded string.</returns>
-    private static string GetNullTerminatedString(byte[] buffer)
+    internal static string GetNullTerminatedString(byte[] buffer)
     {
         var terminatorIndex = Array.IndexOf(buffer, (byte)0);
         if (terminatorIndex < 0)
@@ -270,6 +289,8 @@ internal static class NativeMethods
     /// <typeparam name="T">The delegate type to create.</typeparam>
     /// <param name="exportName">The native export name.</param>
     /// <returns>The cached delegate instance.</returns>
+    /// <exception cref="DllNotFoundException">Thrown when <c>LibraryHandle == default</c>.</exception>
+    /// <exception cref="EntryPointNotFoundException">Thrown when <c>exportPointer == default</c>.</exception>
     private static T GetExport<T>(string exportName)
         where T : Delegate
     {

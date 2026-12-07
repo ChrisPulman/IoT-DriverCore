@@ -26,6 +26,7 @@ namespace IoT.Driver.ModbusRx.Device;
 /// <see cref="CreateMaster"/> exchange complete MBAP-framed messages without opening a socket. Use
 /// <see cref="StartTcpLoopback"/> when the operating-system TCP path must also be exercised.
 /// </remarks>
+[System.Diagnostics.DebuggerDisplay("ModbusSimulator: {DataStore}")]
 public sealed class ModbusSimulator : IDisposable
 {
     /// <summary>Stores endpoints created by this simulator.</summary>
@@ -155,6 +156,7 @@ public sealed class ModbusSimulator : IDisposable
 
     /// <summary>Queues a deterministic fault for the next request.</summary>
     /// <param name="fault">The fault to apply.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="fault"/> is outside the supported range.</exception>
     public void QueueFault(ModbusSimulatorFaultKind fault)
     {
         ThrowIfDisposed();
@@ -199,8 +201,7 @@ public sealed class ModbusSimulator : IDisposable
         }
 
         _slave.Dispose();
-        var ownedDataStore = _ownsDataStore ? DataStore : null;
-        ownedDataStore?.Dispose();
+        (_ownsDataStore ? DataStore : null)?.Dispose();
     }
 
     /// <summary>Processes a complete Modbus IP frame.</summary>
@@ -266,6 +267,8 @@ public sealed class ModbusSimulator : IDisposable
 
     /// <summary>Validates a complete Modbus IP request frame.</summary>
     /// <param name="frame">The frame to validate.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>frame</c> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static void ValidateFrame(byte[] frame)
     {
         _ = frame ?? throw new ArgumentNullException(nameof(frame));
@@ -287,6 +290,7 @@ public sealed class ModbusSimulator : IDisposable
     /// <param name="fault">The dequeued fault.</param>
     /// <param name="request">The request being processed.</param>
     /// <returns>A read-failure result, or <c>null</c> to continue processing.</returns>
+    /// <exception cref="IOException">Thrown when <c>fault == ModbusSimulatorFaultKind.IOException</c>.</exception>
     private ModbusSimulatorResponse? ApplyPreResponseFault(
         bool hasFault,
         ModbusSimulatorFaultKind fault,
@@ -346,6 +350,7 @@ public sealed class ModbusSimulator : IDisposable
                 (byte)Eleven);
 
     /// <summary>Throws when this simulator is disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfDisposed() =>
         _ = Volatile.Read(ref _disposed) != 0
             ? throw new ObjectDisposedException(nameof(ModbusSimulator))

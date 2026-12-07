@@ -155,8 +155,8 @@ internal static class PerfHarness
     /// <param name="elapsed">The total elapsed time.</param>
     /// <param name="iterations">The number of operations.</param>
     /// <returns>The average milliseconds per operation.</returns>
-    private static double PerOperationMilliseconds(TimeSpan elapsed, int iterations)
-        => elapsed.TotalMilliseconds / iterations;
+    private static double PerOperationMilliseconds(TimeSpan elapsed, int iterations) =>
+        elapsed.TotalMilliseconds / iterations;
 
     /// <summary>Registers the set of tags used by multi-tag measurements.</summary>
     /// <param name="plc">The PLC connection.</param>
@@ -191,8 +191,8 @@ internal static class PerfHarness
         var millisecondsPerCycle = elapsed.TotalMilliseconds / iterations;
         var microsecondsPerTag = millisecondsPerCycle * MicrosecondsPerMillisecond / tagCount;
         Trace.WriteLine(
-            $"{label} ({tagCount} tags per cycle) avg: {millisecondsPerCycle:F3} ms/cycle " +
-            $"({microsecondsPerTag:F1} us/tag)");
+            $"{label} ({tagCount} tags per cycle) avg: {millisecondsPerCycle:F3} ms/cycle "
+            + $"({microsecondsPerTag:F1} us/tag)");
     }
 
     /// <summary>Warms the PLC communication path before measurements begin.</summary>

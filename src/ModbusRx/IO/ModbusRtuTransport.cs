@@ -43,6 +43,7 @@ internal sealed class ModbusRtuTransport : ModbusSerialTransport
     /// <summary>Executes the Request Bytes To Read operation.</summary>
     /// <param name="frameStart">The frame Start value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="NotSupportedException">The requested operation or value type is unsupported.</exception>
     internal static int RequestBytesToRead(byte[] frameStart)
     {
         var functionCode = frameStart[1];
@@ -76,6 +77,7 @@ internal sealed class ModbusRtuTransport : ModbusSerialTransport
     /// <summary>Executes the Response Bytes To Read operation.</summary>
     /// <param name="frameStart">The frame Start value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="NotSupportedException">The requested operation or value type is unsupported.</exception>
     internal static int ResponseBytesToRead(byte[] frameStart)
     {
         var functionCode = frameStart[1];
@@ -115,6 +117,8 @@ internal sealed class ModbusRtuTransport : ModbusSerialTransport
     /// <summary>Executes the Read operation.</summary>
     /// <param name="count">The count value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="IOException">Thrown when <c>br != 1</c>.</exception>
+    /// <exception cref="TimeoutException">The operation could not complete.</exception>
     internal byte[] Read(int count)
     {
         var frameBytes = new byte[count];
@@ -132,15 +136,17 @@ internal sealed class ModbusRtuTransport : ModbusSerialTransport
                     error);
             }
 
-            if (br != 1)
+            if (br == 1)
             {
-                if (br == 0 && StreamResource.ReadTimeout > 0)
-                {
-                    throw new TimeoutException($"The stream timed out while reading byte at position {i}.");
-                }
-
-                throw new IOException($"Unable to read byte at position {i}");
+                continue;
             }
+
+            if (br == 0 && StreamResource.ReadTimeout > 0)
+            {
+                throw new TimeoutException($"The stream timed out while reading byte at position {i}.");
+            }
+
+            throw new IOException($"Unable to read byte at position {i}");
         }
 
         return frameBytes;
@@ -159,8 +165,8 @@ internal sealed class ModbusRtuTransport : ModbusSerialTransport
     }
 
     internal override bool ChecksumsMatch(IModbusMessage message, byte[] messageFrame) =>
-        BitConverter.ToUInt16(messageFrame, messageFrame.Length - Two) ==
-            BitConverter.ToUInt16(ModbusUtility.CalculateCrc(message.ToMessageFrame()), 0);
+        BitConverter.ToUInt16(messageFrame, messageFrame.Length - Two)
+            == BitConverter.ToUInt16(ModbusUtility.CalculateCrc(message.ToMessageFrame()), 0);
 
     internal override Task<IModbusMessage> ReadResponseAsync<T>(Func<T> responseFactory)
     {

@@ -12,8 +12,8 @@ namespace IoT.Driver.ModbusRx.Utility;
 public enum DiscriminatedUnionOption
 {
     /// <summary>Option A.</summary>
-    A,
+    A = 0,
 
     /// <summary>Option B.</summary>
-    B,
+    B = 1,
 }

@@ -56,10 +56,7 @@ internal sealed class MitsubishiReactiveCompletionTests
         var scheduler = new TestScheduler();
         var options = CreateOptions();
         await using var simulator = CreateSimulator(options);
-        await using var client = new MitsubishiRx(options, simulator, scheduler)
-        {
-            TagDatabase = CreateTypeMatrixDatabase(),
-        };
+        await using var client = new MitsubishiRx(options, simulator, scheduler) { TagDatabase = CreateTypeMatrixDatabase(), };
 
         var names = new[]
         {
@@ -94,10 +91,7 @@ internal sealed class MitsubishiReactiveCompletionTests
         var scheduler = new TestScheduler();
         var options = CreateOptions();
         await using var simulator = CreateSimulator(options);
-        await using var client = new MitsubishiRx(options, simulator, scheduler)
-        {
-            TagDatabase = CreateGroupDatabase(),
-        };
+        await using var client = new MitsubishiRx(options, simulator, scheduler) { TagDatabase = CreateGroupDatabase(), };
 
         var bitGroup = await ObserveGroupOnceAsync(client, scheduler, "BitGroup");
         var gapGroup = await ObserveGroupOnceAsync(client, scheduler, "GapGroup");
@@ -122,10 +116,7 @@ internal sealed class MitsubishiReactiveCompletionTests
         var options = CreateOptions();
         await using var simulator = new MitsubishiSimulatorTransport(
             _ => MitsubishiSimulatorTransport.CreateSuccessResponse(options, [0x34, 0x12]));
-        await using var client = new MitsubishiRx(options, simulator, scheduler)
-        {
-            TagDatabase = CreateGroupDatabase(),
-        };
+        await using var client = new MitsubishiRx(options, simulator, scheduler) { TagDatabase = CreateGroupDatabase(), };
         client.TagDatabase.Add(
             new(UInt16TagName, "D20", UInt16DataType));
 

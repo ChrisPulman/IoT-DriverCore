@@ -5,6 +5,7 @@
 namespace IoT.Driver.OmronPlcRx.Tests;
 
 /// <summary>Property-decorated fixture for the generated PLC binding surface.</summary>
+[System.Diagnostics.DebuggerDisplay("GeneratedPropertyMachineState: {ConveyorSpeed}")]
 [PlcTagBinding]
 public sealed partial class GeneratedPropertyMachineState
 {

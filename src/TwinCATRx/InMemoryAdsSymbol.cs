@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Describes one symbol hosted by an <see cref="InMemoryAdsClient"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("InMemoryAdsSymbol: {ArrayLength}")]
 public sealed class InMemoryAdsSymbol
 {
     /// <summary>Initializes a new instance of the <see cref="InMemoryAdsSymbol"/> class.</summary>
@@ -18,6 +19,8 @@ public sealed class InMemoryAdsSymbol
     /// <param name="arrayLength">The declared array or string length, or -1 for a scalar.</param>
     /// <param name="isReadable">Whether ADS reads are permitted.</param>
     /// <param name="isWritable">Whether ADS writes are permitted.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>dataType</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(name)</c>.</exception>
     public InMemoryAdsSymbol(
         string name,
         object? value,

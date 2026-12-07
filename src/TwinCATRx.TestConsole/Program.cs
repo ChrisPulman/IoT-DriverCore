@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using CP.Collections;
 using IoT.Driver.TwinCATRx;
 using IoT.Driver.TwinCATRx.Core;
@@ -220,16 +221,12 @@ internal static class Program
     private static Settings CreateBaseSettings(string settingsId)
     {
         const string adsAddress = PressureHighVariables.AdsAddress;
-        return new Settings
-        {
-            AdsAddress = adsAddress,
-            Port = PressureHighVariables.AdsPort,
-            SettingsId = settingsId,
-        };
+        return new Settings { AdsAddress = adsAddress, Port = PressureHighVariables.AdsPort, SettingsId = settingsId, };
     }
 
     /// <summary>Prints an observed pressure value.</summary>
     /// <param name="value">The observed value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void PrintObservedPressure(float value) =>
         Output.WriteLine(
             $"{TimeProvider.System.GetLocalNow():HH':'mm':'ss'.'fff} {PressureHighVariables.FullObservedVariable} = {value:F3}");
@@ -256,7 +253,7 @@ internal static class Program
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         void SetException(Exception error) => _ = completion.TrySetException(error);
 
-        await using var cancellationRegistration = cancellationToken.Register(
+        await using var cancellationRegistration = cancellationToken.UnsafeRegister(
             static state =>
             {
                 var cancellationState =
@@ -296,6 +293,7 @@ internal static class Program
     /// <param name="values">The HashTableRx values.</param>
     /// <param name="value">The simulation value.</param>
     /// <returns>The write task.</returns>
+    /// <exception cref="InvalidOperationException">The simulation write could not be queued.</exception>
     private static async Task WriteHashTableSimulationValueAsync(HashTableRx values, float value)
     {
         var written = await TwinCatRxApi.WriteValuesAsync(

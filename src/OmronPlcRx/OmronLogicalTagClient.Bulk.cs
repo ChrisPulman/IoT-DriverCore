@@ -14,8 +14,58 @@ namespace IoT.Driver.OmronPlcRx;
 #endif
 
 /// <summary>Contains grouped FINS operations for the logical-tag client.</summary>
+[System.Diagnostics.DebuggerDisplay("OmronLogicalTagClient: {ToString(),nq}")]
 public sealed partial class OmronLogicalTagClient
 {
+    /// <summary>Applies indexed grouped results to caller-positioned logical results.</summary>
+    /// <param name="batchResults">Indexed grouped operation results.</param>
+    /// <param name="batchItems">Indexed grouped operation inputs.</param>
+    /// <param name="results">Caller-positioned result array.</param>
+    /// <param name="writes">Original write values, or <see langword="null"/> for reads.</param>
+    internal void ApplyBatchResults(
+        IReadOnlyList<OmronLogicalBatchResult> batchResults,
+        List<OmronLogicalBatchItem> batchItems,
+        TagOperationResult<LogicalTagValue>?[] results,
+        LogicalTagValue[]? writes)
+    {
+        var tagNames = new Dictionary<int, string>(batchItems.Count);
+        foreach (var item in batchItems)
+        {
+            tagNames.Add(item.InputIndex, item.TagName);
+        }
+
+        foreach (var batchResult in batchResults)
+        {
+            if ((uint)batchResult.InputIndex >= (uint)results.Length
+                || results[batchResult.InputIndex] is not null)
+            {
+                continue;
+            }
+
+            if (!batchResult.Succeeded)
+            {
+                results[batchResult.InputIndex] =
+                    TagOperationResult<LogicalTagValue>.Failure(
+                        batchResult.Error ?? "The grouped FINS operation failed.");
+                continue;
+            }
+
+            if (!tagNames.TryGetValue(batchResult.InputIndex, out var tagName))
+            {
+                continue;
+            }
+
+            var quality = writes?[batchResult.InputIndex].Quality;
+            results[batchResult.InputIndex] =
+                TagOperationResult<LogicalTagValue>.Success(
+                    new(
+                        tagName,
+                        batchResult.Value,
+                        _timeProvider.GetUtcNow(),
+                        quality));
+        }
+    }
+
     /// <summary>Copies a read-only collection to a compact array without LINQ allocation.</summary>
     /// <typeparam name="T">Collection item type.</typeparam>
     /// <param name="source">Source collection.</param>
@@ -181,54 +231,5 @@ public sealed partial class OmronLogicalTagClient
         }
 
         return batchItems;
-    }
-
-    /// <summary>Applies indexed grouped results to caller-positioned logical results.</summary>
-    /// <param name="batchResults">Indexed grouped operation results.</param>
-    /// <param name="batchItems">Indexed grouped operation inputs.</param>
-    /// <param name="results">Caller-positioned result array.</param>
-    /// <param name="writes">Original write values, or <see langword="null"/> for reads.</param>
-    private void ApplyBatchResults(
-        IReadOnlyList<OmronLogicalBatchResult> batchResults,
-        List<OmronLogicalBatchItem> batchItems,
-        TagOperationResult<LogicalTagValue>?[] results,
-        LogicalTagValue[]? writes)
-    {
-        var tagNames = new Dictionary<int, string>(batchItems.Count);
-        foreach (var item in batchItems)
-        {
-            tagNames.Add(item.InputIndex, item.TagName);
-        }
-
-        foreach (var batchResult in batchResults)
-        {
-            if ((uint)batchResult.InputIndex >= (uint)results.Length
-                || results[batchResult.InputIndex] is not null)
-            {
-                continue;
-            }
-
-            if (!batchResult.Succeeded)
-            {
-                results[batchResult.InputIndex] =
-                    TagOperationResult<LogicalTagValue>.Failure(
-                        batchResult.Error ?? "The grouped FINS operation failed.");
-                continue;
-            }
-
-            if (!tagNames.TryGetValue(batchResult.InputIndex, out var tagName))
-            {
-                continue;
-            }
-
-            var quality = writes?[batchResult.InputIndex].Quality;
-            results[batchResult.InputIndex] =
-                TagOperationResult<LogicalTagValue>.Success(
-                    new(
-                        tagName,
-                        batchResult.Value,
-                        _timeProvider.GetUtcNow(),
-                        quality));
-        }
     }
 }

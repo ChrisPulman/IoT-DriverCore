@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Binding;
 
 /// <summary>Provides generated bindings with a small replaying observable that has no subject dependency.</summary>
 /// <typeparam name="T">The generated property value type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("S7TagValueObservable: {_gate}")]
 public sealed class S7TagValueObservable<T> : IObservable<T>
 {
     /// <summary>Synchronizes access to the observer collection and replay value.</summary>

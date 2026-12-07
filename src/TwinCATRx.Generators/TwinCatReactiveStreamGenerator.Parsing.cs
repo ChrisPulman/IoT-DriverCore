@@ -34,8 +34,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             }
 
             var variable = attribute.ConstructorArguments[0].Value as string;
-            if (string.IsNullOrWhiteSpace(variable) ||
-                attribute.ConstructorArguments[1].Value is not INamedTypeSymbol dataType)
+            if (string.IsNullOrWhiteSpace(variable)
+                || attribute.ConstructorArguments[1].Value is not INamedTypeSymbol dataType)
             {
                 continue;
             }
@@ -93,10 +93,7 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
                 adsAddress,
                 port,
                 settingsId,
-                properties)
-        {
-            Surface = surface,
-        };
+                properties) { Surface = surface, };
     }
 
     /// <summary>Tries to read class-level PLC connection values.</summary>
@@ -123,9 +120,9 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         }
 
         var connectionAttribute = context.Attributes[0];
-        if (connectionAttribute.ConstructorArguments.Length != 2 ||
-            connectionAttribute.ConstructorArguments[0].Value is not string targetAddress ||
-            connectionAttribute.ConstructorArguments[1].Value is not int targetPort)
+        if (connectionAttribute.ConstructorArguments.Length != 2
+            || connectionAttribute.ConstructorArguments[0].Value is not string targetAddress
+            || connectionAttribute.ConstructorArguments[1].Value is not int targetPort)
         {
             return false;
         }

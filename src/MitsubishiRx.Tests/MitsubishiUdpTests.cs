@@ -21,6 +21,7 @@ internal sealed class MitsubishiUdpTests
 
     /// <summary>Executes the ReadWordsAsyncAsciiUdpRoundTripsThroughDynamicResponse operation.</summary>
     /// <returns>The ReadWordsAsyncAsciiUdpRoundTripsThroughDynamicResponse operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.IsSucceed</c>.</exception>
     [Test]
     internal async Task ReadWordsAsyncAsciiUdpRoundTripsThroughDynamicResponseAsync()
     {

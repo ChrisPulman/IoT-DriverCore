@@ -14,13 +14,9 @@ namespace IoT.Driver.TwinCATRx.Core;
 /// <summary>Provides symbol traversal and source assembly helpers for <see cref="CodeGenerator"/>.</summary>
 public partial class CodeGenerator
 {
-    /// <summary>Reports a caught compatibility failure to the optional composed error sink.</summary>
-    /// <param name="exception">The caught exception.</param>
-    private void ReportFailure(Exception exception) => _errorHandler?.Invoke(exception);
-
     /// <summary>Builds the symbol list.</summary>
     /// <param name="symbols">The symbols to convert.</param>
-    private void BuildSymbolList(IEnumerable<ISymbol>? symbols)
+    internal void BuildSymbolList(IEnumerable<ISymbol>? symbols)
     {
         SymbolList.Clear();
         if (symbols is null)
@@ -39,10 +35,10 @@ public partial class CodeGenerator
     /// <param name="selectedTN">The selected tn.</param>
     /// <param name="classNamespace">The class namespace.</param>
     /// <param name="isTwinCat3">if set to <c>true</c> [is twin cat3].</param>
-    /// <exception cref="Exception">
+    /// <exception cref="SimpleTypeException">
     /// You cannot create a structure from simple types. Please add as a single tag in your program.
     /// </exception>
-    private void CreateCsharpCodeFile(
+    internal void CreateCsharpCodeFile(
         ref StringBuilder sb,
         INodeEmulator? selectedTN,
         string classNamespace,
@@ -65,8 +61,7 @@ public partial class CodeGenerator
         foreach (var node in selectedNodes)
         {
             WriteCSharpClasses(ref sb, node, isTwinCat3);
-            var symbol = (ISymbol?)node.Tag;
-            if (node.Nodes?.Count <= 0 || symbol?.TypeName.Contains(ArrayDeclarationPrefix) == true)
+            if (node.Nodes?.Count <= 0 || ((ISymbol?)node.Tag)?.TypeName.Contains(ArrayDeclarationPrefix) == true)
             {
                 continue;
             }
@@ -80,7 +75,7 @@ public partial class CodeGenerator
     /// <summary>Finds the next node.</summary>
     /// <param name="selectedTN">The selected tn.</param>
     /// <returns>A Value.</returns>
-    private INodeEmulator? FindNextNode(INodeEmulator selectedTN)
+    internal INodeEmulator? FindNextNode(INodeEmulator selectedTN)
     {
         if (selectedTN.Nodes is null)
         {
@@ -110,7 +105,7 @@ public partial class CodeGenerator
     /// <param name="sb">The string builder.</param>
     /// <param name="selectedTN">The selected tn.</param>
     /// <param name="isTwinCat3">if set to <c>true</c> [is twin cat3].</param>
-    private void WriteCSharpClass(ref StringBuilder sb, INodeEmulator? selectedTN, bool isTwinCat3)
+    internal void WriteCSharpClass(ref StringBuilder sb, INodeEmulator? selectedTN, bool isTwinCat3)
     {
         if (selectedTN is null)
         {
@@ -140,7 +135,7 @@ public partial class CodeGenerator
     /// <param name="sb">The string builder.</param>
     /// <param name="selectedTN">The selected tn.</param>
     /// <param name="isTwinCat3">if set to <c>true</c> [is twin cat3].</param>
-    private void WriteCSharpClasses(ref StringBuilder sb, INodeEmulator selectedTN, bool isTwinCat3)
+    internal void WriteCSharpClasses(ref StringBuilder sb, INodeEmulator selectedTN, bool isTwinCat3)
     {
         while (true)
         {
@@ -154,4 +149,9 @@ public partial class CodeGenerator
             WriteCSharpClasses(ref sb, nextNode, isTwinCat3);
         }
     }
+
+    /// <summary>Reports a caught compatibility failure to the optional composed error sink.</summary>
+    /// <param name="exception">The caught exception.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ReportFailure(Exception exception) => _errorHandler?.Invoke(exception);
 }

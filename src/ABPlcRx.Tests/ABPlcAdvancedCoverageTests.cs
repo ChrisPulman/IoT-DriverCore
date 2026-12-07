@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -52,7 +53,7 @@ public sealed class ABPlcAdvancedCoverageTests
         using var catalog = new LogicalTagCatalog();
         var connectionString = new DbConnectionStringBuilder { ["Data Source"] = ":memory:" }.ConnectionString;
         var store = new LogicalTagSqliteStore(connectionString);
-        using var withClock = new ABLogicalTagClient(simulator, TimeProvider.System);
+        var withClock = new ABLogicalTagClient(simulator, TimeProvider.System);
         using var withCatalog = new ABLogicalTagClient(simulator, catalog);
         using var withCatalogClock = new ABLogicalTagClient(simulator, catalog, TimeProvider.System);
         using var withStore = new ABLogicalTagClient(simulator, catalog, store);
@@ -157,12 +158,12 @@ public sealed class ABPlcAdvancedCoverageTests
 
         var native = new SimulatedPlcTagNative(TimeProvider.System);
         using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native);
-        await Assert.That(plc.Ping()).IsTrue();
-        await Assert.That(plc.Ping(echo: true)).IsTrue();
+        await Assert.That(PingSynchronously(plc, false)).IsTrue();
+        await Assert.That(PingSynchronously(plc, true)).IsTrue();
         await Assert.That(await plc.PingAsync(cancellationToken: CancellationToken.None)).IsTrue();
         await Assert.That(await plc.PingAsync(echo: true, CancellationToken.None)).IsTrue();
 
-        using var facade = new PlcController(
+        var facade = new PlcController(
             PlcType.SLC,
             LoopbackAddress,
             ScanInterval,
@@ -182,17 +183,14 @@ public sealed class ABPlcAdvancedCoverageTests
 
     /// <summary>Registers the standard Boolean bit tag.</summary>
     /// <param name="client">The client.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void RegisterBitTag(ABLogicalTagClient client) =>
         client.RegisterTag(
             new(
                 BitTagName,
                 BitPhysicalTagName,
                 "bool",
-                new LogicalTagOptions
-                {
-                    GroupName = ABPlcAdvancedCoverageTests.GroupName,
-                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [BitTagName] = "0" },
-                }));
+                new LogicalTagOptions { GroupName = ABPlcAdvancedCoverageTests.GroupName, Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [BitTagName] = "0" }, }));
 
     /// <summary>Asserts logical sync and async observation surfaces.</summary>
     /// <param name="simulator">The simulator.</param>
@@ -204,9 +202,9 @@ public sealed class ABPlcAdvancedCoverageTests
     {
         var observedValue = new TaskCompletionSource<LogicalTagValue>(TaskCreationOptions.RunContinuationsAsynchronously);
         var observedBit = new TaskCompletionSource<LogicalTagValue>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var valueSubscription = client.Observe(ValueTagName).Subscribe(
+        using var valueSubscription = ObserveSynchronously(client, ValueTagName).Subscribe(
             new CaptureObserver<LogicalTagValue>(value => observedValue.TrySetResult(value)));
-        using var bitSubscription = client.Observe(BitTagName).Subscribe(
+        using var bitSubscription = ObserveSynchronously(client, BitTagName).Subscribe(
             new CaptureObserver<LogicalTagValue>(value => observedBit.TrySetResult(value)));
         _ = simulator.Read(ValueTagName);
         _ = simulator.Read(BitTagName);
@@ -215,8 +213,8 @@ public sealed class ABPlcAdvancedCoverageTests
         await Assert.That((await TestCompatibility.WaitAsync(observedBit.Task, OperationTimeout)).TagName)
             .IsEqualTo(BitTagName);
 
-        _ = client.ObserveMany([]);
-        _ = client.ObserveMany([ValueTagName, BitTagName]);
+        _ = ObserveManySynchronously(client, []);
+        _ = ObserveManySynchronously(client, [ValueTagName, BitTagName]);
         using var cancellation = new CancellationTokenSource(OperationTimeout);
         await using var one = client.ObserveAsync(ValueTagName, cancellation.Token).GetAsyncEnumerator();
         _ = simulator.Read(ValueTagName);
@@ -274,10 +272,7 @@ public sealed class ABPlcAdvancedCoverageTests
                 name,
                 address,
                 dataType,
-                new LogicalTagOptions
-                {
-                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [BitTagName] = "0" },
-                }));
+                new LogicalTagOptions { Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [BitTagName] = "0" }, }));
         simulator.SetTagValue(address, value);
         return name;
     }
@@ -326,6 +321,27 @@ public sealed class ABPlcAdvancedCoverageTests
         return true;
     }
 
+    /// <summary>Exercises the synchronous PLC ping surface.</summary>
+    /// <param name="plc">The PLC.</param>
+    /// <param name="echo">Whether to echo.</param>
+    /// <returns>The ping result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool PingSynchronously(ABPlc plc, bool echo) => plc.Ping(echo);
+
+    /// <summary>Exercises the synchronous observation surface.</summary>
+    /// <param name="client">The logical client.</param>
+    /// <param name="tag">The tag.</param>
+    /// <returns>The observation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveSynchronously(ABLogicalTagClient client, string tag) => client.Observe(tag);
+
+    /// <summary>Exercises the synchronous batch observation surface.</summary>
+    /// <param name="client">The logical client.</param>
+    /// <param name="tags">The tags.</param>
+    /// <returns>The observation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveManySynchronously(ABLogicalTagClient client, IReadOnlyCollection<string> tags) => client.ObserveMany(tags);
+
     /// <summary>Observer that forwards values to an action.</summary>
     /// <typeparam name="T">The observed value type.</typeparam>
     /// <param name="onNext">The forwarding action.</param>
@@ -342,6 +358,7 @@ public sealed class ABPlcAdvancedCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

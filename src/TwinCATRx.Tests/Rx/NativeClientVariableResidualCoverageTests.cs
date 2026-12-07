@@ -270,7 +270,7 @@ public sealed class NativeClientVariableResidualCoverageTests
                 GetExistingGeneratedTypeMethod,
                 assemblyPath,
                 $"IoT.Driver.TwinCATRx.{generatedTypeName}");
-            var existingReactiveType = (Type?)InvokeReactiveStatic(
+            var existingReactiveType = InvokeReactiveStatic(
                 GetExistingGeneratedTypeMethod,
                 assemblyPath,
                 $"IoT.Driver.TwinCATRx.{generatedTypeName}");
@@ -355,7 +355,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         var secondIdentifier = GetField<string>(secondIdentifierClient, "_generatedAssemblyIdentifier");
         await TUnitAssert.That(firstIdentifier).IsNotEqualTo(secondIdentifier);
 
-        using var guardedClient = new RxTcAdsClient();
+        var guardedClient = new RxTcAdsClient();
         var errors = new List<Exception>();
         using var errorSubscription = ObservableBridgeExtensions.SubscribeTo(guardedClient.ErrorReceived, errors.Add);
         guardedClient.Dispose();
@@ -372,9 +372,9 @@ public sealed class NativeClientVariableResidualCoverageTests
         SetProperty(disconnectClient, nameof(RxTcAdsClient.IsPaused), true);
         disconnectClient.Disconnect();
 
-        using var nullCleanupClient = new RxTcAdsClient();
+        var nullCleanupClient = new RxTcAdsClient();
         nullCleanupClient.Dispose();
-        using var disposableClient = new RxTcAdsClient();
+        var disposableClient = new RxTcAdsClient();
         _ = InvokeInstance(disposableClient, ResetConnectionStateMethod);
         disposableClient.ReadWriteHandleInfo[ScalarVariable] = Handle;
         GetField<IDictionary<string, Type>>(disposableClient, TypeInfoField)[ScalarVariable] = typeof(int);
@@ -422,10 +422,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         _ = InvokeInstance(
             client,
             PublishServiceStatusMethod,
-            new Dictionary<string, System.ServiceProcess.ServiceControllerStatus>
-            {
-                ["TcSysSrv"] = System.ServiceProcess.ServiceControllerStatus.Stopped,
-            });
+            new Dictionary<string, System.ServiceProcess.ServiceControllerStatus> { ["TcSysSrv"] = System.ServiceProcess.ServiceControllerStatus.Stopped, });
 
         SetField(client, "_initialized", true);
         _ = InvokeInstance(client, MonitorWritesMethod, runtime);
@@ -464,11 +461,8 @@ public sealed class NativeClientVariableResidualCoverageTests
 #if !NETFRAMEWORK
     [SupportedOSPlatform("windows")]
 #endif
-    public async Task Service_Runtime_Rejects_Null_Wrapped_ServiceAsync()
-    {
-        await TUnitAssert.That(static () => _ = new ServiceControllerRuntime(null!))
+    public async Task Service_Runtime_Rejects_Null_Wrapped_ServiceAsync() => await TUnitAssert.That(static () => _ = new ServiceControllerRuntime(null!))
             .Throws<ArgumentNullException>();
-    }
 
     /// <summary>Invokes the private read-target resolver and captures its out values.</summary>
     /// <param name="client">The client under test.</param>
@@ -489,7 +483,7 @@ public sealed class NativeClientVariableResidualCoverageTests
     private static void CreateClientWithNullTimeProvider()
     {
         using var platform = new MinimalPlatform(new RecordingAdsClientRuntime());
-        _ = new RxTcAdsClient(null!, platform);
+        using var client = new RxTcAdsClient(null!, platform);
     }
 
     /// <summary>Gets a private client field as the requested contract.</summary>
@@ -497,6 +491,7 @@ public sealed class NativeClientVariableResidualCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <returns>The field value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static T GetField<T>(object instance, string name) =>
         ClientConnectionTestState.Get<T>(instance, name);
 
@@ -504,6 +499,7 @@ public sealed class NativeClientVariableResidualCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <param name="value">The replacement value.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void SetField(object instance, string name, object value) =>
         ClientConnectionTestState.Set(instance, name, value);
 
@@ -512,6 +508,7 @@ public sealed class NativeClientVariableResidualCoverageTests
     /// <param name="name">The method name.</param>
     /// <param name="arguments">The method arguments.</param>
     /// <returns>The invocation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static object? InvokeInstance(object instance, string name, params object?[] arguments) =>
         ClientConnectionTestState.Invoke(instance, name, arguments);
 
@@ -519,42 +516,79 @@ public sealed class NativeClientVariableResidualCoverageTests
     /// <param name="name">The method name.</param>
     /// <param name="arguments">The method arguments.</param>
     /// <returns>The invocation result.</returns>
-    private static object? InvokeStatic(string name, params object?[] arguments) =>
-        GetMethod(typeof(RxTcAdsClient), name, BindingFlags.Static).Invoke(null, arguments);
+    /// <exception cref="ArgumentOutOfRangeException">The operation name is unsupported.</exception>
+    private static object? InvokeStatic(string name, params object?[] arguments) => name switch
+    {
+        ReadNativeValueMethod => RxTcAdsClient.ReadNativeValue((IAdsClientRuntime)arguments[0]!, (uint?)arguments[1], (Type)arguments[2]!, (int)arguments[3]!),
+        "BuildDataTypesFileName" => RxTcAdsClient.BuildDataTypesFileName((string)arguments[0]!),
+        BuildDataTypesFilePathMethod => RxTcAdsClient.BuildDataTypesFilePath((string)arguments[0]!, (string)arguments[1]!),
+        GetExistingGeneratedTypeMethod => RxTcAdsClient.GetExistingGeneratedType((string)arguments[0]!, (string)arguments[1]!),
+        TryBeginGeneratedDataTypeCleanupMethod => RxTcAdsClient.TryBeginGeneratedDataTypeCleanup((string)arguments[0]!),
+        TryDeleteGeneratedDataTypeFileMethod => RxTcAdsClient.TryDeleteGeneratedDataTypeFile((string)arguments[0]!),
+        DeleteGeneratedDataTypeFilesMethod => DeleteGeneratedFiles((string)arguments[0]!, (string)arguments[1]!),
+        "TryResolvePlcType" => RxTcAdsClient.TryResolvePlcType((string?)arguments[0], out _),
+        _ => throw new ArgumentOutOfRangeException(nameof(name)),
+    };
 
-    /// <summary>Invokes a private static reactive client method.</summary>
-    /// <param name="name">The method name.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The invocation result.</returns>
-    private static object? InvokeReactiveStatic(string name, params object?[] arguments) =>
-        GetMethod(typeof(ReactiveRxTcAdsClient), name, BindingFlags.Static).Invoke(null, arguments);
+    /// <summary>Deletes generated files while preserving the legacy helper result.</summary>
+    /// <param name="prefix">The generated file prefix.</param>
+    /// <param name="retained">The retained file.</param>
+    /// <returns>A null completion marker.</returns>
+    private static object? DeleteGeneratedFiles(string prefix, string retained)
+    {
+        RxTcAdsClient.DeleteGeneratedDataTypeFiles(prefix, retained);
+        return null;
+    }
 
-    /// <summary>Gets one private method with a descriptive failure when its implementation changes.</summary>
-    /// <param name="type">The declaring type.</param>
-    /// <param name="name">The private method name.</param>
-    /// <param name="scope">The requested binding scope.</param>
-    /// <returns>The method metadata.</returns>
-    private static MethodInfo GetMethod(Type type, string name, BindingFlags scope) =>
-        type.GetMethod(name, scope | BindingFlags.NonPublic)
-        ?? throw new MissingMethodException(type.FullName, name);
+    /// <summary>Invokes the shared generated-type lookup in the reactive assembly.</summary>
+    /// <param name="name">The supported operation name.</param>
+    /// <param name="arguments">The path and type name.</param>
+    /// <returns>The generated type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The operation name is unsupported.</exception>
+    private static Type? InvokeReactiveStatic(string name, params object?[] arguments) =>
+        name == GetExistingGeneratedTypeMethod
+            ? ReactiveRxTcAdsClient.GetExistingGeneratedType((string)arguments[0]!, (string)arguments[1]!)
+            : throw new ArgumentOutOfRangeException(nameof(name));
 
     /// <summary>Sets the public settings property whose setter is private to production callers.</summary>
     /// <param name="client">The client under test.</param>
     /// <param name="settings">The deterministic settings.</param>
-    private static void SetSettings(RxTcAdsClient client, Settings settings)
-    {
-        SetProperty(client, nameof(RxTcAdsClient.Settings), settings);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void SetSettings(RxTcAdsClient client, Settings settings) => SetProperty(client, nameof(RxTcAdsClient.Settings), settings);
 
     /// <summary>Sets a public property whose setter is private to production callers.</summary>
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The property name.</param>
     /// <param name="value">The replacement value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The property name is unsupported.</exception>
     private static void SetProperty(object instance, string name, object? value)
     {
-        var property = instance.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
-            ?? throw new MissingMemberException(instance.GetType().FullName, name);
-        property.SetValue(instance, value);
+        var client = (RxTcAdsClient)instance;
+        switch (name)
+        {
+            case "Settings":
+            {
+                client.Settings = (ISettings)value!;
+                break;
+            }
+
+            case "Connected":
+            {
+                client.Connected = (bool)value!;
+                break;
+            }
+
+            case "IsPaused":
+            {
+                client.IsPaused = (bool)value!;
+                break;
+            }
+
+            default:
+            {
+                throw new ArgumentOutOfRangeException(nameof(instance));
+            }
+        }
     }
 
     /// <summary>Provides one fixed time to prove generated assembly ownership is not time-derived.</summary>
@@ -599,6 +633,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         public int? Port { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<object> ObserveValue(string variable, AdsTransMode adsTransMode, int cycleTime, int maxDelay) =>
             Observable.Create<object>(static _ => ReactiveUI.Primitives.Disposables.Scope.Create(static () => { }));
 
@@ -627,6 +662,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => IsConnectedValue = false;
 
         /// <inheritdoc/>
@@ -692,6 +728,7 @@ public sealed class NativeClientVariableResidualCoverageTests
 
         /// <summary>Initializes a new instance of the <see cref="MinimalPlatform"/> class.</summary>
         /// <param name="runtime">The deterministic ADS runtime.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <c>runtime</c> is <see langword="null"/>.</exception>
         public MinimalPlatform(RecordingAdsClientRuntime runtime) =>
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
 
@@ -705,12 +742,15 @@ public sealed class NativeClientVariableResidualCoverageTests
         public bool IsWindowsServiceMonitoringSupported => false;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IAdsClientRuntime CreateAdsClient() => _runtime;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ICodeGenerator CreateCodeGenerator() => _generator;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _generator.Dispose();
 
         /// <inheritdoc/>
@@ -734,6 +774,7 @@ public sealed class NativeClientVariableResidualCoverageTests
 #if !NETFRAMEWORK
         [SupportedOSPlatform("windows")]
 #endif
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<IObservableServiceController> GetServices() => EmptyServices;
     }
 
@@ -750,6 +791,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Errors.Add(error);
 
         /// <inheritdoc/>
@@ -774,6 +816,7 @@ public sealed class NativeClientVariableResidualCoverageTests
         private sealed class EmptySubscription : IDisposable
         {
             /// <inheritdoc/>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             public void Dispose()
             {
             }

@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx.Optimization;
 /// times, lists of successful and failed writes, and aggregate metrics like total duration and success rate. The
 /// dictionaries provide per-write information, with keys typically representing write identifiers. This type is
 /// immutable except for properties explicitly marked as settable.</remarks>
+[System.Diagnostics.DebuggerDisplay("WriteOptimizationResult: {StartTime}")]
 public sealed class WriteOptimizationResult
 {
     /// <summary>Gets or sets the operation start time.</summary>

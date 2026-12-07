@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Splat;
 
 namespace IoT.Driver.ModbusRx.Server.UI;
@@ -30,12 +31,14 @@ internal sealed class DebugLogger : ILogger
     /// <param name="message">The message to log.</param>
     /// <param name="type">The type that generated the message.</param>
     /// <param name="logLevel">The log level.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(string message, Type type, LogLevel logLevel) => Write($"{type.Name}: {message}", logLevel);
 
     /// <summary>Writes an exception with message.</summary>
     /// <param name="exception">The exception to log.</param>
     /// <param name="message">The message to log.</param>
     /// <param name="logLevel">The log level.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(Exception exception, string message, LogLevel logLevel) =>
         Write($"{message} - Exception: {exception}", logLevel);
 
@@ -44,6 +47,7 @@ internal sealed class DebugLogger : ILogger
     /// <param name="message">The message to log.</param>
     /// <param name="type">The type that generated the message.</param>
     /// <param name="logLevel">The log level.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(Exception exception, string message, Type type, LogLevel logLevel) =>
         Write($"{type.Name}: {message} - Exception: {exception}", logLevel);
 }

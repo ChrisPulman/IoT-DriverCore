@@ -11,6 +11,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Provides the Responce type.</summary>
+[System.Diagnostics.DebuggerDisplay("Responce: {IsSucceed}")]
 public class Responce
 {
     /// <summary>Stores the time provider used for timestamping.</summary>
@@ -24,6 +25,7 @@ public class Responce
 
     /// <summary>Initializes a new instance of the <see cref="Responce"/> class.</summary>
     /// <param name="timeProvider">The time provider used to stamp <see cref="InitialTime"/>.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>timeProvider</c> is <see langword="null"/>.</exception>
     public Responce(TimeProvider timeProvider)
     {
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));

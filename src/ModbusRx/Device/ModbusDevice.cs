@@ -20,6 +20,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusDevice: {Transport}")]
 public class ModbusDevice : ICancelable
 {
     /// <summary>Stores the transport value.</summary>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using IoT.Driver.OmronPlcRx.Core.Channels;
 
 namespace IoT.Driver.OmronPlcRx.Tests;
@@ -18,6 +19,7 @@ internal sealed class ScriptedOmronSerialPort : IOmronSerialPort
 
     /// <summary>Initializes a new instance of the <see cref="ScriptedOmronSerialPort"/> class.</summary>
     /// <param name="responseFactory">Response factory invoked for every write.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>responseFactory</c> is <see langword="null"/>.</exception>
     internal ScriptedOmronSerialPort(Func<byte[], byte[]> responseFactory) =>
         _responseFactory = responseFactory ?? throw new ArgumentNullException(nameof(responseFactory));
 
@@ -84,5 +86,6 @@ internal sealed class ScriptedOmronSerialPort : IOmronSerialPort
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Close();
 }

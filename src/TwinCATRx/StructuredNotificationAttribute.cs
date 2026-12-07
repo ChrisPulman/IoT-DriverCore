@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Marks a property observed within a TwinCAT structure.</summary>
+[System.Diagnostics.DebuggerDisplay("StructuredNotificationAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class StructuredNotificationAttribute : Attribute
 {
@@ -18,17 +19,21 @@ public sealed class StructuredNotificationAttribute : Attribute
 
     /// <summary>Initializes a new instance of the <see cref="StructuredNotificationAttribute"/> class.</summary>
     /// <param name="address">The structure address.</param>
-    /// <param name="memberAddress">The member address.</param>
-    public StructuredNotificationAttribute(string address, string memberAddress)
+    /// <param name="initialMemberAddress">The initial member address.</param>
+    public StructuredNotificationAttribute(string address, string initialMemberAddress)
     {
         Address = address;
-        MemberAddress = memberAddress;
+        InitialMemberAddress = initialMemberAddress;
+        MemberAddress = initialMemberAddress;
     }
 
     /// <summary>Gets the structure address.</summary>
     public string Address { get; }
 
-    /// <summary>Gets or sets the member address.</summary>
+    /// <summary>Gets the member address supplied at construction, when specified.</summary>
+    public string? InitialMemberAddress { get; }
+
+    /// <summary>Gets or sets the effective member address.</summary>
     public string? MemberAddress { get; set; }
 
     /// <summary>Gets or sets the notification cycle time.</summary>

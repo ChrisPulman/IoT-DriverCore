@@ -276,11 +276,7 @@ public sealed class PlusEventTests
             static value => Array.Empty<int>(),
             cancellation.Token);
         stream.Activate(SubscriptionId);
-#if NET8_0_OR_GREATER
         await cancellation.CancelAsync();
-#else
-        cancellation.Cancel();
-#endif
         await EventAssert.That(await deleted.Task).IsEqualTo(SubscriptionIdUnsigned);
     }
 
@@ -380,6 +376,7 @@ public sealed class PlusEventTests
     /// <param name="xml">The fixture XML.</param>
     /// <param name="dictionary">The caller fixture dictionary.</param>
     /// <returns>A PLC-prefixed zlib blob.</returns>
+    /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     private static byte[] CompressXml(string xml, byte[] dictionary)
     {
         var compressor = new ZStream();

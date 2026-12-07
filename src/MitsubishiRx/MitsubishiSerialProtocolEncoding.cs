@@ -54,6 +54,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "points">The points parameter.</param>
     /// <returns>The EncodeWordReadRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeWordReadRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -81,6 +82,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The EncodeWordWriteRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeWordWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -109,6 +112,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "points">The points parameter.</param>
     /// <returns>The EncodeBitReadRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeBitReadRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -140,6 +144,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The EncodeBitWriteRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeBitWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -167,6 +173,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "addresses">The addresses parameter.</param>
     /// <returns>The EncodeRandomReadRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>addresses.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRandomReadRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> addresses)
@@ -196,6 +204,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The EncodeRandomWriteRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRandomWriteRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceValue> values)
@@ -227,6 +237,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "request">The request parameter.</param>
     /// <returns>The EncodeBlockReadRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeBlockReadRequest(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -251,6 +262,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "request">The request parameter.</param>
     /// <returns>The EncodeBlockWriteRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeBlockWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -275,6 +287,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "addresses">The addresses parameter.</param>
     /// <returns>The EncodeMonitorRegistrationRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>addresses.Count == 0</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeMonitorRegistrationRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> addresses)
@@ -303,6 +317,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <summary>Executes the EncodeExecuteMonitorRequest operation.</summary>
     /// <param name = "options">The options parameter.</param>
     /// <returns>The EncodeExecuteMonitorRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeExecuteMonitorRequest(MitsubishiClientOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -326,6 +341,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "force">The force parameter.</param>
     /// <param name = "clearMode">The clearMode parameter.</param>
     /// <returns>The EncodeRemoteOperationRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRemoteOperationRequest(
         MitsubishiClientOptions options,
         ushort command,

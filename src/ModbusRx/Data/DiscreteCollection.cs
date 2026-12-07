@@ -12,6 +12,7 @@ namespace IoT.Driver.ModbusRx.Data;
 #endif
 
 /// <summary>Collection of discrete values.</summary>
+[System.Diagnostics.DebuggerDisplay("DiscreteCollection: {ByteCount}")]
 public class DiscreteCollection : Collection<bool>, IDataCollection
 {
     /// <summary>Defines the Bits Per Byte value.</summary>

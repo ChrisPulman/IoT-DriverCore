@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic.Protocol;
@@ -21,6 +22,7 @@ internal sealed class PlusReader
 
     /// <summary>Initializes a new instance of the <see cref="PlusReader"/> class.</summary>
     /// <param name="data">The data.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>data is null</c>.</exception>
     internal PlusReader(byte[] data)
     {
 #if NET6_0_OR_GREATER
@@ -76,6 +78,7 @@ internal sealed class PlusReader
 
     /// <summary>Provides var u int32.</summary>
     /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value &gt; uint.MaxValue</c>.</exception>
     internal uint VarUInt32()
     {
         ulong value = 0;
@@ -117,6 +120,7 @@ internal sealed class PlusReader
 
     /// <summary>Provides var int32.</summary>
     /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value is &lt; int.MinValue or &gt; int.MaxValue</c>.</exception>
     internal int VarInt32()
     {
         var value = ReadSigned(false);
@@ -130,11 +134,12 @@ internal sealed class PlusReader
 
     /// <summary>Provides var int64.</summary>
     /// <returns>The decoded or converted result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal long VarInt64() => ReadSigned(true);
 
     /// <summary>Reads bytes.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="length">The length.</param>
+    /// <returns>The decoded or converted result.</returns>
     internal byte[] ReadBytes(int length)
     {
         Require(length);
@@ -153,8 +158,9 @@ internal sealed class PlusReader
     }
 
     /// <summary>Reads signed.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="wide">The wide.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>!wide</c>.</exception>
     private long ReadSigned(bool wide)
     {
         var first = Byte();
@@ -182,6 +188,7 @@ internal sealed class PlusReader
 
     /// <summary>Provides require.</summary>
     /// <param name="length">The length.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private void Require(int length)
     {
         if (length >= 0 && length <= Remaining)

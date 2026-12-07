@@ -11,6 +11,7 @@ namespace IoT.Driver.OmronPlcRx.Results;
 #endif
 
 /// <summary>Result of a Read Clock operation.</summary>
+[System.Diagnostics.DebuggerDisplay("ReadClockResult: {BytesSent}")]
 public readonly record struct ReadClockResult
 {
     /// <summary>Gets or sets the bytes sent value.</summary>

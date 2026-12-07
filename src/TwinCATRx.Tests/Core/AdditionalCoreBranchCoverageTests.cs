@@ -5,7 +5,6 @@
 #if !NETFRAMEWORK
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using System.Text;
 using IoT.Driver.TwinCATRx.Core;
 using TwinCAT.TypeSystem;
@@ -27,9 +26,6 @@ public sealed class AdditionalCoreBranchCoverageTests
 
     /// <summary>The representative generated root type name.</summary>
     private const string RootTypeName = "RootType";
-
-    /// <summary>The private array-emitter method name.</summary>
-    private const string CreateArrayOfStructureMethodName = "CreateArrayOFStructure";
 
     /// <summary>Verifies settings defaults reject a missing prototype and initialise every default collection.</summary>
     /// <returns>The test task.</returns>
@@ -63,18 +59,15 @@ public sealed class AdditionalCoreBranchCoverageTests
     public async Task Symbol_Traversal_Private_Guards_Are_DeterministicAsync()
     {
         using var generator = new CodeGenerator();
-        var findNextNode = GetPrivateInstanceMethod("FindNextNode");
-        var writeClasses = GetPrivateInstanceMethod("WriteCSharpClasses");
-        var buildSymbolList = GetPrivateInstanceMethod("BuildSymbolList");
         var empty = new TestNode(EmptyNodeName, null);
         var nonSymbol = new TestNode("NonSymbol", new object());
         var root = new TestNode("Root", null, empty, nonSymbol);
         var builder = new StringBuilder();
 
-        var noChildren = findNextNode.Invoke(generator, [empty]);
-        var noEligibleChildren = findNextNode.Invoke(generator, [root]);
-        _ = writeClasses.Invoke(generator, [builder, root, false]);
-        _ = buildSymbolList.Invoke(generator, [null]);
+        var noChildren = generator.FindNextNode(empty);
+        var noEligibleChildren = generator.FindNextNode(root);
+        generator.WriteCSharpClasses(ref builder, root, false);
+        generator.BuildSymbolList(null);
 
         await TUnitAssert.That(noChildren).IsNull();
         await TUnitAssert.That(noEligibleChildren).IsNull();
@@ -88,13 +81,13 @@ public sealed class AdditionalCoreBranchCoverageTests
     public async Task Source_Emission_Rejects_Empty_Selected_NodeAsync()
     {
         using var generator = new CodeGenerator();
-        var createFile = GetPrivateInstanceMethod("CreateCsharpCodeFile");
-        var arguments = new object?[] { new StringBuilder(), new TestNode(EmptyNodeName, null), GeneratedNamespace, false };
+        var builder = new StringBuilder();
+        var node = new TestNode(EmptyNodeName, null);
 
-        var invocation = () => createFile.Invoke(generator, arguments);
+        var invocation = () => generator.CreateCsharpCodeFile(ref builder, node, GeneratedNamespace, false);
 
-        await TUnitAssert.That(invocation).Throws<TargetInvocationException>();
-        await TUnitAssert.That(GetRequired<StringBuilder>(arguments[0]).ToString()).IsEmpty();
+        await TUnitAssert.That(invocation).Throws<SimpleTypeException>();
+        await TUnitAssert.That(builder.ToString()).IsEmpty();
     }
 
     /// <summary>Verifies nested symbols produce deterministic classes and de-duplicate generated types.</summary>
@@ -125,23 +118,15 @@ public sealed class AdditionalCoreBranchCoverageTests
             "Root",
             CreateSymbol("Root", RootTypeName, DataTypeCategory.Struct),
             new TestNode(ValueName, CreateSymbol(ValueName, "DINT")));
-        var writer = GetPrivateInstanceMethod("WriteCSharpClass");
-        var findNode = typeof(CodeGenerator).GetMethod("FindNode", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, "FindNode");
-        var createArray = typeof(CodeGenerator).GetMethod(
-            CreateArrayOfStructureMethodName,
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, CreateArrayOfStructureMethodName);
         var builder = new StringBuilder();
-        var writerArguments = new object?[] { builder, root, false };
         var wrapperBuilder = new StringBuilder();
         var arraySymbol = CreateSymbol("Labels", "ARRAY [0..1] OF STRING(4)");
 
-        _ = writer.Invoke(generator, writerArguments);
-        _ = writer.Invoke(generator, writerArguments);
-        var firstArray = GetRequired<string>(createArray.Invoke(null, [arraySymbol, wrapperBuilder, false]));
-        var duplicateArray = GetRequired<string>(createArray.Invoke(null, [arraySymbol, wrapperBuilder, true]));
-        var found = findNode.Invoke(null, [null, "Missing"]);
+        generator.WriteCSharpClass(ref builder, root, false);
+        generator.WriteCSharpClass(ref builder, root, false);
+        var firstArray = CodeGenerator.CreateArrayOFStructure(arraySymbol, wrapperBuilder, false);
+        var duplicateArray = CodeGenerator.CreateArrayOFStructure(arraySymbol, wrapperBuilder, true);
+        var found = CodeGenerator.FindNode(null, "Missing");
 
         var failures = new List<Exception>();
         using var errorGenerator = new CodeGenerator(failures.Add);
@@ -183,15 +168,11 @@ public sealed class AdditionalCoreBranchCoverageTests
     [Test]
     public async Task Array_Emission_Rejects_A_Missing_Instance_NameAsync()
     {
-        var createArray = typeof(CodeGenerator).GetMethod(
-            CreateArrayOfStructureMethodName,
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, CreateArrayOfStructureMethodName);
         var wrapperBuilder = new StringBuilder();
         var symbol = CreateSymbol("Ignored", "ARRAY [0..1] OF STRING(4)");
         symbol.InstanceName = null!;
 
-        var emitted = GetRequired<string>(createArray.Invoke(null, [symbol, wrapperBuilder, false]));
+        var emitted = CodeGenerator.CreateArrayOFStructure(symbol, wrapperBuilder, false);
 
         await TUnitAssert.That(emitted).IsEmpty();
         await TUnitAssert.That(wrapperBuilder.ToString()).IsEmpty();
@@ -219,20 +200,6 @@ public sealed class AdditionalCoreBranchCoverageTests
         await TUnitAssert.That(File.Exists(outputPath)).IsFalse();
     }
 
-    /// <summary>Gets a private instance method from the code generator.</summary>
-    /// <param name="name">The method name.</param>
-    /// <returns>The method.</returns>
-    private static MethodInfo GetPrivateInstanceMethod(string name) =>
-        typeof(CodeGenerator).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, name);
-
-    /// <summary>Returns a required value.</summary>
-    /// <typeparam name="T">The expected value type.</typeparam>
-    /// <param name="value">The value.</param>
-    /// <returns>The typed value.</returns>
-    private static T GetRequired<T>(object? value)
-        where T : class => value as T ?? throw new InvalidOperationException("Expected value was missing.");
-
     /// <summary>Creates a minimal TwinCAT symbol used exclusively by the source emitter.</summary>
     /// <param name="instanceName">The symbol instance name.</param>
     /// <param name="typeName">The PLC type name.</param>
@@ -241,10 +208,7 @@ public sealed class AdditionalCoreBranchCoverageTests
     private static TestSymbol CreateSymbol(
         string instanceName,
         string typeName,
-        DataTypeCategory category = DataTypeCategory.Primitive)
-    {
-        return new(instanceName, typeName, category);
-    }
+        DataTypeCategory category = DataTypeCategory.Primitive) => new(instanceName, typeName, category);
 
     /// <summary>Supplies the TwinCAT symbol contract consumed by the deterministic code emitter.</summary>
     private sealed class TestSymbol : ISymbol
@@ -419,11 +383,13 @@ public sealed class AdditionalCoreBranchCoverageTests
         {
             foreach (var candidate in this)
             {
-                if (candidate.InstancePath == instancePath)
+                if (candidate.InstancePath != instancePath)
                 {
-                    symbol = candidate;
-                    return true;
+                    continue;
                 }
+
+                symbol = candidate;
+                return true;
             }
 
             symbol = null!;

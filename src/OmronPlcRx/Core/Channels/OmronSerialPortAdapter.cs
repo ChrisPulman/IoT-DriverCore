@@ -51,6 +51,7 @@ internal sealed class OmronSerialPortAdapter : IOmronSerialPort
 
     /// <summary>Initializes a new instance of the <see cref="OmronSerialPortAdapter"/> class.</summary>
     /// <param name="port">Production serial port to compose.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>port</c> is <see langword="null"/>.</exception>
     internal OmronSerialPortAdapter(SerialPortRx port) =>
         _port = port ?? throw new ArgumentNullException(nameof(port));
 
@@ -72,20 +73,26 @@ internal sealed class OmronSerialPortAdapter : IOmronSerialPort
     }
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task OpenAsync() => _port.OpenAsync();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Close() => _port.Close();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() => _port.DiscardInBuffer();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Write(byte[] buffer, int offset, int count) => _port.Write(buffer, offset, count);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int Read(byte[] buffer, int offset, int count) => _port.Read(buffer, offset, count);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _port.Dispose();
 }

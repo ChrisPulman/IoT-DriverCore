@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -18,6 +19,215 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides protocol helper operations for the Mitsubishi simulator transport.</summary>
 public sealed partial class MitsubishiSimulatorTransport
 {
+    /// <summary>Decodes an MC request frame.</summary>
+    /// <param name="options">The options parameter.</param>
+    /// <param name="payload">The payload parameter.</param>
+    /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
+    internal static DecodedSimulatorRequest DecodeMcRequest(
+        MitsubishiClientOptions options,
+        byte[] payload)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        if (options.FrameType == MitsubishiFrameType.OneE)
+        {
+            return DecodeLegacyMcRequest(options, payload);
+        }
+
+        var isAscii = options.DataCode == CommunicationDataCode.Ascii;
+        var commandOffset = (options.FrameType, isAscii) switch
+        {
+            (MitsubishiFrameType.ThreeE, false) => ThreeEBinaryCommandOffset,
+            (MitsubishiFrameType.FourE, false) => FourEBinaryCommandOffset,
+            (MitsubishiFrameType.ThreeE, true) => ThreeEAsciiCommandOffset,
+            (MitsubishiFrameType.FourE, true) => FourEAsciiCommandOffset,
+            _ => throw new ArgumentOutOfRangeException(nameof(options.FrameType)),
+        };
+        EnsureAvailable(
+            payload,
+            commandOffset,
+            isAscii
+                ? HexWordCharacterCount * ProtocolWordByteCount
+                : HexWordCharacterCount);
+        ushort command;
+        ushort subcommand;
+        int bodyOffset;
+        if (isAscii)
+        {
+            command = ParseHexUInt16(
+                payload.AsSpan(commandOffset, HexWordCharacterCount));
+            subcommand = ParseHexUInt16(
+                payload.AsSpan(
+                    commandOffset + HexWordCharacterCount,
+                    HexWordCharacterCount));
+            bodyOffset = commandOffset
+                + (HexWordCharacterCount * ProtocolWordByteCount);
+        }
+        else
+        {
+            command = ReadLittleEndianUInt16(payload, commandOffset);
+            subcommand = ReadLittleEndianUInt16(
+                payload,
+                commandOffset + ProtocolWordByteCount);
+            bodyOffset = commandOffset + HexWordCharacterCount;
+        }
+
+        return new(
+            command,
+            subcommand,
+            payload[bodyOffset..],
+            isAscii,
+            IsLegacy: false,
+            LegacyCommand: null);
+    }
+
+    /// <summary>Decodes a legacy 1E MC request frame.</summary>
+    /// <param name="options">The options parameter.</param>
+    /// <param name="payload">The payload parameter.</param>
+    /// <returns>The operation result.</returns>
+    internal static DecodedSimulatorRequest DecodeLegacyMcRequest(
+        MitsubishiClientOptions options,
+        byte[] payload)
+    {
+        var isAscii = options.DataCode == CommunicationDataCode.Ascii;
+        EnsureAvailable(
+            payload,
+            0,
+            isAscii
+                ? HexWordCharacterCount * ProtocolWordByteCount
+                : HexWordCharacterCount);
+        var legacyCommand = isAscii
+            ? ParseHexByte(payload.AsSpan(0, HexByteCharacterCount))
+            : payload[0];
+        var bodyOffset = isAscii
+            ? HexWordCharacterCount * ProtocolWordByteCount
+            : HexWordCharacterCount;
+        var mapping = legacyCommand switch
+        {
+            0x00 => (MitsubishiCommandCodes.DeviceRead, (ushort)0x0000),
+            0x01 => (MitsubishiCommandCodes.DeviceRead, (ushort)0x0001),
+            0x02 => (MitsubishiCommandCodes.DeviceWrite, (ushort)0x0002),
+            0x03 => (MitsubishiCommandCodes.DeviceWrite, (ushort)0x0003),
+            0x06 => (MitsubishiCommandCodes.EntryMonitorDevice, (ushort)0x0000),
+            0x08 => (MitsubishiCommandCodes.ExecuteMonitor, (ushort)0x0000),
+            0x13 => (MitsubishiCommandCodes.RemoteRun, (ushort)0x0000),
+            0x14 => (MitsubishiCommandCodes.RemoteStop, (ushort)0x0000),
+            0x15 => (MitsubishiCommandCodes.ReadTypeName, (ushort)0x0000),
+            0x16 => (MitsubishiCommandCodes.LoopbackTest, (ushort)0x0000),
+            _ => ((ushort)0, (ushort)0),
+        };
+        return new(
+            mapping.Item1,
+            mapping.Item2,
+            payload[bodyOffset..],
+            isAscii,
+            IsLegacy: true,
+            legacyCommand);
+    }
+
+    /// <summary>Ensures a requested span is present in a protocol buffer.</summary>
+    /// <param name="bytes">The bytes parameter.</param>
+    /// <param name="offset">The offset parameter.</param>
+    /// <param name="length">The length parameter.</param>
+    /// <exception cref="InvalidDataException">Thrown when the requested operation or input is unsupported or invalid.</exception>
+    internal static void EnsureAvailable(ReadOnlySpan<byte> bytes, int offset, int length)
+    {
+        if (offset >= 0 && length >= 0 && offset <= bytes.Length - length)
+        {
+            return;
+        }
+
+        throw new InvalidDataException("The Mitsubishi simulator received a truncated request frame.");
+    }
+
+    /// <summary>Returns the echoed data from an MC loopback request.</summary>
+    /// <param name="request">The decoded loopback request.</param>
+    /// <returns>The loopback data without its request length prefix.</returns>
+    internal static byte[] ExecuteLoopback(DecodedSimulatorRequest request)
+    {
+        if (!request.IsAscii)
+        {
+            EnsureAvailable(request.Body, 0, ProtocolWordByteCount);
+            return request.Body[ProtocolWordByteCount..];
+        }
+
+        var lengthCharacterCount = request.IsLegacy
+            ? HexByteCharacterCount
+            : HexWordCharacterCount;
+        EnsureAvailable(request.Body, 0, lengthCharacterCount);
+        return request.Body[lengthCharacterCount..];
+    }
+
+    /// <summary>Reads a device address from a decoded request body.</summary>
+    /// <param name="options">The options parameter.</param>
+    /// <param name="request">The request parameter.</param>
+    /// <param name="offset">The offset parameter.</param>
+    /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>request.IsLegacy</c>.</exception>
+    internal static MitsubishiDeviceAddress ReadDeviceAddress(
+        MitsubishiClientOptions options,
+        DecodedSimulatorRequest request,
+        ref int offset)
+    {
+        if (request.IsAscii)
+        {
+            var numberLength = request.IsLegacy
+                ? LegacyAsciiDeviceNumberCharacterCount
+                : ModernAsciiDeviceNumberCharacterCount;
+            EnsureAvailable(
+                request.Body,
+                offset,
+                numberLength + HexByteCharacterCount);
+            var number = int.Parse(
+                Encoding.ASCII.GetString(request.Body, offset, numberLength),
+                NumberStyles.HexNumber,
+                CultureInfo.InvariantCulture);
+            offset += numberLength;
+            var symbol = Encoding.ASCII
+                .GetString(request.Body, offset, HexByteCharacterCount)
+                .TrimEnd('*', ' ');
+            offset += HexByteCharacterCount;
+            return CreateAddress(options, symbol, number);
+        }
+
+        if (request.IsLegacy)
+        {
+            EnsureAvailable(request.Body, offset, LegacyBinaryDeviceFieldByteCount);
+            var number = request.Body[offset]
+                | (request.Body[offset + 1] << BitsPerByte)
+                | (request.Body[offset + ProtocolWordByteCount] << BitsPerTwoBytes)
+                | (request.Body[offset + ModernBinaryDeviceNumberByteCount] << BitsPerThreeBytes);
+            offset += ModernBinaryDeviceFieldByteCount;
+            var code = ReadLittleEndianUInt16(request.Body, ref offset);
+            foreach (var metadata in MitsubishiDeviceAddress.Metadata.Values)
+            {
+                if (metadata.AsciiCode == code)
+                {
+                    return CreateAddress(options, metadata.Symbol, number);
+                }
+            }
+
+            throw new InvalidDataException($"Unsupported legacy Mitsubishi device code 0x{code:X4}.");
+        }
+
+        EnsureAvailable(request.Body, offset, ModernBinaryDeviceFieldByteCount);
+        var modernNumber = request.Body[offset]
+            | (request.Body[offset + 1] << BitsPerByte)
+            | (request.Body[offset + ProtocolWordByteCount] << BitsPerTwoBytes);
+        offset += ModernBinaryDeviceNumberByteCount;
+        var binaryCode = request.Body[offset];
+        offset++;
+        foreach (var metadata in MitsubishiDeviceAddress.Metadata.Values)
+        {
+            if ((byte)metadata.BinaryCode == binaryCode)
+            {
+                return CreateAddress(options, metadata.Symbol, modernNumber);
+            }
+        }
+
+        throw new InvalidDataException($"Unsupported Mitsubishi device code 0x{binaryCode:X2}.");
+    }
+
     /// <summary>Decodes one generated serial batch request.</summary>
     /// <param name="options">The options parameter.</param>
     /// <param name="payload">The payload parameter.</param>
@@ -118,111 +328,6 @@ public sealed partial class MitsubishiSimulatorTransport
             ? new ushort[points]
             : ReadAsciiBatchValues(payload, ref valueOffset, points, isWord);
         return new(values);
-    }
-
-    /// <summary>Decodes an MC request frame.</summary>
-    /// <param name="options">The options parameter.</param>
-    /// <param name="payload">The payload parameter.</param>
-    /// <returns>The operation result.</returns>
-    private static DecodedSimulatorRequest DecodeMcRequest(
-        MitsubishiClientOptions options,
-        byte[] payload)
-    {
-        ArgumentNullException.ThrowIfNull(payload);
-        if (options.FrameType == MitsubishiFrameType.OneE)
-        {
-            return DecodeLegacyMcRequest(options, payload);
-        }
-
-        var isAscii = options.DataCode == CommunicationDataCode.Ascii;
-        var commandOffset = (options.FrameType, isAscii) switch
-        {
-            (MitsubishiFrameType.ThreeE, false) => ThreeEBinaryCommandOffset,
-            (MitsubishiFrameType.FourE, false) => FourEBinaryCommandOffset,
-            (MitsubishiFrameType.ThreeE, true) => ThreeEAsciiCommandOffset,
-            (MitsubishiFrameType.FourE, true) => FourEAsciiCommandOffset,
-            _ => throw new ArgumentOutOfRangeException(nameof(options.FrameType)),
-        };
-        EnsureAvailable(
-            payload,
-            commandOffset,
-            isAscii
-                ? HexWordCharacterCount * ProtocolWordByteCount
-                : HexWordCharacterCount);
-        ushort command;
-        ushort subcommand;
-        int bodyOffset;
-        if (isAscii)
-        {
-            command = ParseHexUInt16(
-                payload.AsSpan(commandOffset, HexWordCharacterCount));
-            subcommand = ParseHexUInt16(
-                payload.AsSpan(
-                    commandOffset + HexWordCharacterCount,
-                    HexWordCharacterCount));
-            bodyOffset = commandOffset
-                + (HexWordCharacterCount * ProtocolWordByteCount);
-        }
-        else
-        {
-            command = ReadLittleEndianUInt16(payload, commandOffset);
-            subcommand = ReadLittleEndianUInt16(
-                payload,
-                commandOffset + ProtocolWordByteCount);
-            bodyOffset = commandOffset + HexWordCharacterCount;
-        }
-
-        return new(
-            command,
-            subcommand,
-            payload[bodyOffset..],
-            isAscii,
-            IsLegacy: false,
-            LegacyCommand: null);
-    }
-
-    /// <summary>Decodes a legacy 1E MC request frame.</summary>
-    /// <param name="options">The options parameter.</param>
-    /// <param name="payload">The payload parameter.</param>
-    /// <returns>The operation result.</returns>
-    private static DecodedSimulatorRequest DecodeLegacyMcRequest(
-        MitsubishiClientOptions options,
-        byte[] payload)
-    {
-        var isAscii = options.DataCode == CommunicationDataCode.Ascii;
-        EnsureAvailable(
-            payload,
-            0,
-            isAscii
-                ? HexWordCharacterCount * ProtocolWordByteCount
-                : HexWordCharacterCount);
-        var legacyCommand = isAscii
-            ? ParseHexByte(payload.AsSpan(0, HexByteCharacterCount))
-            : payload[0];
-        var bodyOffset = isAscii
-            ? HexWordCharacterCount * ProtocolWordByteCount
-            : HexWordCharacterCount;
-        var mapping = legacyCommand switch
-        {
-            0x00 => (MitsubishiCommandCodes.DeviceRead, (ushort)0x0000),
-            0x01 => (MitsubishiCommandCodes.DeviceRead, (ushort)0x0001),
-            0x02 => (MitsubishiCommandCodes.DeviceWrite, (ushort)0x0002),
-            0x03 => (MitsubishiCommandCodes.DeviceWrite, (ushort)0x0003),
-            0x06 => (MitsubishiCommandCodes.EntryMonitorDevice, (ushort)0x0000),
-            0x08 => (MitsubishiCommandCodes.ExecuteMonitor, (ushort)0x0000),
-            0x13 => (MitsubishiCommandCodes.RemoteRun, (ushort)0x0000),
-            0x14 => (MitsubishiCommandCodes.RemoteStop, (ushort)0x0000),
-            0x15 => (MitsubishiCommandCodes.ReadTypeName, (ushort)0x0000),
-            0x16 => (MitsubishiCommandCodes.LoopbackTest, (ushort)0x0000),
-            _ => ((ushort)0, (ushort)0),
-        };
-        return new(
-            mapping.Item1,
-            mapping.Item2,
-            payload[bodyOffset..],
-            isAscii,
-            IsLegacy: true,
-            legacyCommand);
     }
 
     /// <summary>Reads a protocol UInt16.</summary>
@@ -338,17 +443,20 @@ public sealed partial class MitsubishiSimulatorTransport
     /// <summary>Normalizes an ASCII serial request to its body text.</summary>
     /// <param name="payload">The payload parameter.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>byteCount &lt; MinimumSerialAsciiFrameByteCount || bytes[0] != 0x05</c>.</exception>
     private static string NormalizeSerialAsciiRequest(byte[] payload)
     {
         var bytes = new byte[payload.Length];
         var byteCount = 0;
         foreach (var value in payload)
         {
-            if (value is not (byte)'\r' and not (byte)'\n')
+            if (value is not (not (byte)'\r' and not (byte)'\n'))
             {
-                bytes[byteCount] = value;
-                byteCount++;
+                continue;
             }
+
+            bytes[byteCount] = value;
+            byteCount++;
         }
 
         if (byteCount < MinimumSerialAsciiFrameByteCount || bytes[0] != 0x05)
@@ -418,8 +526,7 @@ public sealed partial class MitsubishiSimulatorTransport
     {
         if (dataCode == CommunicationDataCode.Ascii)
         {
-            var characterCount = values.Length + (values.Length & 1);
-            var characters = new char[characterCount];
+            var characters = new char[(values.Length + (values.Length & 1))];
             for (var index = 0; index < values.Length; index++)
             {
                 characters[index] = values[index] ? '1' : '0';
@@ -501,58 +608,30 @@ public sealed partial class MitsubishiSimulatorTransport
     /// <summary>Parses two hexadecimal ASCII characters.</summary>
     /// <param name="value">The value parameter.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte ParseHexByte(ReadOnlySpan<byte> value) =>
         byte.Parse(Encoding.ASCII.GetString(value), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
     /// <summary>Parses two hexadecimal characters.</summary>
     /// <param name="value">The value parameter.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte ParseHexByte(ReadOnlySpan<char> value) =>
         byte.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
     /// <summary>Parses four hexadecimal ASCII characters.</summary>
     /// <param name="value">The value parameter.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort ParseHexUInt16(ReadOnlySpan<byte> value) =>
         ushort.Parse(Encoding.ASCII.GetString(value), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
     /// <summary>Parses four hexadecimal characters.</summary>
     /// <param name="value">The value parameter.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort ParseHexUInt16(ReadOnlySpan<char> value) =>
         ushort.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-
-    /// <summary>Ensures a requested span is present in a protocol buffer.</summary>
-    /// <param name="bytes">The bytes parameter.</param>
-    /// <param name="offset">The offset parameter.</param>
-    /// <param name="length">The length parameter.</param>
-    private static void EnsureAvailable(ReadOnlySpan<byte> bytes, int offset, int length)
-    {
-        if (offset >= 0 && length >= 0 && offset <= bytes.Length - length)
-        {
-            return;
-        }
-
-        throw new InvalidDataException("The Mitsubishi simulator received a truncated request frame.");
-    }
-
-    /// <summary>Returns the echoed data from an MC loopback request.</summary>
-    /// <param name="request">The decoded loopback request.</param>
-    /// <returns>The loopback data without its request length prefix.</returns>
-    private static byte[] ExecuteLoopback(DecodedSimulatorRequest request)
-    {
-        if (!request.IsAscii)
-        {
-            EnsureAvailable(request.Body, 0, ProtocolWordByteCount);
-            return request.Body[ProtocolWordByteCount..];
-        }
-
-        var lengthCharacterCount = request.IsLegacy
-            ? HexByteCharacterCount
-            : HexWordCharacterCount;
-        EnsureAvailable(request.Body, 0, lengthCharacterCount);
-        return request.Body[lengthCharacterCount..];
-    }
 
     /// <summary>Reads binary serial batch values.</summary>
     /// <param name="payload">The payload parameter.</param>
@@ -639,74 +718,5 @@ public sealed partial class MitsubishiSimulatorTransport
         var points = request.Body[offset];
         offset += ProtocolWordByteCount;
         return points == 0 ? MaximumLegacyPointCount : points;
-    }
-
-    /// <summary>Reads a device address from a decoded request body.</summary>
-    /// <param name="options">The options parameter.</param>
-    /// <param name="request">The request parameter.</param>
-    /// <param name="offset">The offset parameter.</param>
-    /// <returns>The operation result.</returns>
-    private static MitsubishiDeviceAddress ReadDeviceAddress(
-        MitsubishiClientOptions options,
-        DecodedSimulatorRequest request,
-        ref int offset)
-    {
-        if (request.IsAscii)
-        {
-            var numberLength = request.IsLegacy
-                ? LegacyAsciiDeviceNumberCharacterCount
-                : ModernAsciiDeviceNumberCharacterCount;
-            EnsureAvailable(
-                request.Body,
-                offset,
-                numberLength + HexByteCharacterCount);
-            var number = int.Parse(
-                Encoding.ASCII.GetString(request.Body, offset, numberLength),
-                NumberStyles.HexNumber,
-                CultureInfo.InvariantCulture);
-            offset += numberLength;
-            var symbol = Encoding.ASCII
-                .GetString(request.Body, offset, HexByteCharacterCount)
-                .TrimEnd('*', ' ');
-            offset += HexByteCharacterCount;
-            return CreateAddress(options, symbol, number);
-        }
-
-        if (request.IsLegacy)
-        {
-            EnsureAvailable(request.Body, offset, LegacyBinaryDeviceFieldByteCount);
-            var number = request.Body[offset]
-                | (request.Body[offset + 1] << BitsPerByte)
-                | (request.Body[offset + ProtocolWordByteCount] << BitsPerTwoBytes)
-                | (request.Body[offset + ModernBinaryDeviceNumberByteCount] << BitsPerThreeBytes);
-            offset += ModernBinaryDeviceFieldByteCount;
-            var code = ReadLittleEndianUInt16(request.Body, ref offset);
-            foreach (var metadata in MitsubishiDeviceAddress.Metadata.Values)
-            {
-                if (metadata.AsciiCode == code)
-                {
-                    return CreateAddress(options, metadata.Symbol, number);
-                }
-            }
-
-            throw new InvalidDataException($"Unsupported legacy Mitsubishi device code 0x{code:X4}.");
-        }
-
-        EnsureAvailable(request.Body, offset, ModernBinaryDeviceFieldByteCount);
-        var modernNumber = request.Body[offset]
-            | (request.Body[offset + 1] << BitsPerByte)
-            | (request.Body[offset + ProtocolWordByteCount] << BitsPerTwoBytes);
-        offset += ModernBinaryDeviceNumberByteCount;
-        var binaryCode = request.Body[offset];
-        offset++;
-        foreach (var metadata in MitsubishiDeviceAddress.Metadata.Values)
-        {
-            if ((byte)metadata.BinaryCode == binaryCode)
-            {
-                return CreateAddress(options, metadata.Symbol, modernNumber);
-            }
-        }
-
-        throw new InvalidDataException($"Unsupported Mitsubishi device code 0x{binaryCode:X2}.");
     }
 }

@@ -34,7 +34,7 @@ internal sealed class ModbusAsciiTransport : ModbusSerialTransport
 
         var msgFrameAscii = ModbusUtility.GetAsciiBytes(msgFrame);
         var lrcAscii = ModbusUtility.GetAsciiBytes(ModbusUtility.CalculateLrc(msgFrame));
-        var newLineAsciiBytes = new byte[] { (byte)'\r', (byte)'\n' };
+        var newLineAsciiBytes = new[] { (byte)'\r', (byte)'\n' };
 
         using var frame = new MemoryStream(1 + msgFrameAscii.Length + lrcAscii.Length + newLineAsciiBytes.Length);
         frame.WriteByte((byte)':');
@@ -56,6 +56,7 @@ internal sealed class ModbusAsciiTransport : ModbusSerialTransport
 
     /// <summary>Executes the Read Request Response operation.</summary>
     /// <returns>The result.</returns>
+    /// <exception cref="IOException">Thrown when <c>frame.Length &lt; 3</c>.</exception>
     internal async Task<byte[]> ReadRequestResponseAsync()
     {
         // read message frame, removing frame start ':'

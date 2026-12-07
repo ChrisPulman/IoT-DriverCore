@@ -19,6 +19,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="RequestDestinationModuleIoNumber">The RequestDestinationModuleIoNumber parameter.</param>
 /// <param name="RequestDestinationModuleStationNumber">The RequestDestinationModuleStationNumber parameter.</param>
 /// <param name="SelfStationNumber">The SelfStationNumber parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiSerialRoute: {ToString(),nq}")]
 public sealed record MitsubishiSerialRoute(
     byte StationNumber,
     byte NetworkNumber,

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Enums;
@@ -140,6 +141,7 @@ public sealed class OmronPlcRxPollingSimulatorTests
 
     /// <summary>Verifies the serial facade constructor rejects a null options object.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Test]
     public Task Driver_SerialConstructorRejectsNullOptionsAsync() =>
         AssertThrowsAsync<ArgumentNullException>(
@@ -164,12 +166,7 @@ public sealed class OmronPlcRxPollingSimulatorTests
             LocalNode,
             RemoteNode,
             ConnectionMethod.TCP,
-            IPAddress.Loopback.ToString())
-        {
-            Port = 1,
-            Timeout = PollIntervalMilliseconds,
-            Retries = 0,
-        };
+            IPAddress.Loopback.ToString()) { Port = 1, Timeout = PollIntervalMilliseconds, Retries = 0, };
         var driver = new OmronPlcRx(
             options,
             TimeSpan.FromMilliseconds(PollIntervalMilliseconds));
@@ -191,12 +188,8 @@ public sealed class OmronPlcRxPollingSimulatorTests
                 LocalNode,
                 RemoteNode,
                 ConnectionMethod.UDP,
-                IPAddress.Loopback.ToString())
-            {
-                Timeout = TimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+                IPAddress.Loopback.ToString()) { Timeout = TimeoutMilliseconds, Retries = 0, },
+            channel.Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",
@@ -220,6 +213,7 @@ public sealed class OmronPlcRxPollingSimulatorTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {

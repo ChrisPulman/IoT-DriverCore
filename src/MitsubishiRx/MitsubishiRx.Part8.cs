@@ -18,7 +18,8 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the ParseLoopback operation.</summary>
     /// <param name="raw">The raw parameter.</param>
     /// <returns>The ParseLoopback operation result.</returns>
-    private Responce<byte[]> ParseLoopback(Responce<byte[]> raw)
+    /// <exception cref="InvalidOperationException">Thrown when <c>raw.Value.Length &lt; 2</c>.</exception>
+    internal Responce<byte[]> ParseLoopback(Responce<byte[]> raw)
     {
         if (!raw.IsSucceed || raw.Value is null)
         {
@@ -85,7 +86,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="raw">The raw parameter.</param>
     /// <param name="expectedWordCount">The expectedWordCount parameter.</param>
     /// <returns>The ParseWords operation result.</returns>
-    private Responce<ushort[]> ParseWords(Responce<byte[]> raw, int? expectedWordCount = null)
+    internal Responce<ushort[]> ParseWords(Responce<byte[]> raw, int? expectedWordCount = null)
     {
         if (!raw.IsSucceed || raw.Value is null)
         {
@@ -107,7 +108,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the GetOneEExpectedLength operation.</summary>
     /// <param name="length">The length parameter.</param>
     /// <returns>The GetOneEExpectedLength operation result.</returns>
-    private int? GetOneEExpectedLength(int length)
+    internal int? GetOneEExpectedLength(int length)
     {
         if (Options.TransportKind == MitsubishiTransportKind.Serial)
         {
@@ -117,44 +118,41 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         return Options.FrameType == MitsubishiFrameType.OneE ? length : null;
     }
 
+    /// <summary>Executes the GetSerialExpectedWordCount operation.</summary>
+    /// <param name="wordCount">The wordCount parameter.</param>
+    /// <returns>The GetSerialExpectedWordCount operation result.</returns>
+    internal int? GetSerialExpectedWordCount(int wordCount) =>
+        Options.TransportKind == MitsubishiTransportKind.Serial ? wordCount : null;
+
     /// <summary>Executes the GetFixedResponseLength operation.</summary>
     /// <param name="request">The request parameter.</param>
     /// <returns>The GetFixedResponseLength operation result.</returns>
-    private int? GetFixedResponseLength(MitsubishiRawCommandRequest request)
-    {
-        return Options.TransportKind == MitsubishiTransportKind.Serial
-            ? null
-            : MitsubishiProtocolEncoding.GetFixedResponseLength(
+    private int? GetFixedResponseLength(MitsubishiRawCommandRequest request) => Options.TransportKind == MitsubishiTransportKind.Serial
+        ? null
+        : MitsubishiProtocolEncoding.GetFixedResponseLength(
                 Options.FrameType,
                 Options.DataCode,
                 request.Command,
                 request.ResolvedBody.Count);
-    }
 
     /// <summary>Executes the EncodeRawRequest operation.</summary>
     /// <param name="request">The request parameter.</param>
     /// <returns>The EncodeRawRequest operation result.</returns>
-    private byte[] EncodeRawRequest(MitsubishiRawCommandRequest request)
-    {
-        return Options.TransportKind == MitsubishiTransportKind.Serial
-            ? MitsubishiSerialProtocolEncoding.EncodeRawRequest(Options, request)
-            : MitsubishiProtocolEncoding.Encode(Options, request);
-    }
+    private byte[] EncodeRawRequest(MitsubishiRawCommandRequest request) => Options.TransportKind == MitsubishiTransportKind.Serial
+        ? MitsubishiSerialProtocolEncoding.EncodeRawRequest(Options, request)
+        : MitsubishiProtocolEncoding.Encode(Options, request);
 
     /// <summary>Executes the EncodeWordReadRequest operation.</summary>
     /// <param name="address">The address parameter.</param>
     /// <param name="points">The points parameter.</param>
     /// <returns>The EncodeWordReadRequest operation result.</returns>
-    private byte[] EncodeWordReadRequest(MitsubishiDeviceAddress address, int points)
-    {
-        return Options.TransportKind == MitsubishiTransportKind.Serial
-            ? MitsubishiSerialProtocolEncoding.EncodeWordReadRequest(Options, address, points)
-            : MitsubishiProtocolEncoding.EncodeDeviceBatchRead(
+    private byte[] EncodeWordReadRequest(MitsubishiDeviceAddress address, int points) => Options.TransportKind == MitsubishiTransportKind.Serial
+        ? MitsubishiSerialProtocolEncoding.EncodeWordReadRequest(Options, address, points)
+        : MitsubishiProtocolEncoding.EncodeDeviceBatchRead(
                 Options,
                 address,
                 points,
                 bitUnits: false);
-    }
 
     /// <summary>Executes the EncodeWordWriteRequest operation.</summary>
     /// <param name="address">The address parameter.</param>
@@ -186,16 +184,13 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="address">The address parameter.</param>
     /// <param name="points">The points parameter.</param>
     /// <returns>The EncodeBitReadRequest operation result.</returns>
-    private byte[] EncodeBitReadRequest(MitsubishiDeviceAddress address, int points)
-    {
-        return Options.TransportKind == MitsubishiTransportKind.Serial
-            ? MitsubishiSerialProtocolEncoding.EncodeBitReadRequest(Options, address, points)
-            : MitsubishiProtocolEncoding.EncodeDeviceBatchRead(
+    private byte[] EncodeBitReadRequest(MitsubishiDeviceAddress address, int points) => Options.TransportKind == MitsubishiTransportKind.Serial
+        ? MitsubishiSerialProtocolEncoding.EncodeBitReadRequest(Options, address, points)
+        : MitsubishiProtocolEncoding.EncodeDeviceBatchRead(
                 Options,
                 address,
                 points,
                 bitUnits: true);
-    }
 
     /// <summary>Executes the EncodeBitWriteRequest operation.</summary>
     /// <param name="address">The address parameter.</param>
@@ -226,18 +221,9 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the EncodeLoopbackRequest operation.</summary>
     /// <param name="data">The data parameter.</param>
     /// <returns>The EncodeLoopbackRequest operation result.</returns>
-    private byte[] EncodeLoopbackRequest(byte[] data)
-    {
-        return Options.TransportKind == MitsubishiTransportKind.Serial
-            ? MitsubishiSerialProtocolEncoding.EncodeLoopbackRequest(Options, data)
-            : MitsubishiProtocolEncoding.EncodeLoopback(Options, data);
-    }
-
-    /// <summary>Executes the GetSerialExpectedWordCount operation.</summary>
-    /// <param name="wordCount">The wordCount parameter.</param>
-    /// <returns>The GetSerialExpectedWordCount operation result.</returns>
-    private int? GetSerialExpectedWordCount(int wordCount) =>
-        Options.TransportKind == MitsubishiTransportKind.Serial ? wordCount : null;
+    private byte[] EncodeLoopbackRequest(byte[] data) => Options.TransportKind == MitsubishiTransportKind.Serial
+        ? MitsubishiSerialProtocolEncoding.EncodeLoopbackRequest(Options, data)
+        : MitsubishiProtocolEncoding.EncodeLoopback(Options, data);
 
     /// <summary>Executes the ValidateTagDatabase operation.</summary>
     /// <param name="database">The database parameter.</param>
@@ -288,6 +274,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the GetRequiredTag operation.</summary>
     /// <param name="tagName">The tagName parameter.</param>
     /// <returns>The GetRequiredTag operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>TagDatabase</c> is <see langword="null"/>.</exception>
     private MitsubishiTagDefinition GetRequiredTag(string tagName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
@@ -300,6 +287,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
 
     /// <summary>Executes the GetRequiredTagDatabase operation.</summary>
     /// <returns>The GetRequiredTagDatabase operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>TagDatabase</c> is <see langword="null"/>.</exception>
     private MitsubishiTagDatabase GetRequiredTagDatabase() =>
         TagDatabase
         ?? throw new InvalidOperationException(

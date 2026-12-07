@@ -12,14 +12,14 @@ namespace IoT.Driver.TwinCATRx;
 public enum InMemoryAdsOperation
 {
     /// <summary>A connection or reconnection operation.</summary>
-    Connect,
+    Connect = 0,
 
     /// <summary>A symbol read operation.</summary>
-    Read,
+    Read = 1,
 
     /// <summary>A symbol write operation.</summary>
-    Write,
+    Write = 2,
 
     /// <summary>A configured notification publication.</summary>
-    Notification,
+    Notification = 3,
 }

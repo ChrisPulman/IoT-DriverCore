@@ -18,6 +18,7 @@ namespace IoT.Driver.ModbusRx.Reactive;
 namespace IoT.Driver.ModbusRx;
 #endif
     /// <summary>Writes observable values to TCP slave data stores.</summary>
+    [System.Diagnostics.DebuggerDisplay("ModbusTcpSlaveExtensions: {_unitIdentifier}")]
     public sealed class ModbusTcpSlaveExtensions
     {
         /// <summary>Stores the Modbus unit identifier.</summary>
@@ -31,33 +32,30 @@ namespace IoT.Driver.ModbusRx;
 
         /// <summary>Initializes a new instance of the <see cref="ModbusTcpSlaveExtensions"/> class.</summary>
         /// <param name="unitIdentifier">The Modbus unit identifier used by write requests.</param>
-        public ModbusTcpSlaveExtensions(byte unitIdentifier)
-        {
-            _unitIdentifier = unitIdentifier;
-        }
+        public ModbusTcpSlaveExtensions(byte unitIdentifier) => _unitIdentifier = unitIdentifier;
 
-        /// <summary>Writes the Input Registers.</summary>
-        /// <param name="slave">The extension receiver.</param>
-        /// <param name="startAddress">The start address.</param>
-        /// <param name="valuesToWrite">The values to write.</param>
-        /// <returns>Observable ModbusTcpSlave.</returns>
+    /// <summary>Writes the Input Registers.</summary>
+    /// <param name="slave">The extension receiver.</param>
+    /// <param name="startAddress">The start address.</param>
+    /// <param name="valuesToWrite">The values to write.</param>
+    /// <returns>Observable ModbusTcpSlave.</returns>
         public IObservable<ModbusTcpSlave> WriteInputRegisters(
-            IObservable<ModbusTcpSlave> slave,
-            ushort startAddress,
-            IObservable<ushort[]> valuesToWrite)
-        {
-            _ = slave.CombineLatest(
-                valuesToWrite,
-                static (currentSlave, data) => (currentSlave, data)).Subscribe(source =>
-                    ModbusSlave.WriteMultipleRegisters(
-                        new(
-                            _unitIdentifier,
-                            startAddress,
-                            new RegisterCollection(source.data)),
-                        source.currentSlave.DataStore,
-                        source.currentSlave.DataStore.InputRegisters));
-            return slave;
-        }
+                IObservable<ModbusTcpSlave> slave,
+                ushort startAddress,
+                IObservable<ushort[]> valuesToWrite)
+            {
+                _ = slave.CombineLatest(
+                    valuesToWrite,
+                    static (currentSlave, data) => (currentSlave, data)).Subscribe(source =>
+                        ModbusSlave.WriteMultipleRegisters(
+                            new(
+                                _unitIdentifier,
+                                startAddress,
+                                new RegisterCollection(source.data)),
+                            source.currentSlave.DataStore,
+                            source.currentSlave.DataStore.InputRegisters));
+                return slave;
+            }
 
         /// <summary>Writes the holding registers.</summary>
         /// <param name="slave">The extension receiver.</param>

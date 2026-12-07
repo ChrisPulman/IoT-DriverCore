@@ -210,6 +210,7 @@ SignedTotal,D700,int32,2,utf8,items,true,bigendian
 
     /// <summary>Executes the CsvImportRejectsUnsupportedByteOrderValues operation.</summary>
     /// <returns>The CsvImportRejectsUnsupportedByteOrderValues operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     [Test]
     internal async Task CsvImportRejectsUnsupportedByteOrderValuesAsync()
     {

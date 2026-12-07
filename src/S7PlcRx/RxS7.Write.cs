@@ -55,14 +55,14 @@ public partial class RxS7
     }
 
     /// <summary>Writes bytes to the specified data block starting at the given byte address.</summary>
-    /// <remarks>The method writes the bytes in chunks, with each chunk containing up to 200 bytes. If an
-    /// error occurs during writing, the operation stops and returns false.</remarks>
     /// <param name="tag">The tag to which the bytes will be written.</param>
     /// <param name="bytes">The list of bytes to write to the data block. Cannot be null or empty.</param>
     /// <param name="db">The data block number within the tag where the bytes will be written.</param>
     /// <param name="startByteAdr">The starting byte address within the data block at which to begin writing. Defaults
     /// to 0.</param>
     /// <returns>true if all bytes are written successfully; otherwise, false.</returns>
+    /// <remarks>The method writes the bytes in chunks, with each chunk containing up to 200 bytes. If an
+    /// error occurs during writing, the operation stops and returns false.</remarks>
     private bool WriteMultipleBytes(Tag tag, List<byte> bytes, int db, int startByteAdr = 0)
     {
         var errCode = false;
@@ -93,15 +93,15 @@ public partial class RxS7
     }
 
     /// <summary>Writes the specified tag value to the PLC memory area identified by its address.</summary>
-    /// <remarks>Supported address formats include data blocks (e.g., DBB, DBW, DBD, DBX, DBS), inputs (E or
-    /// I), outputs (A or O), memory (M), timers (T), and counters (C or Z). The method validates address syntax and bit
-    /// ranges, and updates error state if parsing fails. If the tag is null or the address is invalid, the method
-    /// returns false and sets error information.</remarks>
     /// <param name="tag">The tag containing the address and value to write. The address must be in a supported PLC
     /// address format.
     /// Cannot
     /// be null.</param>
     /// <returns>true if the value was successfully written to the PLC; otherwise, false.</returns>
+    /// <remarks>Supported address formats include data blocks (e.g., DBB, DBW, DBD, DBX, DBS), inputs (E or
+    /// I), outputs (A or O), memory (M), timers (T), and counters (C or Z). The method validates address syntax and bit
+    /// ranges, and updates error state if parsing fails. If the tag is null or the address is invalid, the method
+    /// returns false and sets error information.</remarks>
     private bool WriteString(Tag? tag)
     {
         if (tag is null)
@@ -147,6 +147,7 @@ public partial class RxS7
     /// <param name="tag">The tag to write.</param>
     /// <param name="tagAddress">The normalized tag address.</param>
     /// <returns>true if the write succeeds; otherwise, false.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>strings.Length &lt; DataBlockAddressComponentCount</c>.</exception>
     private bool WriteDataBlockAddress(Tag tag, string tagAddress)
     {
         var strings = tagAddress.Split(['.']);
@@ -190,6 +191,7 @@ public partial class RxS7
     /// <param name="tag">The tag to write.</param>
     /// <param name="tagAddress">The normalized tag address.</param>
     /// <returns>true if the write succeeds; otherwise, false.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private bool WriteSpecialOrBitAddress(Tag tag, string tagAddress) => tagAddress[..1] switch
     {
         "E" or "I" => WriteBitAddress(tag, tagAddress, DataType.Input),
@@ -205,6 +207,7 @@ public partial class RxS7
     /// <param name="tagAddress">The normalized tag address.</param>
     /// <param name="writeDataType">The data area type.</param>
     /// <returns>true if the write succeeds; otherwise, false.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>decimalPointIndex == -1</c>.</exception>
     private bool WriteBitAddress(Tag tag, string tagAddress, DataType writeDataType)
     {
         var addressLocation = tagAddress[1..];

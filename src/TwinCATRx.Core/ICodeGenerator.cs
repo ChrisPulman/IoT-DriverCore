@@ -27,8 +27,8 @@ public interface ICodeGenerator : IDisposable
 
     /// <summary>Creates the c sharp code.</summary>
     /// <param name="selectedTN">The selected tn.</param>
-    /// <returns>A Value.</returns>
     /// <param name="isTwinCat3">Whether TwinCAT 3 conventions are used.</param>
+    /// <returns>A Value.</returns>
     bool CreateCSharpCode(INodeEmulator selectedTN, bool isTwinCat3);
 
     /// <summary>Creates the c sharp code.</summary>
@@ -47,9 +47,9 @@ public interface ICodeGenerator : IDisposable
     /// <summary>Creates the c sharp code.</summary>
     /// <param name="selectedTN">The selected tn.</param>
     /// <param name="fileName">Name of the file.</param>
-    /// <returns>A Value.</returns>
     /// <param name="isTwinCat3">Whether TwinCAT 3 conventions are used.</param>
     /// <param name="classNamespace">The namespace for generated types.</param>
+    /// <returns>A Value.</returns>
     bool CreateCSharpCode(
         INodeEmulator selectedTN,
         string fileName,
@@ -69,9 +69,9 @@ public interface ICodeGenerator : IDisposable
 
     /// <summary>Creates the c sharp code string.</summary>
     /// <param name="selectedTN">The selected tn.</param>
-    /// <returns>A Value.</returns>
     /// <param name="isTwinCat3">Whether TwinCAT 3 conventions are used.</param>
     /// <param name="classNamespace">The namespace for generated types.</param>
+    /// <returns>A Value.</returns>
     string CreateCSharpCodeString(
         INodeEmulator? selectedTN,
         bool isTwinCat3,

@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Describes an immutable logical tag group.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagGroup: {Name}")]
 public sealed class LogicalTagGroup
 {
     /// <summary>Initializes a new instance of the <see cref="LogicalTagGroup"/> class with a name only.</summary>

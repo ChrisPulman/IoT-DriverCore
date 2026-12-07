@@ -12,11 +12,11 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 public enum SymbolTableFormat
 {
     /// <summary>CSV format.</summary>
-    Csv,
+    Csv = 0,
 
     /// <summary>JSON format.</summary>
-    Json,
+    Json = 1,
 
     /// <summary>XML format.</summary>
-    Xml,
+    Xml = 2,
 }

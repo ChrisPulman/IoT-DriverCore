@@ -2,7 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Signals;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -207,40 +207,24 @@ public sealed class CoreBehaviorTests
     /// <param name="value">The boxed value.</param>
     /// <param name="type">The declared value type.</param>
     /// <returns>The unsigned integral value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong GetUnsignedIntegralValue(object value, Type type) =>
-        (ulong)InvokePrivate(nameof(GetUnsignedIntegralValue), value, type);
+        PlcController.GetUnsignedIntegralValue(value, type);
 
     /// <summary>Invokes the private unsigned integral converter.</summary>
     /// <param name="value">The unsigned integral value.</param>
     /// <param name="type">The target value type.</param>
     /// <returns>The converted value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static object ConvertUnsignedIntegralValue(ulong value, Type type) =>
-        InvokePrivate(nameof(ConvertUnsignedIntegralValue), value, type);
+        PlcController.ConvertUnsignedIntegralValue(value, type);
 
     /// <summary>Invokes the private bit-index validator.</summary>
     /// <param name="type">The declared value type.</param>
     /// <param name="bit">The bit index.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void ValidateBitIndex(Type type, int bit) =>
-        _ = InvokePrivate(nameof(ValidateBitIndex), type, bit);
-
-    /// <summary>Invokes a private static method on the PLC controller facade.</summary>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The method result.</returns>
-    private static object InvokePrivate(string methodName, params object[] arguments)
-    {
-        try
-        {
-            var method = typeof(PlcController).GetMethod(methodName, BindingFlags.NonPublic | BindingFlags.Static)
-                ?? throw new MissingMethodException(typeof(PlcController).FullName, methodName);
-
-            return method.Invoke(null, arguments) ?? DBNull.Value;
-        }
-        catch (TargetInvocationException ex) when (ex.InnerException is not null)
-        {
-            throw ex.InnerException;
-        }
-    }
+        PlcController.ValidateBitIndex(type, bit);
 
     /// <summary>Nested test value with string properties.</summary>
     private sealed class NestedValue
@@ -294,22 +278,28 @@ public sealed class CoreBehaviorTests
 
         PlcTagWrapper IPlcTag.ValueManager => null!;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Abort() => 0;
 
         void IDisposable.Dispose()
         {
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetSize() => ByteBitWidth;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetStatus() => PlcTagStatus.StatusOK;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Lock() => PlcTagStatus.StatusOK;
 
         PlcTagResult IPlcTag.Read() => null!;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Unlock() => PlcTagStatus.StatusOK;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         PlcTagResult IPlcTag.Write() => ((IPlcTag)this).Read();
     }
 }

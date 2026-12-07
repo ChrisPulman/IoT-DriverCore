@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using SystemDateTime = System.DateTime;
 using SystemDateTimeOffset = System.DateTimeOffset;
 using SystemTimeSpan = System.TimeSpan;
@@ -78,11 +79,13 @@ public static class DateTimeLong
     /// <summary>Parses a <see cref="System.DateTimeOffset" /> value from bytes.</summary>
     /// <param name="bytes">Input bytes read from PLC.</param>
     /// <returns>A value representing the date and time read from the PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SystemDateTimeOffset FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Parses a <see cref="System.DateTimeOffset" /> value from a span.</summary>
     /// <param name="bytes">Input bytes span read from PLC.</param>
     /// <returns>A value representing the date and time read from the PLC.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length &lt; TypeLengthInBytes</c>.</exception>
     public static SystemDateTimeOffset FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < TypeLengthInBytes)
@@ -99,11 +102,13 @@ public static class DateTimeLong
     /// <summary>Parses an array of <see cref="T:System.DateTime" /> values from bytes.</summary>
     /// <param name="bytes">Input bytes read from PLC.</param>
     /// <returns>An array of <see cref="T:System.DateTime" /> objects representing the values read from PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SystemDateTimeOffset[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Parses an array of <see cref="T:System.DateTime" /> values from a span.</summary>
     /// <param name="bytes">Input bytes span read from PLC.</param>
     /// <returns>An array of <see cref="T:System.DateTime" /> objects representing the values read from PLC.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length % TypeLengthInBytes != 0</c>.</exception>
     public static SystemDateTimeOffset[] ToArray(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length % TypeLengthInBytes != 0)
@@ -173,6 +178,8 @@ public static class DateTimeLong
     /// <summary>Converts a <see cref="T:System.DateTime" /> value to a span.</summary>
     /// <param name="dateTime">The DateTime value to convert.</param>
     /// <param name="destination">The destination span.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>destination.Length &lt; TypeLengthInBytes</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>dateTime &lt; SpecMinimumDateTime</c>.</exception>
     public static void ToSpan(SystemDateTimeOffset dateTime, Span<byte> destination)
     {
         if (destination.Length < TypeLengthInBytes)
@@ -228,6 +235,7 @@ public static class DateTimeLong
     /// <summary>Converts multiple DateTime values to the specified span.</summary>
     /// <param name="dateTimes">The DateTime values.</param>
     /// <param name="destination">The destination span.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>destination.Length &lt; dateTimes.Length * TypeLengthInBytes</c>.</exception>
     public static void ToSpan(ReadOnlySpan<SystemDateTimeOffset> dateTimes, Span<byte> destination)
     {
         if (destination.Length < dateTimes.Length * TypeLengthInBytes)
@@ -244,6 +252,7 @@ public static class DateTimeLong
     /// <summary>Stores the f ro ms pa ni m p l value.</summary>
     /// <param name="bytes">The b yt e s value.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length &lt; TypeLengthInBytes</c>.</exception>
     private static SystemDateTime FromSpanImpl(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < TypeLengthInBytes)
@@ -289,6 +298,7 @@ public static class DateTimeLong
     /// <param name="max">The m a x value.</param>
     /// <param name="field">The f ie l d value.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>input.CompareTo(min) &lt; 0</c>.</exception>
     private static T AssertRangeInclusive<T>(T input, T min, T max, string field)
         where T : IComparable<T>
     {

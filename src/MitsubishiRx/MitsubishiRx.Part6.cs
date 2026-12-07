@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 #if REACTIVE_SHIM
@@ -23,13 +24,130 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="words">The words parameter.</param>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The ConvertToUInt32 operation result.</returns>
-    private static uint ConvertToUInt32(ushort[] words, MitsubishiTagDefinition tag)
+    internal static uint ConvertToUInt32(ushort[] words, MitsubishiTagDefinition tag)
     {
         EnsureWordCount(words, MitsubishiNumericConstants.Two, tag.Name);
         return tag.ByteOrder == MitsubishiMessages.BigEndian
             ? unchecked((uint)((words[0] << 16) | words[1]))
             : unchecked((uint)(words[0] | (words[1] << 16)));
     }
+
+    /// <summary>Executes the ConvertFromUInt32 operation.</summary>
+    /// <param name="value">The value parameter.</param>
+    /// <param name="tag">The tag parameter.</param>
+    /// <returns>The ConvertFromUInt32 operation result.</returns>
+    internal static ushort[] ConvertFromUInt32(uint value, MitsubishiTagDefinition tag) =>
+        tag.ByteOrder == MitsubishiMessages.BigEndian
+            ? [unchecked((ushort)(value >> 16)), unchecked((ushort)(value & 0xFFFF))]
+            : [unchecked((ushort)(value & 0xFFFF)), unchecked((ushort)(value >> 16))];
+
+    /// <summary>Executes the DecodeStringFromWords operation.</summary>
+    /// <param name="words">The words parameter.</param>
+    /// <param name="tag">The tag parameter.</param>
+    /// <returns>The DecodeStringFromWords operation result.</returns>
+    internal static string DecodeStringFromWords(ushort[] words, MitsubishiTagDefinition tag)
+    {
+        var bytes = new byte[words.Length * MitsubishiNumericConstants.Two];
+        for (var index = 0; index < words.Length; index++)
+        {
+            var span = bytes.AsSpan(index * MitsubishiNumericConstants.Two, MitsubishiNumericConstants.Two);
+            if (tag.ByteOrder == MitsubishiMessages.BigEndian)
+            {
+                BinaryPrimitives.WriteUInt16BigEndian(span, words[index]);
+            }
+            else
+            {
+                BinaryPrimitives.WriteUInt16LittleEndian(span, words[index]);
+            }
+        }
+
+        return GetTextEncoding(tag).GetString(bytes).TrimEnd('\0');
+    }
+
+    /// <summary>Executes the CanWriteTagValue operation.</summary>
+    /// <param name="tag">The tag parameter.</param>
+    /// <param name="value">The value parameter.</param>
+    /// <param name="error">The error parameter.</param>
+    /// <returns>The CanWriteTagValue operation result.</returns>
+    internal static bool CanWriteTagValue(
+        MitsubishiTagDefinition tag,
+        object? value,
+        out string? error)
+    {
+        if (value is null)
+        {
+            error = $"Tag '{tag.Name}' cannot be written with a null value.";
+            return false;
+        }
+
+        var ok = tag.DataType switch
+        {
+            "Bit" => value is bool,
+            "String" => value is string,
+            "Float" => value is float,
+            "DWord" or "UInt32" => value is uint,
+            "Int32" => value is int,
+            "Int16" => value is short,
+            "UInt16" => value is ushort,
+            _ when HasEngineeringMetadata(tag) => value is double,
+            _ => value is ushort,
+        };
+        error = ok
+            ? null
+            : $"Tag '{tag.Name}' expects a value compatible with DataType "
+              + $"'{tag.DataType ?? "Word"}', but received '{value.GetType().Name}'.";
+        return ok;
+    }
+
+    /// <summary>Executes the ValidateRolloutPolicy operation.</summary>
+    /// <param name="diff">The diff parameter.</param>
+    /// <param name="policy">The policy parameter.</param>
+    /// <returns>The ValidateRolloutPolicy operation result.</returns>
+    internal static Responce ValidateRolloutPolicy(
+        MitsubishiTagDatabaseDiff diff,
+        MitsubishiTagRolloutPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(diff);
+        if (policy == MitsubishiTagRolloutPolicy.AllowAll)
+        {
+            return new Responce().EndTime();
+        }
+
+        if (policy == MitsubishiTagRolloutPolicy.SafeMetadataAndGroups)
+        {
+            var disallowed =
+                diff.ChangeKinds
+                & (
+                    MitsubishiSchemaChangeKind.AddressChange
+                    | MitsubishiSchemaChangeKind.DataTypeChange
+                    | MitsubishiSchemaChangeKind.StructureChange);
+            return disallowed == MitsubishiSchemaChangeKind.None
+                ? new Responce().EndTime()
+                : new Responce().Fail(
+                    $"Rollout policy '{policy}' rejected schema changes: {disallowed}.");
+        }
+
+        return new Responce().Fail($"Unsupported rollout policy '{policy}'.");
+    }
+
+    /// <summary>Executes the ReadNumericTagValue operation.</summary>
+    /// <param name="tag">The tag parameter.</param>
+    /// <param name="words">The words parameter.</param>
+    /// <returns>The ReadNumericTagValue operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
+    internal static double ReadNumericTagValue(MitsubishiTagDefinition tag, ushort[] words) =>
+        tag.DataType switch
+        {
+            null or "Word" => tag.Signed ? unchecked((short)words[0]) : words[0],
+            "Int16" => unchecked((short)words[0]),
+            "UInt16" => words[0],
+            "DWord" => unchecked((uint)(words[0] | (words[1] << 16))),
+            "Int32" => ConvertToInt32(words, tag),
+            "UInt32" => ConvertToUInt32(words, tag),
+            "Float" => ConvertToFloat(words, tag),
+            _ => throw new InvalidOperationException(
+                $"Numeric conversion is not supported for DataType '{tag.DataType}'."),
+        };
 
     /// <summary>Executes the ConvertToInt32 operation.</summary>
     /// <param name="words">The words parameter.</param>
@@ -50,19 +168,11 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
             : [unchecked((ushort)(raw & 0xFFFF)), unchecked((ushort)(raw >> 16))];
     }
 
-    /// <summary>Executes the ConvertFromUInt32 operation.</summary>
-    /// <param name="value">The value parameter.</param>
-    /// <param name="tag">The tag parameter.</param>
-    /// <returns>The ConvertFromUInt32 operation result.</returns>
-    private static ushort[] ConvertFromUInt32(uint value, MitsubishiTagDefinition tag) =>
-        tag.ByteOrder == MitsubishiMessages.BigEndian
-            ? [unchecked((ushort)(value >> 16)), unchecked((ushort)(value & 0xFFFF))]
-            : [unchecked((ushort)(value & 0xFFFF)), unchecked((ushort)(value >> 16))];
-
     /// <summary>Executes the ConvertFromFloat operation.</summary>
     /// <param name="value">The value parameter.</param>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The ConvertFromFloat operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort[] ConvertFromFloat(float value, MitsubishiTagDefinition tag) =>
         ConvertFromInt32(BitConverter.SingleToInt32Bits(value), tag);
 
@@ -70,6 +180,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="words">The words parameter.</param>
     /// <param name="requiredCount">The requiredCount parameter.</param>
     /// <param name="tagName">The tagName parameter.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static void EnsureWordCount(ushort[] words, int requiredCount, string tagName)
     {
         if (words.Length >= requiredCount)
@@ -81,34 +192,12 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
             $"Tag '{tagName}' requires at least {requiredCount} word(s), but only {words.Length} were read.");
     }
 
-    /// <summary>Executes the DecodeStringFromWords operation.</summary>
-    /// <param name="words">The words parameter.</param>
-    /// <param name="tag">The tag parameter.</param>
-    /// <returns>The DecodeStringFromWords operation result.</returns>
-    private static string DecodeStringFromWords(ushort[] words, MitsubishiTagDefinition tag)
-    {
-        var bytes = new byte[words.Length * MitsubishiNumericConstants.Two];
-        for (var index = 0; index < words.Length; index++)
-        {
-            var span = bytes.AsSpan(index * MitsubishiNumericConstants.Two, MitsubishiNumericConstants.Two);
-            if (tag.ByteOrder == MitsubishiMessages.BigEndian)
-            {
-                BinaryPrimitives.WriteUInt16BigEndian(span, words[index]);
-            }
-            else
-            {
-                BinaryPrimitives.WriteUInt16LittleEndian(span, words[index]);
-            }
-        }
-
-        return GetTextEncoding(tag).GetString(bytes).TrimEnd('\0');
-    }
-
     /// <summary>Executes the EncodeStringWords operation.</summary>
     /// <param name="value">The value parameter.</param>
     /// <param name="wordLength">The wordLength parameter.</param>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The EncodeStringWords operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>bytes.Length &gt; maxBytes</c>.</exception>
     private static ushort[] EncodeStringWords(
         string value,
         int wordLength,
@@ -138,41 +227,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         return words;
     }
 
-    /// <summary>Executes the CanWriteTagValue operation.</summary>
-    /// <param name="tag">The tag parameter.</param>
-    /// <param name="value">The value parameter.</param>
-    /// <param name="error">The error parameter.</param>
-    /// <returns>The CanWriteTagValue operation result.</returns>
-    private static bool CanWriteTagValue(
-        MitsubishiTagDefinition tag,
-        object? value,
-        out string? error)
-    {
-        if (value is null)
-        {
-            error = $"Tag '{tag.Name}' cannot be written with a null value.";
-            return false;
-        }
-
-        var ok = tag.DataType switch
-        {
-            "Bit" => value is bool,
-            "String" => value is string,
-            "Float" => value is float,
-            "DWord" or "UInt32" => value is uint,
-            "Int32" => value is int,
-            "Int16" => value is short,
-            "UInt16" => value is ushort,
-            _ when HasEngineeringMetadata(tag) => value is double,
-            _ => value is ushort,
-        };
-        error = ok
-            ? null
-            : $"Tag '{tag.Name}' expects a value compatible with DataType " +
-              $"'{tag.DataType ?? "Word"}', but received '{value.GetType().Name}'.";
-        return ok;
-    }
-
     /// <summary>Executes the ConvertTagValueAsync operation.</summary>
     /// <typeparam name="T">The T type parameter.</typeparam>
     /// <param name="task">The task parameter.</param>
@@ -196,37 +250,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     private static bool HasEngineeringMetadata(MitsubishiTagDefinition tag) =>
         Math.Abs(tag.Scale - 1.0) > double.Epsilon || Math.Abs(tag.Offset) > double.Epsilon;
 
-    /// <summary>Executes the ValidateRolloutPolicy operation.</summary>
-    /// <param name="diff">The diff parameter.</param>
-    /// <param name="policy">The policy parameter.</param>
-    /// <returns>The ValidateRolloutPolicy operation result.</returns>
-    private static Responce ValidateRolloutPolicy(
-        MitsubishiTagDatabaseDiff diff,
-        MitsubishiTagRolloutPolicy policy)
-    {
-        ArgumentNullException.ThrowIfNull(diff);
-        if (policy == MitsubishiTagRolloutPolicy.AllowAll)
-        {
-            return new Responce().EndTime();
-        }
-
-        if (policy == MitsubishiTagRolloutPolicy.SafeMetadataAndGroups)
-        {
-            var disallowed =
-                diff.ChangeKinds
-                & (
-                    MitsubishiSchemaChangeKind.AddressChange
-                    | MitsubishiSchemaChangeKind.DataTypeChange
-                    | MitsubishiSchemaChangeKind.StructureChange);
-            return disallowed == MitsubishiSchemaChangeKind.None
-                ? new Responce().EndTime()
-                : new Responce().Fail(
-                    $"Rollout policy '{policy}' rejected schema changes: {disallowed}.");
-        }
-
-        return new Responce().Fail($"Unsupported rollout policy '{policy}'.");
-    }
-
     /// <summary>Executes the GetSchemaFingerprint operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <returns>The GetSchemaFingerprint operation result.</returns>
@@ -247,26 +270,9 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="words">The words parameter.</param>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The ConvertToFloat operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static float ConvertToFloat(ushort[] words, MitsubishiTagDefinition tag) =>
         BitConverter.Int32BitsToSingle(ConvertToInt32(words, tag));
-
-    /// <summary>Executes the ReadNumericTagValue operation.</summary>
-    /// <param name="tag">The tag parameter.</param>
-    /// <param name="words">The words parameter.</param>
-    /// <returns>The ReadNumericTagValue operation result.</returns>
-    private static double ReadNumericTagValue(MitsubishiTagDefinition tag, ushort[] words) =>
-        tag.DataType switch
-        {
-            null or "Word" => tag.Signed ? unchecked((short)words[0]) : words[0],
-            "Int16" => unchecked((short)words[0]),
-            "UInt16" => words[0],
-            "DWord" => unchecked((uint)(words[0] | (words[1] << 16))),
-            "Int32" => ConvertToInt32(words, tag),
-            "UInt32" => ConvertToUInt32(words, tag),
-            "Float" => ConvertToFloat(words, tag),
-            _ => throw new InvalidOperationException(
-                $"Numeric conversion is not supported for DataType '{tag.DataType}'."),
-        };
 
     /// <summary>Executes the BuildPollingTrigger operation.</summary>
     /// <param name="pollInterval">The pollInterval parameter.</param>

@@ -5,12 +5,14 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Runtime.CompilerServices;
 using IoT.Driver.ModbusRx.Message;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests.CustomMessages;
 
 /// <summary>Custom write multiple registers response.</summary>
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("CustomWriteMultipleRegistersResponse: {MessageFrame}")]
 public class CustomWriteMultipleRegistersResponse : IModbusMessage
 {
     /// <summary>The expected length of the response frame.</summary>
@@ -33,10 +35,7 @@ public class CustomWriteMultipleRegistersResponse : IModbusMessage
     {
         get
         {
-            var frame = new List<byte>
-            {
-                SlaveAddress,
-            };
+            var frame = new List<byte> { SlaveAddress, };
             frame.AddRange(ProtocolDataUnit);
 
             return [.. frame];
@@ -48,10 +47,7 @@ public class CustomWriteMultipleRegistersResponse : IModbusMessage
     {
         get
         {
-            var pdu = new List<byte>
-            {
-                FunctionCode,
-            };
+            var pdu = new List<byte> { FunctionCode, };
             pdu.AddRange(BitConverter.GetBytes(IPAddress.HostToNetworkOrder((short)StartAddress)));
             pdu.AddRange(BitConverter.GetBytes(IPAddress.HostToNetworkOrder((short)NumberOfPoints)));
 
@@ -81,9 +77,11 @@ public class CustomWriteMultipleRegistersResponse : IModbusMessage
     public ushort NumberOfPoints { get; set; }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] ToMessageFrame() => MessageFrame;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] ToProtocolDataUnit() => ProtocolDataUnit;
 
     /// <summary>Initializes a modbus message from the specified message frame.</summary>

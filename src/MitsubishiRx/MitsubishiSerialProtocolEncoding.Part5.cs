@@ -21,6 +21,137 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiSerialProtocolEncoding type.</summary>
 internal static partial class MitsubishiSerialProtocolEncoding
 {
+    /// <summary>Executes the Decode1C operation.</summary>
+    /// <param name = "options">The options parameter.</param>
+    /// <param name = "response">The response parameter.</param>
+    /// <returns>The Decode1C operation result.</returns>
+    internal static Responce<byte[]> Decode1C(MitsubishiClientOptions options, byte[] response)
+    {
+        var text = ExtractAsciiPayload(options.ResolvedSerial.MessageFormat, response);
+        var result = new Responce<byte[]> { Response = text };
+        if (text.Length < 4)
+        {
+            return result.Fail("1C serial response too short.");
+        }
+
+        if (text[0] == (char)Nak)
+        {
+            var errorCode = text.Length >= 6 ? Convert.ToInt32(text[Four..(Four + Two)], Sixteen) : 0;
+            return result.Fail($"PLC returned 1C serial error 0x{errorCode:X2}.", errorCode);
+        }
+
+        var payloadStart = text[0] == (char)Ack ? Three : Four;
+        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
+        return result.EndTime();
+    }
+
+    /// <summary>Executes the Decode3C operation.</summary>
+    /// <param name = "options">The options parameter.</param>
+    /// <param name = "response">The response parameter.</param>
+    /// <returns>The Decode3C operation result.</returns>
+    internal static Responce<byte[]> Decode3C(MitsubishiClientOptions options, byte[] response)
+    {
+        var text = ExtractAsciiPayload(options.ResolvedSerial.MessageFormat, response);
+        var result = new Responce<byte[]> { Response = text };
+        if (text.Length < 6)
+        {
+            return result.Fail("3C serial response too short.");
+        }
+
+        if (text[0] == (char)Nak)
+        {
+            var errorCode = text.Length >= 8 ? Convert.ToInt32(text[Six..(Six + Two)], Sixteen) : 0;
+            return result.Fail($"PLC returned 3C serial error 0x{errorCode:X2}.", errorCode);
+        }
+
+        var payloadStart = text[0] == (char)Ack ? Five : Six;
+        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
+        return result.EndTime();
+    }
+
+    /// <summary>Executes the Decode4CAscii operation.</summary>
+    /// <param name = "messageFormat">The messageFormat parameter.</param>
+    /// <param name = "response">The response parameter.</param>
+    /// <returns>The Decode4CAscii operation result.</returns>
+    internal static Responce<byte[]> Decode4CAscii(
+        MitsubishiSerialMessageFormat messageFormat,
+        byte[] response)
+    {
+        var text = ExtractAsciiPayload(messageFormat, response);
+        var result = new Responce<byte[]> { Response = text };
+        if (text.Length < 12)
+        {
+            return result.Fail("4C serial ASCII response too short.");
+        }
+
+        if (text[0] == (char)Nak)
+        {
+            var errorCode = text.Length >= 14 ? Convert.ToInt32(text[Twelve..(Twelve + Two)], Sixteen) : 0;
+            return result.Fail($"PLC returned 4C serial ASCII error 0x{errorCode:X2}.", errorCode);
+        }
+
+        var payloadStart = text[0] == (char)Ack ? Eleven : Twelve;
+        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
+        return result.EndTime();
+    }
+
+    /// <summary>Executes the Decode4CBinary operation.</summary>
+    /// <param name = "response">The response parameter.</param>
+    /// <returns>The Decode4CBinary operation result.</returns>
+    internal static Responce<byte[]> Decode4CBinary(byte[] response)
+    {
+        var result = new Responce<byte[]> { Response = Convert.ToHexString(response) };
+        if (!HasBinaryFormat5Message(response))
+        {
+            return result.Fail("4C serial binary response is incomplete.");
+        }
+
+        if (response.Length < 17)
+        {
+            return result.Fail("4C serial binary response too short.");
+        }
+
+        const int payloadStart = 14;
+        var responseId = BitConverter.ToUInt16(response, Twelve);
+        if (responseId != ResponseIdBinary)
+        {
+            return result.Fail("4C serial binary response has an invalid response identifier.");
+        }
+
+        var endCode = BitConverter.ToUInt16(response, payloadStart);
+        if (endCode != 0)
+        {
+            return result.Fail($"PLC returned 4C serial binary error 0x{endCode:X4}.", endCode);
+        }
+
+        const int dataStart = payloadStart + 2;
+        var dataLength = response.Length - dataStart - Four;
+        result.Value =
+            dataLength <= 0 ? Array.Empty<byte>() : response[dataStart..(dataStart + dataLength)];
+        return result.EndTime();
+    }
+
+    /// <summary>Executes the EnsureAscii operation.</summary>
+    /// <param name = "options">The options parameter.</param>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
+    internal static void EnsureAscii(MitsubishiClientOptions options)
+    {
+        if (options.DataCode == CommunicationDataCode.Ascii)
+        {
+            return;
+        }
+
+        throw new NotSupportedException(
+            "1C and 3C serial communication require ASCII data encoding.");
+    }
+
+    /// <summary>Executes the FormatPointCount operation.</summary>
+    /// <param name = "points">The points parameter.</param>
+    /// <returns>The FormatPointCount operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static string FormatPointCount(int points) =>
+        (points == TwoHundredFiftySix ? 0 : points).ToString("X2", CultureInfo.InvariantCulture);
+
     /// <summary>Executes the Encode4CBinaryRandomReadRequest operation.</summary>
     /// <param name = "serial">The serial parameter.</param>
     /// <param name = "addresses">The addresses parameter.</param>
@@ -172,56 +303,6 @@ internal static partial class MitsubishiSerialProtocolEncoding
         return Finalize4CBinaryFrame(buffer);
     }
 
-    /// <summary>Executes the Decode1C operation.</summary>
-    /// <param name = "options">The options parameter.</param>
-    /// <param name = "response">The response parameter.</param>
-    /// <returns>The Decode1C operation result.</returns>
-    private static Responce<byte[]> Decode1C(MitsubishiClientOptions options, byte[] response)
-    {
-        var serial = options.ResolvedSerial;
-        var text = ExtractAsciiPayload(serial.MessageFormat, response);
-        var result = new Responce<byte[]> { Response = text };
-        if (text.Length < 4)
-        {
-            return result.Fail("1C serial response too short.");
-        }
-
-        if (text[0] == (char)Nak)
-        {
-            var errorCode = text.Length >= 6 ? Convert.ToInt32(text[Four..(Four + Two)], Sixteen) : 0;
-            return result.Fail($"PLC returned 1C serial error 0x{errorCode:X2}.", errorCode);
-        }
-
-        var payloadStart = text[0] == (char)Ack ? Three : Four;
-        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
-        return result.EndTime();
-    }
-
-    /// <summary>Executes the Decode3C operation.</summary>
-    /// <param name = "options">The options parameter.</param>
-    /// <param name = "response">The response parameter.</param>
-    /// <returns>The Decode3C operation result.</returns>
-    private static Responce<byte[]> Decode3C(MitsubishiClientOptions options, byte[] response)
-    {
-        var serial = options.ResolvedSerial;
-        var text = ExtractAsciiPayload(serial.MessageFormat, response);
-        var result = new Responce<byte[]> { Response = text };
-        if (text.Length < 6)
-        {
-            return result.Fail("3C serial response too short.");
-        }
-
-        if (text[0] == (char)Nak)
-        {
-            var errorCode = text.Length >= 8 ? Convert.ToInt32(text[Six..(Six + Two)], Sixteen) : 0;
-            return result.Fail($"PLC returned 3C serial error 0x{errorCode:X2}.", errorCode);
-        }
-
-        var payloadStart = text[0] == (char)Ack ? Five : Six;
-        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
-        return result.EndTime();
-    }
-
     /// <summary>Executes the Decode4C operation.</summary>
     /// <param name = "options">The options parameter.</param>
     /// <param name = "response">The response parameter.</param>
@@ -232,81 +313,6 @@ internal static partial class MitsubishiSerialProtocolEncoding
         return serial.MessageFormat == MitsubishiSerialMessageFormat.Format5
             ? Decode4CBinary(response)
             : Decode4CAscii(serial.MessageFormat, response);
-    }
-
-    /// <summary>Executes the Decode4CAscii operation.</summary>
-    /// <param name = "messageFormat">The messageFormat parameter.</param>
-    /// <param name = "response">The response parameter.</param>
-    /// <returns>The Decode4CAscii operation result.</returns>
-    private static Responce<byte[]> Decode4CAscii(
-        MitsubishiSerialMessageFormat messageFormat,
-        byte[] response)
-    {
-        var text = ExtractAsciiPayload(messageFormat, response);
-        var result = new Responce<byte[]> { Response = text };
-        if (text.Length < 12)
-        {
-            return result.Fail("4C serial ASCII response too short.");
-        }
-
-        if (text[0] == (char)Nak)
-        {
-            var errorCode = text.Length >= 14 ? Convert.ToInt32(text[Twelve..(Twelve + Two)], Sixteen) : 0;
-            return result.Fail($"PLC returned 4C serial ASCII error 0x{errorCode:X2}.", errorCode);
-        }
-
-        var payloadStart = text[0] == (char)Ack ? Eleven : Twelve;
-        result.Value = Encoding.ASCII.GetBytes(text[payloadStart..]);
-        return result.EndTime();
-    }
-
-    /// <summary>Executes the Decode4CBinary operation.</summary>
-    /// <param name = "response">The response parameter.</param>
-    /// <returns>The Decode4CBinary operation result.</returns>
-    private static Responce<byte[]> Decode4CBinary(byte[] response)
-    {
-        var result = new Responce<byte[]> { Response = Convert.ToHexString(response) };
-        if (!HasBinaryFormat5Message(response))
-        {
-            return result.Fail("4C serial binary response is incomplete.");
-        }
-
-        if (response.Length < 17)
-        {
-            return result.Fail("4C serial binary response too short.");
-        }
-
-        const int payloadStart = 14;
-        var responseId = BitConverter.ToUInt16(response, Twelve);
-        if (responseId != ResponseIdBinary)
-        {
-            return result.Fail("4C serial binary response has an invalid response identifier.");
-        }
-
-        var endCode = BitConverter.ToUInt16(response, payloadStart);
-        if (endCode != 0)
-        {
-            return result.Fail($"PLC returned 4C serial binary error 0x{endCode:X4}.", endCode);
-        }
-
-        const int dataStart = payloadStart + 2;
-        var dataLength = response.Length - dataStart - Four;
-        result.Value =
-            dataLength <= 0 ? Array.Empty<byte>() : response[dataStart..(dataStart + dataLength)];
-        return result.EndTime();
-    }
-
-    /// <summary>Executes the EnsureAscii operation.</summary>
-    /// <param name = "options">The options parameter.</param>
-    private static void EnsureAscii(MitsubishiClientOptions options)
-    {
-        if (options.DataCode == CommunicationDataCode.Ascii)
-        {
-            return;
-        }
-
-        throw new NotSupportedException(
-            "1C and 3C serial communication require ASCII data encoding.");
     }
 
     /// <summary>Executes the Format1CAddress operation.</summary>
@@ -331,12 +337,6 @@ internal static partial class MitsubishiSerialProtocolEncoding
         MitsubishiDeviceMetadata metadata) =>
         address.Number.ToString("X6", CultureInfo.InvariantCulture)
         + metadata.Symbol.PadRight(Two, '*');
-
-    /// <summary>Executes the FormatPointCount operation.</summary>
-    /// <param name = "points">The points parameter.</param>
-    /// <returns>The FormatPointCount operation result.</returns>
-    private static string FormatPointCount(int points) =>
-        (points == TwoHundredFiftySix ? 0 : points).ToString("X2", CultureInfo.InvariantCulture);
 
     /// <summary>Executes the FormatWordValuesAscii operation.</summary>
     /// <param name = "values">The values parameter.</param>

@@ -9,6 +9,7 @@ using Splat;
 namespace IoT.Driver.ModbusRx.Server.UI;
 
 /// <summary>Interaction logic for App.xaml.</summary>
+[System.Diagnostics.DebuggerDisplay("App: {ToString(),nq}")]
 public partial class App
 {
     /// <summary>Initializes a new instance of the <see cref="App"/> class.</summary>

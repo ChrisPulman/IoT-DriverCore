@@ -45,7 +45,7 @@ public sealed partial class SerialPortReactiveStreamGenerator
     }
 
     /// <summary>Identifies the generated member and its target declaration.</summary>
-    private readonly struct StreamIdentity
+    internal readonly record struct StreamIdentity
     {
         /// <summary>Initializes a new instance of the <see cref="StreamIdentity"/> struct.</summary>
         /// <param name="targetType">The target class symbol.</param>
@@ -78,7 +78,7 @@ public sealed partial class SerialPortReactiveStreamGenerator
     }
 
     /// <summary>Describes value matching and the selected observable source.</summary>
-    private readonly struct StreamMatchOptions
+    internal readonly record struct StreamMatchOptions
     {
         /// <summary>Initializes a new instance of the <see cref="StreamMatchOptions"/> struct.</summary>
         /// <param name="pattern">The optional regular expression pattern.</param>
@@ -119,7 +119,7 @@ public sealed partial class SerialPortReactiveStreamGenerator
     /// <summary>Describes one generated serial stream.</summary>
     /// <param name="identity">The target member identity.</param>
     /// <param name="matchOptions">The stream matching options.</param>
-    private sealed class StreamInfo(StreamIdentity identity, StreamMatchOptions matchOptions)
+    internal sealed class StreamInfo(StreamIdentity identity, StreamMatchOptions matchOptions)
     {
         /// <summary>Gets the target class symbol.</summary>
         public INamedTypeSymbol TargetType => identity.TargetType;

@@ -16,8 +16,8 @@ namespace IoT.Driver.MitsubishiRx;
 public enum XyAddressNotation
 {
     /// <summary>Represents the Octal option.</summary>
-    Octal,
+    Octal = 0,
 
     /// <summary>Represents the Hexadecimal option.</summary>
-    Hexadecimal,
+    Hexadecimal = 1,
 }

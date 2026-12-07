@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -11,6 +12,7 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 #endif
 
 /// <summary>Provides Modbus-specific CRUD over the common SQLite logical-tag store.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTagSqliteStore: {CoreStore}")]
 public sealed class ModbusTagSqliteStore
 {
     /// <summary>Initializes a new instance of the <see cref="ModbusTagSqliteStore"/> class.</summary>
@@ -24,6 +26,7 @@ public sealed class ModbusTagSqliteStore
     /// <summary>Creates or upgrades the common schema.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeAsync(CancellationToken cancellationToken) =>
         CoreStore.InitializeAsync(cancellationToken);
 
@@ -47,6 +50,7 @@ public sealed class ModbusTagSqliteStore
     /// <param name="tag">The definition to persist.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is null.</exception>
     public Task UpsertAsync(ModbusLogicalTag tag, CancellationToken cancellationToken)
     {
 #if NET8_0_OR_GREATER
@@ -65,6 +69,7 @@ public sealed class ModbusTagSqliteStore
     /// <param name="tag">The definition to update.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>True when the definition existed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is null.</exception>
     public Task<bool> UpdateAsync(ModbusLogicalTag tag, CancellationToken cancellationToken)
     {
 #if NET8_0_OR_GREATER
@@ -83,6 +88,7 @@ public sealed class ModbusTagSqliteStore
     /// <param name="name">The logical name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>True when the definition existed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteAsync(string name, CancellationToken cancellationToken) =>
         CoreStore.DeleteTagAsync(name, cancellationToken);
 

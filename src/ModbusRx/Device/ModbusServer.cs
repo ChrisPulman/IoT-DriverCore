@@ -27,6 +27,7 @@ namespace IoT.Driver.ModbusRx.Device;
 /// A reactive Modbus server that can serve multiple clients via TCP/UDP.
 /// Supports unified client aggregation and simulation modes.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("ModbusServer: {IsRunning}")]
 public sealed class ModbusServer : IDisposable
 {
     /// <summary>Stores the clients value.</summary>
@@ -371,24 +372,11 @@ public sealed class ModbusServer : IDisposable
         _randomNumberGenerator.Dispose();
     }
 
-    /// <summary>Executes the Throw If Null Or White Space operation.</summary>
-    /// <param name="value">The value.</param>
-    /// <param name="parameterName">The parameter name.</param>
-    private static void ThrowIfNullOrWhiteSpace(string value, string parameterName)
-    {
-        if (!string.IsNullOrWhiteSpace(value))
-        {
-            return;
-        }
-
-        throw new ArgumentException("The value cannot be null, empty, or whitespace.", parameterName);
-    }
-
     /// <summary>Executes the Update Data From Client operation.</summary>
     /// <param name="master">The master value.</param>
     /// <param name="slaveAddress">The slave Address value.</param>
     /// <returns>The result.</returns>
-    private async Task UpdateDataFromClientAsync(ModbusIpMaster master, byte slaveAddress)
+    internal async Task UpdateDataFromClientAsync(ModbusIpMaster master, byte slaveAddress)
     {
         var dataStore = DataStore;
         if (dataStore is null)
@@ -438,30 +426,8 @@ public sealed class ModbusServer : IDisposable
         }
     }
 
-    /// <summary>Executes the Start Simulation operation.</summary>
-    private void StartSimulation()
-    {
-        if (_simulationTimer is not null || DataStore is null)
-        {
-            return;
-        }
-
-        _simulationTimer = Observable.Interval(TimeSpan.FromMilliseconds(FiveHundred))
-            .Where(_ => _isRunning.Value && _simulationMode)
-            .Subscribe(_ => UpdateSimulationData());
-
-        _disposables.Add(_simulationTimer);
-    }
-
-    /// <summary>Executes the Stop Simulation operation.</summary>
-    private void StopSimulation()
-    {
-        _simulationTimer?.Dispose();
-        _simulationTimer = null;
-    }
-
     /// <summary>Executes the Update Simulation Data operation.</summary>
-    private void UpdateSimulationData()
+    internal void UpdateSimulationData()
     {
         var dataStore = DataStore;
         if (dataStore is null)
@@ -499,20 +465,17 @@ public sealed class ModbusServer : IDisposable
         }
     }
 
-    /// <summary>Executes the Get Random Boolean operation.</summary>
-    /// <returns>The result.</returns>
-    private bool GetRandomBoolean() => GetRandomInt32(Two) == 1;
-
     /// <summary>Executes the Get Random Int32 operation.</summary>
     /// <param name="maxExclusive">The max Exclusive value.</param>
     /// <returns>The result.</returns>
-    private int GetRandomInt32(int maxExclusive) => GetRandomInt32(0, maxExclusive);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal int GetRandomInt32(int maxExclusive) => GetRandomInt32(0, maxExclusive);
 
     /// <summary>Executes the Get Random Int32 operation.</summary>
     /// <param name="minInclusive">The min Inclusive value.</param>
     /// <param name="maxExclusive">The max Exclusive value.</param>
     /// <returns>The result.</returns>
-    private int GetRandomInt32(int minInclusive, int maxExclusive)
+    internal int GetRandomInt32(int minInclusive, int maxExclusive)
     {
         if (minInclusive >= maxExclusive)
         {
@@ -533,4 +496,44 @@ public sealed class ModbusServer : IDisposable
 
         return minInclusive + (int)(value % range);
     }
+
+    /// <summary>Executes the Throw If Null Or White Space operation.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentException">The supplied value is invalid.</exception>
+    private static void ThrowIfNullOrWhiteSpace(string value, string parameterName)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        throw new ArgumentException("The value cannot be null, empty, or whitespace.", parameterName);
+    }
+
+    /// <summary>Executes the Start Simulation operation.</summary>
+    private void StartSimulation()
+    {
+        if (_simulationTimer is not null || DataStore is null)
+        {
+            return;
+        }
+
+        _simulationTimer = Observable.Interval(TimeSpan.FromMilliseconds(FiveHundred))
+            .Where(_ => _isRunning.Value && _simulationMode)
+            .Subscribe(_ => UpdateSimulationData());
+
+        _disposables.Add(_simulationTimer);
+    }
+
+    /// <summary>Executes the Stop Simulation operation.</summary>
+    private void StopSimulation()
+    {
+        _simulationTimer?.Dispose();
+        _simulationTimer = null;
+    }
+
+    /// <summary>Executes the Get Random Boolean operation.</summary>
+    /// <returns>The result.</returns>
+    private bool GetRandomBoolean() => GetRandomInt32(Two) == 1;
 }

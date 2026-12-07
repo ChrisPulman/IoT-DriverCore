@@ -19,6 +19,56 @@ namespace IoT.Driver.S7PlcRx;
 /// <summary>Contains read-operation members for <see cref="RxS7"/>.</summary>
 public partial class RxS7
 {
+    /// <summary>Parses a byte array into an object of the specified variable type and count.</summary>
+    /// <param name="varType">The variable type used to parse the byte array. It determines the interpretation of
+    /// <paramref
+    /// name="bytes"/>.</param>
+    /// <param name="bytes">The byte array containing raw data. If it is <see langword="null"/>, the method returns <see
+    /// langword="null"/>.</param>
+    /// <param name="varCount">The variables to parse. It must be 1 for scalars; a larger value returns an
+    /// array of values.</param>
+    /// <param name="expectedType">The declared CLR type used to preserve signed counter representations.</param>
+    /// <returns>An object representing the parsed value(s) according to <paramref name="varType"/> and <paramref
+    /// name="varCount"/>. Returns a single value if <paramref name="varCount"/> is 1, or an array of values if greater
+    /// than 1. Returns <see langword="null"/> if <paramref name="bytes"/> is <see langword="null"/> or if the type is
+    /// not recognized.</returns>
+    /// <remarks>The returned object type depends on the specified <paramref name="varType"/> and <paramref
+    /// name="varCount"/>. For example, if <paramref name="varType"/> is <c>Word</c> and <paramref name="varCount"/> is
+    /// 1, a single <c>Word</c> object is returned; if <paramref name="varCount"/> is greater than 1, an array of
+    /// <c>Word</c> objects is returned. For <c>Bit</c> type, a <see cref="bool"/> is returned. If an error
+    /// occurs during parsing, the method returns <see langword="null"/>.</remarks>
+    internal object? ParseBytes(VarType varType, byte[] bytes, int varCount, Type expectedType)
+    {
+        try
+        {
+            if (bytes is null)
+            {
+                return default;
+            }
+
+            if (varType == VarType.Counter)
+            {
+                if (expectedType == typeof(short))
+                {
+                    return Int.FromByteArray(bytes);
+                }
+
+                if (expectedType == typeof(short[]))
+                {
+                    return Int.ToArray(bytes);
+                }
+            }
+
+            return RxS7ValueHelpers.ParseNonNullBytes(varType, bytes, varCount);
+        }
+        catch (Exception ex)
+        {
+            _lastError.OnNext(ex.Message);
+        }
+
+        return default;
+    }
+
     /// <summary>Publishes CPU information after the PLC connection becomes available.</summary>
     /// <param name="observer">The observer that receives CPU information.</param>
     /// <param name="cancellationToken">The token used to stop retrying CPU information requests.</param>
@@ -39,8 +89,8 @@ public partial class RxS7
             orderCode = GetSzlDataSynchronized(CpuOrderCodeSzlId);
         }
 
-        if (cpuData.Data.Length < CpuInformationMinimumLength ||
-            orderCode.Data.Length < CpuOrderCodeMinimumLength)
+        if (cpuData.Data.Length < CpuInformationMinimumLength
+            || orderCode.Data.Length < CpuOrderCodeMinimumLength)
         {
             return;
         }
@@ -85,6 +135,7 @@ public partial class RxS7
     /// </summary>
     /// <param name="tag">The tag. For the Address Input strings like "DB1.DBX0.0", "DB20.DBD200", "MB20", "T45",
     /// etc.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>string.IsNullOrWhiteSpace(tag.Address)</c>.</exception>
     private void QueueWrite(Tag tag)
     {
 #if NET8_0_OR_GREATER
@@ -96,10 +147,7 @@ public partial class RxS7
         }
 #endif
 
-        if (tag.NewValue is null)
-        {
-            throw new ArgumentNullException(nameof(tag.NewValue));
-        }
+        Guard.NotNull(tag.NewValue, nameof(tag.NewValue));
 
         _plcRequestSubject.OnNext(new(PlcRequestType.Write, tag));
     }
@@ -169,8 +217,8 @@ public partial class RxS7
                 {
                     _lastErrorCode.OnNext(ErrorCode.WriteData);
                     _lastError.OnNext(
-                        $"Tag {tag.Name} failed to write - {nameof(ErrorCode.WrongNumberReceivedBytes)} " +
-                        $"received {received} bytes.");
+                        $"Tag {tag.Name} failed to write - {nameof(ErrorCode.WrongNumberReceivedBytes)} "
+                        + $"received {received} bytes.");
                     return false;
                 }
 
@@ -178,8 +226,8 @@ public partial class RxS7
                 {
                     _lastErrorCode.OnNext(ErrorCode.WriteData);
                     _lastError.OnNext(
-                        $"Tag {tag.Name} failed to write - {nameof(ErrorCode.WrongNumberReceivedBytes)} " +
-                        $"code {receiveBuffer[ResponseReturnCodeOffset]}");
+                        $"Tag {tag.Name} failed to write - {nameof(ErrorCode.WrongNumberReceivedBytes)} "
+                        + $"code {receiveBuffer[ResponseReturnCodeOffset]}");
                     return false;
                 }
 
@@ -196,9 +244,9 @@ public partial class RxS7
     }
 
     /// <summary>Attempts to read a value for the specified tag and assigns it to the tag if successful.</summary>
-    /// <remarks>If the tag cannot be read or an error occurs, the tag's value is not modified.</remarks>
     /// <param name="tag">The tag for which to retrieve and assign a value. No action occurs if it is null.
     /// is taken.</param>
+    /// <remarks>If the tag cannot be read or an error occurs, the tag's value is not modified.</remarks>
     private void GetTagValue(Tag? tag)
     {
         var result = Read(tag);
@@ -208,56 +256,6 @@ public partial class RxS7
         }
 
         tag.Value = result;
-    }
-
-    /// <summary>Parses a byte array into an object of the specified variable type and count.</summary>
-    /// <remarks>The returned object type depends on the specified <paramref name="varType"/> and <paramref
-    /// name="varCount"/>. For example, if <paramref name="varType"/> is <c>Word</c> and <paramref name="varCount"/> is
-    /// 1, a single <c>Word</c> object is returned; if <paramref name="varCount"/> is greater than 1, an array of
-    /// <c>Word</c> objects is returned. For <c>Bit</c> type, a <see cref="bool"/> is returned. If an error
-    /// occurs during parsing, the method returns <see langword="null"/>.</remarks>
-    /// <param name="varType">The variable type used to parse the byte array. It determines the interpretation of
-    /// <paramref
-    /// name="bytes"/>.</param>
-    /// <param name="bytes">The byte array containing raw data. If it is <see langword="null"/>, the method returns <see
-    /// langword="null"/>.</param>
-    /// <param name="varCount">The variables to parse. It must be 1 for scalars; a larger value returns an
-    /// array of values.</param>
-    /// <param name="expectedType">The declared CLR type used to preserve signed counter representations.</param>
-    /// <returns>An object representing the parsed value(s) according to <paramref name="varType"/> and <paramref
-    /// name="varCount"/>. Returns a single value if <paramref name="varCount"/> is 1, or an array of values if greater
-    /// than 1. Returns <see langword="null"/> if <paramref name="bytes"/> is <see langword="null"/> or if the type is
-    /// not recognized.</returns>
-    private object? ParseBytes(VarType varType, byte[] bytes, int varCount, Type expectedType)
-    {
-        try
-        {
-            if (bytes is null)
-            {
-                return default;
-            }
-
-            if (varType == VarType.Counter)
-            {
-                if (expectedType == typeof(short))
-                {
-                    return Int.FromByteArray(bytes);
-                }
-
-                if (expectedType == typeof(short[]))
-                {
-                    return Int.ToArray(bytes);
-                }
-            }
-
-            return RxS7ValueHelpers.ParseNonNullBytes(varType, bytes, varCount);
-        }
-        catch (Exception ex)
-        {
-            _lastError.OnNext(ex.Message);
-        }
-
-        return default;
     }
 
     /// <summary>
@@ -306,11 +304,6 @@ public partial class RxS7
     /// Reads the value from the PLC at the address specified by the given tag, interpreting the data type and memory
     /// area based on the tag's address and type.
     /// </summary>
-    /// <remarks>The method determines the PLC memory area and data type to read based on the format of the
-    /// tag's Address property and the Type property. Supported areas include data blocks, inputs, outputs, memory,
-    /// timers, and counters. The caller should ensure that the tag's Type matches the expected data at the specified
-    /// address. If the address format is invalid or unsupported, the method returns <see langword="false"/> and sets
-    /// error information.</remarks>
     /// <param name="tag">The tag that specifies the PLC address and expected data type. Its Address must not be
     /// null, empty, or whitespace.</param>
     /// <returns>An object containing the value read from the PLC. The type of the returned object
@@ -319,6 +312,11 @@ public partial class RxS7
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="tag"/> or its Address property is null, empty,
     /// or
     /// whitespace.</exception>
+    /// <remarks>The method determines the PLC memory area and data type to read based on the format of the
+    /// tag's Address property and the Type property. Supported areas include data blocks, inputs, outputs, memory,
+    /// timers, and counters. The caller should ensure that the tag's Type matches the expected data at the specified
+    /// address. If the address format is invalid or unsupported, the method returns <see langword="false"/> and sets
+    /// error information.</remarks>
     private object? Read(Tag? tag)
     {
 #if NET8_0_OR_GREATER
@@ -381,6 +379,7 @@ public partial class RxS7
     /// <param name="tag">The tag to read.</param>
     /// <param name="correctVariable">The normalized variable address.</param>
     /// <returns>The value read from the data block address.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>strings.Length &lt; DataBlockAddressComponentCount</c>.</exception>
     private object? ReadDataBlockAddress(Tag tag, string correctVariable)
     {
         var strings = correctVariable.Split(['.']);

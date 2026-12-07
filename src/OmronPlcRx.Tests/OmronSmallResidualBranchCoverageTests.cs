@@ -27,9 +27,6 @@ public sealed class OmronSmallResidualBranchCoverageTests
     /// <summary>Gets the expected word count for the odd-length string probe.</summary>
     private const int ExpectedStringWordCount = 2;
 
-    /// <summary>Gets the private FINS function-name helper.</summary>
-    private const string SubFunctionNameMethod = "GetSubFunctionCodeName";
-
     /// <summary>Gets the reserved maximum FINS node identifier.</summary>
     private const byte ReservedNode = byte.MaxValue;
 
@@ -86,13 +83,10 @@ public sealed class OmronSmallResidualBranchCoverageTests
 
     /// <summary>Verifies FINS function naming includes every defined and unknown function code.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when a FINS function code has no value.</exception>
     [Test]
     public async Task FinsResponse_MapsEveryFunctionCodeAndUnknownValueAsync()
     {
-        var method = typeof(FINSResponse).GetMethod(
-            SubFunctionNameMethod,
-            BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException("FINS function-name helper was not found.");
         var fields = typeof(FunctionCode).GetFields(BindingFlags.Public | BindingFlags.Static);
         var values = new FunctionCode[fields.Length];
         for (var index = 0; index < fields.Length; index++)
@@ -103,10 +97,10 @@ public sealed class OmronSmallResidualBranchCoverageTests
 
         foreach (var value in values)
         {
-            _ = method.Invoke(null, [(byte)value, byte.MinValue]);
+            _ = FINSResponse.GetSubFunctionCodeName((byte)value, byte.MinValue);
         }
 
-        var unknown = method.Invoke(null, [byte.MaxValue, byte.MinValue]);
+        var unknown = FINSResponse.GetSubFunctionCodeName(byte.MaxValue, byte.MinValue);
 
         await Assert.That(values).IsNotEmpty();
         await Assert.That(unknown).IsEqualTo("Unknown");
@@ -140,18 +134,6 @@ public sealed class OmronSmallResidualBranchCoverageTests
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task representing the assertion.</returns>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
-        where TException : Exception
-    {
-        try
-        {
-            await action().ConfigureAwait(false);
-        }
-        catch (TException exception)
-        {
-            await Assert.That(exception).IsNotNull();
-            return;
-        }
-
-        throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
-    }
+        where TException : Exception =>
+        await Assert.That(action).Throws<TException>();
 }

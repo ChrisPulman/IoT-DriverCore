@@ -20,6 +20,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Maps logical CP.IoT tags onto an event-driven TwinCAT ADS client.</summary>
+[System.Diagnostics.DebuggerDisplay("TwinCatLogicalTagClient: {Catalog}")]
 public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, IDisposable
 {
     /// <summary>Stores the member-path metadata key.</summary>
@@ -144,6 +145,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     /// <param name="store">The optional SQLite store.</param>
     /// <param name="ownsCatalog">Whether the client owns the catalog.</param>
     /// <param name="timeProvider">The time provider.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>nativeClient</c> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("Logical TwinCAT tags may route through HashTableRx structure materialization.")]
     private TwinCatLogicalTagClient(
         IRxTcAdsClient nativeClient,
@@ -174,10 +176,8 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     /// <param name="address">The ADS address.</param>
     /// <param name="dataType">The logical data type.</param>
     /// <returns>The registered tag.</returns>
-    public LogicalTag CreateTag(string name, string address, string dataType)
-    {
-        return CreateTag(new(name, address, dataType));
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public LogicalTag CreateTag(string name, string address, string dataType) => CreateTag(new(name, address, dataType));
 
     /// <summary>Creates a tag from a complete shared tag definition and registers it.</summary>
     /// <param name="tag">The complete shared tag definition.</param>
@@ -190,6 +190,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
 
     /// <summary>Adds or replaces a logical tag in the live registry.</summary>
     /// <param name="tag">The logical tag.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag</c> is <see langword="null"/>.</exception>
     public void RegisterTag(LogicalTag tag)
     {
         ThrowIfDisposed();
@@ -344,8 +345,8 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
         var structured = new List<WriteRequest>();
         for (var index = 0; index < items.Count; index++)
         {
-            var value = items[index] ??
-                throw new ArgumentException("Values cannot contain null entries.", nameof(values));
+            var value = items[index]
+                ?? throw new ArgumentException("Values cannot contain null entries.", nameof(values));
             await PrepareWriteRequestAsync(index, value, results, structured, cancellationToken).ConfigureAwait(false);
         }
 
@@ -437,12 +438,14 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken = default) =>
         LogicalTagObservableAsyncBridge.ObserveAsync(Observe(tagName), cancellationToken);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken = default) =>
@@ -500,6 +503,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     /// <param name="results">The result buffer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The write operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>request.Route.MemberAddress</c> is <see langword="null"/>.</exception>
     private async Task WriteStructureGroupAsync(
         string rootAddress,
         IReadOnlyList<WriteRequest> group,
@@ -575,8 +579,8 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
                 continue;
             }
 
-            if (!address.StartsWith($"{candidate}.", StringComparison.OrdinalIgnoreCase) ||
-                (root is not null && candidate!.Length <= root.Length))
+            if (!address.StartsWith($"{candidate}.", StringComparison.OrdinalIgnoreCase)
+                || (root is not null && candidate!.Length <= root.Length))
             {
                 continue;
             }
@@ -655,12 +659,12 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
         using var registration = TwinCatLogicalTagHelpers.RegisterCancellation(
             () => completion.TrySetCanceled(cancellationToken),
             cancellationToken);
-        using IDisposable subscription = ObservableBridgeExtensions.SubscribeTo(
+        using var subscription = ObservableBridgeExtensions.SubscribeTo(
             _client.DataReceived,
             value =>
             {
-                if (!string.Equals(value.Variable, address, StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(value.Id, operationId, StringComparison.Ordinal))
+                if (!string.Equals(value.Variable, address, StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(value.Id, operationId, StringComparison.Ordinal))
                 {
                     return;
                 }
@@ -681,6 +685,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <param name="nativeValue">An optional root-structure payload.</param>
     /// <returns>The correlated result.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value.Value</c> is <see langword="null"/>.</exception>
     private async Task<TagOperationResult<LogicalTagValue>> WriteAddressAsync(
         string address,
         LogicalTagValue value,
@@ -692,7 +697,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
         using var registration = TwinCatLogicalTagHelpers.RegisterCancellation(
             () => completion.TrySetCanceled(cancellationToken),
             cancellationToken);
-        using IDisposable subscription = ObservableBridgeExtensions.SubscribeTo(
+        using var subscription = ObservableBridgeExtensions.SubscribeTo(
             _client.OnWrite,
             result =>
             {
@@ -701,8 +706,8 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
                     return;
                 }
 
-                if (!string.Equals(result, operationId, StringComparison.Ordinal) &&
-                    !result!.EndsWith($",{operationId}", StringComparison.Ordinal))
+                if (!string.Equals(result, operationId, StringComparison.Ordinal)
+                    && !result!.EndsWith($",{operationId}", StringComparison.Ordinal))
                 {
                     return;
                 }
@@ -713,8 +718,8 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
             () => completion.TrySetException(
                 new InvalidOperationException(
                     "The TwinCAT write stream completed before the write response arrived.")));
-        var payload = nativeValue ?? value.Value ??
-            throw new ArgumentNullException(nameof(value), "TwinCAT write values cannot be null.");
+        var payload = nativeValue ?? value.Value
+            ?? throw new ArgumentNullException(nameof(value), "TwinCAT write values cannot be null.");
         _client.Write(address, payload, operationId);
         var response = await completion.Task.ConfigureAwait(false);
         return response?.StartsWith("Success", StringComparison.OrdinalIgnoreCase) == true
@@ -754,6 +759,7 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
     /// <param name="tag">The logical tag.</param>
     /// <param name="route">The native route.</param>
     /// <param name="data">The native event.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>value.Value</c> is <see langword="null"/>.</exception>
     private void PublishObservedValue(
         IObserver<LogicalTagValue> observer,
         LogicalTag tag,
@@ -780,15 +786,17 @@ public sealed partial class TwinCatLogicalTagClient : IManagedLogicalTagClient, 
 
     /// <summary>Gets the configured SQLite store.</summary>
     /// <returns>The configured store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private LogicalTagSqliteStore RequireStore()
     {
         ThrowIfDisposed();
-        return _store ??
-            throw new InvalidOperationException(
+        return _store
+            ?? throw new InvalidOperationException(
                 "No LogicalTagSqliteStore was supplied to this TwinCAT logical tag client.");
     }
 
     /// <summary>Throws when this instance has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has been disposed.</exception>
     private void ThrowIfDisposed()
     {
         if (Volatile.Read(ref _disposed) == 0)

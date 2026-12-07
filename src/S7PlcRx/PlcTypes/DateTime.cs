@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using SystemDateTime = System.DateTime;
 using SystemDateTimeOffset = System.DateTimeOffset;
 using SystemTimeSpan = System.TimeSpan;
@@ -90,11 +91,13 @@ public static class DateTime
     /// <summary>Parses a <see cref="System.DateTimeOffset" /> value from bytes.</summary>
     /// <param name="bytes">Input bytes read from PLC.</param>
     /// <returns>A value representing the date and time read from the PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SystemDateTimeOffset FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Parses a <see cref="System.DateTimeOffset" /> value from a span.</summary>
     /// <param name="bytes">Input bytes span read from PLC.</param>
     /// <returns>A value representing the date and time read from the PLC.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length &lt; TypeLengthInBytes</c>.</exception>
     public static SystemDateTimeOffset FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < TypeLengthInBytes)
@@ -111,11 +114,13 @@ public static class DateTime
     /// <summary>Parses an array of <see cref="System.DateTimeOffset" /> values from bytes.</summary>
     /// <param name="bytes">Input bytes read from PLC.</param>
     /// <returns>An array of values representing the dates and times read from the PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SystemDateTimeOffset[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Parses an array of <see cref="System.DateTimeOffset" /> values from a span.</summary>
     /// <param name="bytes">Input bytes span read from PLC.</param>
     /// <returns>An array of values representing the dates and times read from the PLC.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length % TypeLengthInBytes != 0</c>.</exception>
     public static SystemDateTimeOffset[] ToArray(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length % TypeLengthInBytes != 0)
@@ -152,6 +157,8 @@ public static class DateTime
     /// <summary>Converts an array of date and time values to a byte array.</summary>
     /// <param name="dateTimes">The date and time values to convert.</param>
     /// <returns>A byte array containing the S7 date time representations of <paramref name="dateTimes"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <code>dateTimes?.Any(static dateTime =&gt; dateTime &lt; SpecMinimumDateTime || dateTime &gt;
+    /// SpecMaximumDateTime) != false</code>.</exception>
     public static byte[] ToByteArray(SystemDateTimeOffset[] dateTimes)
     {
         if (dateTimes?.Any(static dateTime => dateTime < SpecMinimumDateTime || dateTime > SpecMaximumDateTime) != false)
@@ -159,8 +166,8 @@ public static class DateTime
             throw new ArgumentOutOfRangeException(
                 nameof(dateTimes),
                 dateTimes,
-                $"At least one date time value is before the minimum '{SpecMinimumDateTime}' or after " +
-                $"the maximum '{SpecMaximumDateTime}' supported in S7 date time representation.");
+                $"At least one date time value is before the minimum '{SpecMinimumDateTime}' or after "
+                + $"the maximum '{SpecMaximumDateTime}' supported in S7 date time representation.");
         }
 
         // Use ArrayPool for large allocations
@@ -192,6 +199,8 @@ public static class DateTime
     /// <summary>Converts a <see cref="System.DateTimeOffset" /> value to a span.</summary>
     /// <param name="dateTime">The date and time value to convert.</param>
     /// <param name="destination">The destination span.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>destination.Length &lt; TypeLengthInBytes</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>dateTime &lt; SpecMinimumDateTime</c>.</exception>
     public static void ToSpan(SystemDateTimeOffset dateTime, Span<byte> destination)
     {
         if (destination.Length < TypeLengthInBytes)
@@ -241,6 +250,7 @@ public static class DateTime
     /// <summary>Converts multiple date and time values to the specified span.</summary>
     /// <param name="dateTimes">The date and time values.</param>
     /// <param name="destination">The destination span.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>destination.Length &lt; dateTimes.Length * TypeLengthInBytes</c>.</exception>
     public static void ToSpan(ReadOnlySpan<SystemDateTimeOffset> dateTimes, Span<byte> destination)
     {
         if (destination.Length < dateTimes.Length * TypeLengthInBytes)
@@ -257,6 +267,7 @@ public static class DateTime
     /// <summary>Parses a PLC date-time value from a span.</summary>
     /// <param name="bytes">The input bytes.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bytes.Length &lt; TypeLengthInBytes</c>.</exception>
     private static SystemDateTime FromSpanImpl(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < TypeLengthInBytes)
@@ -303,6 +314,7 @@ public static class DateTime
     /// <summary>Converts a packed two-digit year to a full year.</summary>
     /// <param name="bcdYear">The packed year.</param>
     /// <returns>The full year.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static int ByteToYear(byte bcdYear)
     {
         var input = DecodeBcd(bcdYear);
@@ -328,6 +340,7 @@ public static class DateTime
     /// <param name="max">The maximum value.</param>
     /// <param name="field">The component name.</param>
     /// <returns>The validated value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>input &lt; min</c>.</exception>
     private static int AssertRangeInclusive(int input, byte min, byte max, string field)
     {
         if (input < min)

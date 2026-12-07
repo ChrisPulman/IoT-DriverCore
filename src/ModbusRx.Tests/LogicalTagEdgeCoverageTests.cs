@@ -51,6 +51,7 @@ public sealed class LogicalTagEdgeCoverageTests
         await NativeAssert.That(static () => new ModbusTagCatalog(null!)).Throws<ArgumentNullException>();
         await NativeAssert.That(
                 async () => await catalog.LoadFromSqliteAsync(null!, CancellationToken.None))
+
             .Throws<ArgumentNullException>();
 
         catalog.Upsert(tag);
@@ -85,9 +86,11 @@ public sealed class LogicalTagEdgeCoverageTests
             await NativeAssert.That(await store.GetAsync(MissingName, CancellationToken.None)).IsNull();
             await NativeAssert.That(
                     async () => await store.UpsertAsync(null!, CancellationToken.None))
+
                 .Throws<ArgumentNullException>();
             await NativeAssert.That(
                     async () => await store.UpdateAsync(null!, CancellationToken.None))
+
                 .Throws<ArgumentNullException>();
 
             await store.UpsertAsync(CreateTag(), CancellationToken.None);
@@ -116,17 +119,23 @@ public sealed class LogicalTagEdgeCoverageTests
         await NativeAssert.That(roundTrip.Metadata[MetadataKey]).IsEqualTo(MetadataValue);
         await NativeAssert.That(static () => new ModbusLogicalTag(null!)).Throws<ArgumentNullException>();
         await NativeAssert.That(static () => ModbusLogicalTag.FromLogicalTag(null!)).Throws<ArgumentNullException>();
-        await NativeAssert.That(static () => CreateTag(metadata: new Dictionary<string, string> { [" "] = "x" }))
+        await NativeAssert.That(
+            static () => CreateTag(metadata: new Dictionary<string, string> { [" "] = "x" }))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
                 static () => CreateTag(metadata: new Dictionary<string, string> { ["modbus.unitId"] = "x" }))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => CreateTag(dataArea: (ModbusDataArea)int.MaxValue))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => CreateTag(byteOrder: (ModbusByteOrder)int.MaxValue))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
                 static () => CreateTag(dataArea: ModbusDataArea.InputRegister))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => CreateTag(scanInterval: TimeSpan.Zero))
             .Throws<ArgumentOutOfRangeException>();

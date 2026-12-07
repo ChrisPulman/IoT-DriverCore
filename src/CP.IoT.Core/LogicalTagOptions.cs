@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Groups the optional construction parameters for a <see cref="LogicalTag"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagOptions: {GroupName}")]
 public sealed class LogicalTagOptions
 {
     /// <summary>Gets or sets the optional group name.</summary>

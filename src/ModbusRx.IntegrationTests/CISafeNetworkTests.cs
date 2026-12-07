@@ -63,13 +63,13 @@ public class CISafeNetworkTests : NetworkTestBase
         await Task.Delay(ServerStartupDelayMilliseconds, CancellationToken);
 
         var canConnect = await TryConnectAsync(LoopbackAddress, tcpPort);
-        Assert.True(canConnect, "The deterministic Modbus loopback device was not reachable.");
+        await TUnit.Assertions.Assert.That(canConnect).IsTrue().Because("The deterministic Modbus loopback device was not reachable.");
 
         var client = new TcpClientRx(LoopbackAddress, tcpPort);
         using var master = ModbusIpMaster.CreateIp(client);
 
         var registers = await master.ReadHoldingRegistersAsync(1, 0, RegisterCount);
-        Assert.Equal(testData, registers);
+        await TUnit.Assertions.Assert.That(testData.SequenceEqual(registers)).IsTrue();
     }
 
     /// <summary>Test that works in both CI and local environments using localhost.</summary>
@@ -104,9 +104,9 @@ public class CISafeNetworkTests : NetworkTestBase
 
         var result = await master.ReadHoldingRegistersAsync(1, 0, RegisterCount);
 
-        Assert.Equal(RegisterCount, result.Length);
-        Assert.Equal(FirstRegisterValue, result[0]);
-        Assert.Equal(FinalRegisterValue, result[4]);
+        await TUnit.Assertions.Assert.That(result.Length).IsEqualTo(RegisterCount);
+        await TUnit.Assertions.Assert.That(result[0]).IsEqualTo(FirstRegisterValue);
+        await TUnit.Assertions.Assert.That(result[4]).IsEqualTo(FinalRegisterValue);
     }
 
     /// <summary>Test that demonstrates conditional behavior based on environment.</summary>
@@ -126,7 +126,7 @@ public class CISafeNetworkTests : NetworkTestBase
             await Task.Delay(SimulationStartupDelayMilliseconds, CancellationToken);
             var data = server.GetCurrentData();
 
-            _ = Assert.NotNull(data.HoldingRegisters);
+            await TUnit.Assertions.Assert.That(data.HoldingRegisters).IsNotNull();
         }
         else
         {
@@ -150,7 +150,7 @@ public class CISafeNetworkTests : NetworkTestBase
             RegisterDisposable(tcpMaster);
 
             var tcpResult = await tcpMaster.ReadHoldingRegistersAsync(1, 0, RegisterCount);
-            _ = Assert.NotNull(tcpResult);
+            await TUnit.Assertions.Assert.That(tcpResult).IsNotNull();
 
             // Test UDP connection
             var udpClient = new UdpClientRx();
@@ -160,7 +160,7 @@ public class CISafeNetworkTests : NetworkTestBase
             RegisterDisposable(udpMaster);
 
             var udpResult = await udpMaster.ReadHoldingRegistersAsync(1, 0, RegisterCount);
-            _ = Assert.NotNull(udpResult);
+            await TUnit.Assertions.Assert.That(udpResult).IsNotNull();
         }
     }
 
@@ -178,6 +178,6 @@ public class CISafeNetworkTests : NetworkTestBase
             endpoint.Port,
             TimeSpan.FromSeconds(ExternalConnectivityTimeoutSeconds));
 
-        Assert.True(canConnect, "The deterministic loopback listener was not reachable.");
+        await TUnit.Assertions.Assert.That(canConnect).IsTrue().Because("The deterministic loopback listener was not reachable.");
     }
 }

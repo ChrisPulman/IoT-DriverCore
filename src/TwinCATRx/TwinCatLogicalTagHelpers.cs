@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -36,6 +37,7 @@ internal static class TwinCatLogicalTagHelpers
     /// <param name="cancel">The cancellation callback.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The cancellation registration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable RegisterCancellation(Action cancel, CancellationToken cancellationToken) =>
         cancellationToken.Register(cancel);
 
@@ -43,6 +45,7 @@ internal static class TwinCatLogicalTagHelpers
     /// <param name="value">The text.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The normalized text.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(value)</c>.</exception>
     internal static string Required(string value, string parameterName)
     {
 #if NET8_0_OR_GREATER
@@ -69,8 +72,8 @@ internal static class TwinCatLogicalTagHelpers
     {
         foreach (var item in tag.Metadata)
         {
-            if (!string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(item.Key, $"TwinCAT.{key}", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(item.Key, $"TwinCAT.{key}", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

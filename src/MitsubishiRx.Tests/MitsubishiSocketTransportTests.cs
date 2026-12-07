@@ -135,7 +135,7 @@ internal sealed class MitsubishiSocketTransportTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () => await unconfigured.ExchangeAsync(
             new([1], 1, "Unconfigured"),
             CancellationToken.None));
-        unconfigured.Dispose();
+        await Task.Run(unconfigured.Dispose);
 
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();

@@ -27,133 +27,163 @@ public static class TwinCatRxExtensions
     /// <summary>Stores the first TwinCAT 3 ADS port.</summary>
     private const int TwinCat3Port = 851;
 
-    /// <summary>Writes values from a cloned HashTableRx structure.</summary>
-    /// <param name="hashTable">The HashTableRx instance.</param>
-    /// <param name="setValues">The set values.</param>
-    /// <returns>True if successful.</returns>
-    [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
-    public static bool WriteValues(HashTableRx hashTable, Action<HashTableRx> setValues)
+    /// <summary>Extension members for <c>HashTableRx</c>.</summary>
+    /// <param name="hashTable">The structure being observed or updated.</param>
+    extension(HashTableRx hashTable)
     {
-        if (hashTable is null || setValues is null)
+        /// <summary>Returns an observable that fires when the structure is ready.</summary>
+        /// <returns>An observable when values have been set.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>hashTable is null</c>.</exception>
+        public IObservable<HashTableRx> StructureReady()
         {
-            return false;
-        }
-
-        var plc = TwinCatStructureMetadata.GetClient(hashTable);
-        if (plc is null || hashTable.Tag?[VariableTagKey] is not string variable)
-        {
-            return false;
-        }
-
-        using var clone = CreateClone(hashTable);
-        setValues(clone);
-        var structure = clone.Structure;
-        if (structure is null)
-        {
-            return false;
-        }
-
-        plc.Write(variable, structure);
-        return true;
-    }
-
-    /// <summary>Writes values asynchronously from a cloned HashTableRx structure.</summary>
-    /// <param name="hashTable">The HashTableRx instance.</param>
-    /// <param name="setValues">The set values.</param>
-    /// <param name="time">The time to delay between writes.</param>
-    /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation.</returns>
-    [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
-    public static async Task<bool> WriteValuesAsync(
-        HashTableRx hashTable,
-        Action<HashTableRx> setValues,
-        TimeSpan time)
-    {
-        if (hashTable is null || setValues is null)
-        {
-            return false;
-        }
-
-        var plc = TwinCatStructureMetadata.GetClient(hashTable);
-        if (plc is null || hashTable.Tag?[VariableTagKey] is not string variable)
-        {
-            return false;
-        }
-
-        if (plc.IsPaused)
-        {
-            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var subscription = ObservableBridgeExtensions.SubscribeTo(plc.IsPausedObservable, isPaused =>
+#if NET
+            ArgumentNullException.ThrowIfNull(hashTable);
+#else
+            if (hashTable is null)
             {
-                if (isPaused)
+                throw new ArgumentNullException(nameof(hashTable));
+            }
+#endif
+
+            return hashTable.ObserveAll
+                .Where(_ => hashTable.Count > 0)
+                .Take(1)
+                .Delay(TimeSpan.FromSeconds(StructureReadyDelaySeconds))
+                .Select(_ => hashTable);
+        }
+
+        /// <summary>Writes values from a cloned HashTableRx structure.</summary>
+        /// <param name="setValues">The set values.</param>
+        /// <returns>True if successful.</returns>
+        [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
+        public bool WriteValues(Action<HashTableRx> setValues)
+        {
+            if (hashTable is null || setValues is null)
+            {
+                return false;
+            }
+
+            var plc = TwinCatStructureMetadata.GetClient(hashTable);
+            if (plc is null || hashTable.Tag?[VariableTagKey] is not string variable)
+            {
+                return false;
+            }
+
+            using var clone = CreateClone(hashTable);
+            setValues(clone);
+            var structure = clone.Structure;
+            if (structure is null)
+            {
+                return false;
+            }
+
+            plc.Write(variable, structure);
+            return true;
+        }
+
+        /// <summary>Writes values asynchronously from a cloned HashTableRx structure.</summary>
+        /// <param name="setValues">The set values.</param>
+        /// <param name="time">The time to delay between writes.</param>
+        /// <returns>A <see cref="Task{TResult}"/> representing the asynchronous operation.</returns>
+        [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
+        public async Task<bool> WriteValuesAsync(
+            Action<HashTableRx> setValues,
+            TimeSpan time)
+        {
+            if (hashTable is null || setValues is null)
+            {
+                return false;
+            }
+
+            var plc = TwinCatStructureMetadata.GetClient(hashTable);
+            if (plc is null || hashTable.Tag?[VariableTagKey] is not string variable)
+            {
+                return false;
+            }
+
+            if (plc.IsPaused)
+            {
+                var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var subscription = ObservableBridgeExtensions.SubscribeTo(plc.IsPausedObservable, isPaused =>
                 {
-                    return;
-                }
+                    if (isPaused)
+                    {
+                        return;
+                    }
 
-                _ = completion.TrySetResult(true);
-            });
-            _ = await completion.Task.ConfigureAwait(false);
+                    _ = completion.TrySetResult(true);
+                });
+                _ = await completion.Task.ConfigureAwait(false);
+            }
+            else
+            {
+                plc.Pause(time);
+            }
+
+            using var clone = CreateClone(hashTable);
+            setValues(clone);
+            var structure = clone.Structure;
+            if (structure is null)
+            {
+                return false;
+            }
+
+            plc.Write(variable, structure);
+            return true;
         }
-        else
+
+        /// <summary>Clones the specified HashTableRx.</summary>
+        /// <returns>A HashTableRx.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>hashTable is null</c>.</exception>
+        [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
+        public HashTableRx CreateClone()
         {
-            plc.Pause(time);
-        }
-
-        using var clone = CreateClone(hashTable);
-        setValues(clone);
-        var structure = clone.Structure;
-        if (structure is null)
-        {
-            return false;
-        }
-
-        plc.Write(variable, structure);
-        return true;
-    }
-
-    /// <summary>Returns an observable that fires when the structure is ready.</summary>
-    /// <param name="hashTable">The HashTableRx instance.</param>
-    /// <returns>An observable when values have been set.</returns>
-    public static IObservable<HashTableRx> StructureReady(HashTableRx hashTable)
-    {
 #if NET
-        ArgumentNullException.ThrowIfNull(hashTable);
+            ArgumentNullException.ThrowIfNull(hashTable);
 #else
-        if (hashTable is null)
-        {
-            throw new ArgumentNullException(nameof(hashTable));
-        }
+            if (hashTable is null)
+            {
+                throw new ArgumentNullException(nameof(hashTable));
+            }
 #endif
 
-        return hashTable.ObserveAll
-            .Where(_ => hashTable.Count > 0)
-            .Take(1)
-            .Delay(TimeSpan.FromSeconds(StructureReadyDelaySeconds))
-            .Select(_ => hashTable);
+            var clone = new HashTableRx(hashTable.UseUpperCase);
+            var structure = hashTable.Structure;
+            if (structure is not null)
+            {
+                clone.SetStructure(structure);
+            }
+
+            return clone;
+        }
     }
 
-    /// <summary>Clones the specified HashTableRx.</summary>
-    /// <param name="hashTable">The HashTableRx instance.</param>
-    /// <returns>A HashTableRx.</returns>
-    [RequiresUnreferencedCode("May use reflection if the structure contains fields or properties.")]
-    public static HashTableRx CreateClone(HashTableRx hashTable)
+    /// <summary>Extension members for <c>IRxTcAdsClient</c>.</summary>
+    /// <param name="client">The TwinCAT client that owns the structure.</param>
+    extension(IRxTcAdsClient client)
     {
-#if NET
-        ArgumentNullException.ThrowIfNull(hashTable);
-#else
-        if (hashTable is null)
-        {
-            throw new ArgumentNullException(nameof(hashTable));
-        }
-#endif
 
-        var clone = new HashTableRx(hashTable.UseUpperCase);
-        var structure = hashTable.Structure;
-        if (structure is not null)
+        /// <summary>Creates the structure.</summary>
+        /// <param name="variable">The variable.</param>
+        /// <returns>A HashTableRx with a link to the PLC.</returns>
+        [RequiresUnreferencedCode("HashTableRx.SetStructure may use reflection over fields and properties.")]
+        public HashTableRx? CreateStruct(string variable)
         {
-            clone.SetStructure(structure);
-        }
+            if (client is null)
+            {
+                return default;
+            }
 
-        return clone;
+            var table = new TwinCatStructureTable(client.Settings?.Port < TwinCat3Port);
+            table.Tag.Add(nameof(IRxTcAdsClient), client);
+            table.Tag.Add(nameof(RxTcAdsClient), client);
+            table.Tag.Add(VariableTagKey, variable);
+            table.SetSourceSubscription(ObservableBridgeExtensions.SubscribeTo(
+                client.DataReceived.Where(
+                    x => string.Equals(x.Variable, variable, StringComparison.OrdinalIgnoreCase) && x.Data is not null),
+                x => table.SetStructure(x.Data)));
+            return table;
+        }
     }
 
     /// <summary>Observes the specified variable.</summary>
@@ -162,6 +192,7 @@ public static class TwinCatRxExtensions
     /// <param name="variable">The PLC variable name.</param>
     /// <param name="converter">The native value converter.</param>
     /// <returns>The converted tag value sequence.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<T> Observe<T>(
         IRxTcAdsClient client,
         string variable,
@@ -177,15 +208,16 @@ public static class TwinCatRxExtensions
     /// <param name="id">The correlation identifier.</param>
     /// <param name="converter">The native value converter.</param>
     /// <returns>The correlated converted tag value sequence.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<T> Observe<T>(
         IRxTcAdsClient client,
         string variable,
         string id,
         Func<object?, T> converter) =>
         client.DataReceived
-            .Where(x => string.Equals(x.Id, id, StringComparison.Ordinal) &&
-                string.Equals(x.Variable, variable, StringComparison.OrdinalIgnoreCase) &&
-                x.Data is not null)
+            .Where(x => string.Equals(x.Id, id, StringComparison.Ordinal)
+                && string.Equals(x.Variable, variable, StringComparison.OrdinalIgnoreCase)
+                && x.Data is not null)
             .Select(x => converter(x.Data));
 
     /// <summary>Observes the specified variable as an async observable.</summary>
@@ -194,6 +226,7 @@ public static class TwinCatRxExtensions
     /// <param name="variable">The PLC variable name.</param>
     /// <param name="converter">The native value converter.</param>
     /// <returns>The converted asynchronous tag value sequence.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<T> ObserveAsyncObservable<T>(
         IRxTcAdsClient client,
         string variable,
@@ -207,33 +240,11 @@ public static class TwinCatRxExtensions
     /// <param name="id">The correlation identifier.</param>
     /// <param name="converter">The native value converter.</param>
     /// <returns>The correlated converted asynchronous tag value sequence.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<T> ObserveAsyncObservable<T>(
         IRxTcAdsClient client,
         string variable,
         string id,
         Func<object?, T> converter) =>
         ObservableBridgeExtensions.ToAsyncObservable(Observe(client, variable, id, converter));
-
-    /// <summary>Creates the structure.</summary>
-    /// <param name="client">The reactive TwinCAT client.</param>
-    /// <param name="variable">The variable.</param>
-    /// <returns>A HashTableRx with a link to the PLC.</returns>
-    [RequiresUnreferencedCode("HashTableRx.SetStructure may use reflection over fields and properties.")]
-    public static HashTableRx? CreateStruct(IRxTcAdsClient client, string variable)
-    {
-        if (client is null)
-        {
-            return default;
-        }
-
-        var table = new TwinCatStructureTable(client.Settings?.Port < TwinCat3Port);
-        table.Tag.Add(nameof(IRxTcAdsClient), client);
-        table.Tag.Add(nameof(RxTcAdsClient), client);
-        table.Tag.Add(VariableTagKey, variable);
-        table.SetSourceSubscription(ObservableBridgeExtensions.SubscribeTo(
-            client.DataReceived.Where(
-                x => string.Equals(x.Variable, variable, StringComparison.OrdinalIgnoreCase) && x.Data is not null),
-            x => table.SetStructure(x.Data)));
-        return table;
-    }
 }

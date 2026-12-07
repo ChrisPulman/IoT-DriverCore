@@ -12,26 +12,26 @@ namespace IoT.Driver.TwinCATRx;
 public enum ServiceStatus
 {
     /// <summary>The unknown.</summary>
-    Unknown,
+    Unknown = 0,
 
     /// <summary>The running.</summary>
-    Running,
+    Running = 1,
 
     /// <summary>The stopped.</summary>
-    Stopped,
+    Stopped = 2,
 
     /// <summary>The paused.</summary>
-    Paused,
+    Paused = 3,
 
     /// <summary>The stopping.</summary>
-    Stopping,
+    Stopping = 4,
 
     /// <summary>The starting.</summary>
-    Starting,
+    Starting = 5,
 
     /// <summary>The status changing.</summary>
-    StatusChanging,
+    StatusChanging = 6,
 
     /// <summary>The faulted.</summary>
-    Faulted,
+    Faulted = 7,
 }

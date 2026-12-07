@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -27,7 +29,7 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
     private readonly Action? _beforeIndefiniteReadWait;
 
     /// <summary>Tracks whether the connection has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="InMemorySerialPortConnection"/> class.</summary>
     /// <param name="link">The shared duplex link.</param>
@@ -144,7 +146,7 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
@@ -156,20 +158,18 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
             _received.Clear();
             Monitor.PulseAll(_sync);
         }
-
-        _disposed = true;
     }
 
     /// <inheritdoc/>
     public void Open()
     {
 #if NETFRAMEWORK
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             throw new ObjectDisposedException(nameof(InMemorySerialPortConnection));
         }
 #else
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 #endif
 
         _link.Register(_side, this);
@@ -238,6 +238,7 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int ReadChar() => ReadByte();
 
     /// <inheritdoc/>
@@ -346,10 +347,12 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
 
     /// <summary>Publishes a deterministic connection error.</summary>
     /// <param name="exception">The error to publish.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void InjectError(Exception exception) =>
         ErrorReceived?.Invoke(this, new SerialPortConnectionErrorEventArgs(exception));
 
     /// <summary>Ensures the connection is open.</summary>
+    /// <exception cref="InvalidOperationException">The in-memory endpoint is closed.</exception>
     private void EnsureOpen()
     {
         if (IsOpen)
@@ -370,5 +373,6 @@ internal sealed class InMemorySerialPortConnection : ISerialPortConnection
 
     /// <summary>Writes an entire byte array.</summary>
     /// <param name="bytes">The bytes to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteBytes(byte[] bytes) => Write(bytes, 0, bytes.Length);
 }

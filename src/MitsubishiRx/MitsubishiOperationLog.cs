@@ -20,6 +20,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="RequestPayload">The RequestPayload parameter.</param>
 /// <param name="ResponsePayload">The ResponsePayload parameter.</param>
 /// <param name="Exception">The Exception parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiOperationLog: {ToString(),nq}")]
 public sealed record MitsubishiOperationLog(
     DateTimeOffset TimestampUtc,
     MitsubishiConnectionState State,

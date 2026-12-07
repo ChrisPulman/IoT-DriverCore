@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.S7PlcRx.SourceGeneration;
 using IoT.Driver.S7PlcRx.SourceGenerators;
@@ -201,6 +202,7 @@ public sealed class S7TagBindingSourceGeneratorRawBranchClosureTests
     /// <summary>Runs the generator and asynchronously concatenates all emitted source files.</summary>
     /// <param name="source">The consumer source to supply to the generator.</param>
     /// <returns>A task that resolves to the concatenated generated source.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task<string> GetGeneratedSourceAsync(string source) =>
         GetGeneratedSourcesAsync(RunGeneratorWithoutCompilationValidation(source).GeneratedTrees);
 

@@ -4,6 +4,7 @@
 
 using System;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Device;
 
@@ -49,12 +50,12 @@ public class ModbusRxTcpMasterNModbusTcpSlaveFixture : ModbusRxMasterFixtureBase
     private sealed class TcpListenerDisposable(TcpListener listener) : IDisposable
     {
         /// <summary>A value indicating whether the listener has been disposed.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Disposes the TCP listener.</summary>
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
@@ -71,8 +72,6 @@ public class ModbusRxTcpMasterNModbusTcpSlaveFixture : ModbusRxMasterFixtureBase
             {
                 // Expected during listener cleanup.
             }
-
-            _disposed = true;
         }
     }
 }

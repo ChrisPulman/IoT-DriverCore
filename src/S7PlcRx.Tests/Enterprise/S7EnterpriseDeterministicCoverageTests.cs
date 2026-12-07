@@ -39,9 +39,9 @@ public sealed class S7EnterpriseDeterministicCoverageTests
     {
         using var plc = new S7PlcRxAsyncExtensionsTests.TestPlc();
         plc.SetSyncValue(TemperatureSymbol, InitialValue);
-        const string csv = "Name,Address,DataType,Length,Description\n" +
-            "Temperature,DB1.DBW0,DINT,1,Process temperature\n" +
-            "Pressure,DB1.DBW4,DINT,1,Process pressure";
+        const string csv = "Name,Address,DataType,Length,Description\n"
+            + "Temperature,DB1.DBW0,DINT,1,Process temperature\n"
+            + "Pressure,DB1.DBW4,DINT,1,Process pressure";
 
         var table = await EnterpriseExtensions.LoadSymbolTableAsync(plc, csv, SymbolTableFormat.Csv);
         var read = await EnterpriseExtensions.ReadSymbolAsync(plc, TemperatureSymbol);

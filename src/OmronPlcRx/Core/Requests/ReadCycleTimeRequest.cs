@@ -28,11 +28,7 @@ internal sealed class ReadCycleTimeRequest : FINSRequest
     /// <summary>Initializes a new instance of the <see cref="CreateNew"/> class.</summary>
     /// <param name="plc">The p lc value.</param>
     /// <returns>The result produced by the operation.</returns>
-    internal static ReadCycleTimeRequest CreateNew(OmronPLCConnection plc) => new(plc)
-    {
-        FunctionCode = (byte)Enums.FunctionCode.Status,
-        SubFunctionCode = (byte)StatusFunctionCode.ReadCycleTime,
-    };
+    internal static ReadCycleTimeRequest CreateNew(OmronPLCConnection plc) => new(plc) { FunctionCode = (byte)Enums.FunctionCode.Status, SubFunctionCode = (byte)StatusFunctionCode.ReadCycleTime, };
 
     /// <summary>Reads the PLC cycle time.</summary>
     /// <returns>The result produced by the operation.</returns>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.TwinCATRx.Reactive;
 #else
@@ -25,13 +27,16 @@ internal sealed class ActionObserver<T>(Action<T> onNext, Action<Exception> onEr
     private readonly Action<T> _onNext = onNext;
 
     /// <summary>Notifies that the observable sequence completed.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnCompleted() => _onCompleted();
 
     /// <summary>Notifies that the observable sequence failed.</summary>
     /// <param name="error">The observable error.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnError(Exception error) => _onError(error);
 
     /// <summary>Notifies that the observable sequence produced a value.</summary>
     /// <param name="value">The observable value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnNext(T value) => _onNext(value);
 }

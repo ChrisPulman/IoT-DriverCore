@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -25,6 +25,9 @@
     <None Include="..\..\skills\cp-iot-core\SKILL.md"
           Pack="true"
           PackagePath="skills/cp-iot-core/SKILL.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CP.IoT.Core.Tests" />
   </ItemGroup>
   <!-- MinVer updates AssemblyVersion during target execution, after project properties are evaluated. -->
   <Target Name="SetCompatibleCoreAssemblyVersion" AfterTargets="MinVer" BeforeTargets="GetAssemblyVersion">

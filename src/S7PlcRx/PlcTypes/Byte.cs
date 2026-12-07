@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.PlcTypes;
 #else
@@ -53,10 +55,11 @@ public static class Byte
     }
 
     /// <summary>Creates a byte value from the specified byte array.</summary>
-    /// <remarks>If the array contains more than one element, only the first element is used. If the array is
-    /// empty, an exception may be thrown.</remarks>
     /// <param name="bytes">The array of bytes to convert. Must contain at least one element.</param>
     /// <returns>A byte value created from the first element of the specified array.</returns>
+    /// <remarks>If the array contains more than one element, only the first element is used. If the array is
+    /// empty, an exception may be thrown.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static byte FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Returns the first byte from the specified read-only span.</summary>

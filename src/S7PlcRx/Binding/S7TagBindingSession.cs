@@ -11,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.Binding;
 #endif
 
 /// <summary>Owns the runtime and common logical clients created for one generated binding session.</summary>
+[System.Diagnostics.DebuggerDisplay("S7TagBindingSession: {_runtimeBinding}")]
 public sealed class S7TagBindingSession : IDisposable
 {
     /// <summary>Contains the runtime binding until disposal.</summary>
@@ -22,6 +23,7 @@ public sealed class S7TagBindingSession : IDisposable
     /// <summary>Initializes a new instance of the <see cref="S7TagBindingSession"/> class.</summary>
     /// <param name="runtimeBinding">The runtime binding.</param>
     /// <param name="logicalClient">The common logical client.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>runtimeBinding</c> is <see langword="null"/>.</exception>
     public S7TagBindingSession(IDisposable runtimeBinding, IDisposable logicalClient)
     {
         _runtimeBinding = runtimeBinding ?? throw new ArgumentNullException(nameof(runtimeBinding));

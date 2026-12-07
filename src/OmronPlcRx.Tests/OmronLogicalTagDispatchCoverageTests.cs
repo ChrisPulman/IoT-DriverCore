@@ -89,11 +89,13 @@ public sealed class OmronLogicalTagDispatchCoverageTests
         var writesSucceeded = true;
         foreach (var result in writes)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                writesSucceeded = false;
-                break;
+                continue;
             }
+
+            writesSucceeded = false;
+            break;
         }
 
         var readsSucceeded = true;
@@ -106,11 +108,13 @@ public sealed class OmronLogicalTagDispatchCoverageTests
                 readsSucceeded = false;
             }
 
-            if (result.Value?.TagName == "Int")
+            if (result.Value?.TagName != "Int")
             {
-                integerMatchCount++;
-                integerValue = result.Value.Value;
+                continue;
             }
+
+            integerMatchCount++;
+            integerValue = result.Value.Value;
         }
 
         await Assert.That(writes.Count).IsEqualTo(SupportedTypeCount);
@@ -137,11 +141,7 @@ public sealed class OmronLogicalTagDispatchCoverageTests
             .GetAsyncEnumerator(cancellation.Token);
 
         var moved = await enumerator.MoveNextAsync();
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
         await cancellation.CancelAsync();
-#endif
 
         await Assert.That(moved).IsTrue();
         await Assert.That(enumerator.Current.TagName).IsEqualTo(FirstTagName);
@@ -192,11 +192,7 @@ public sealed class OmronLogicalTagDispatchCoverageTests
             () => Task.Run(() => client.RegisterTag(new("Bad", "D4", "Decimal"))));
 
         using var cancellation = new CancellationTokenSource();
-#if NETFRAMEWORK
-        cancellation.Cancel();
-#else
         await cancellation.CancelAsync();
-#endif
         await AssertThrowsAsync<OperationCanceledException>(
             () => client.ReadAsync(ReadOnlyTagName, cancellation.Token));
         await AssertThrowsAsync<OperationCanceledException>(
@@ -274,6 +270,7 @@ public sealed class OmronLogicalTagDispatchCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {

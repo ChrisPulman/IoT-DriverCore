@@ -8,8 +8,8 @@ namespace IoT.Driver.Core;
 public enum SimulatorOperationKind
 {
     /// <summary>A read transfer.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>A write transfer.</summary>
-    Write,
+    Write = 1,
 }

@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.ServiceProcess;
 #if !NETFRAMEWORK
 using System.Runtime.Versioning;
@@ -114,15 +113,13 @@ public class ReactiveServiceControllerParityCoverageTests
     /// <summary>Replaces the wrapped controller for null-state branch validation.</summary>
     /// <param name="controller">The observable wrapper.</param>
     /// <param name="service">The replacement service.</param>
-    private static void SetWrappedService(ReactiveServiceController controller, ServiceController? service) =>
-        (typeof(ReactiveServiceController)
-            .GetField("_serviceController", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(typeof(ReactiveServiceController).FullName, "_serviceController"))
-            .SetValue(controller, service);
+    private static void SetWrappedService(ReactiveServiceController controller, IoT.Driver.TwinCATRx.Reactive.IServiceControllerRuntime? service) =>
+        controller.WrappedRuntime = service;
 
     /// <summary>Starts blocking polling on a dedicated thread.</summary>
     /// <param name="ticks">The polling triggers.</param>
     /// <returns>The polling operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task StartPolling(ManualObservable<long> ticks) =>
         Task.Factory.StartNew(
             static state => ((ManualObservable<long>)state!).Emit(0),
@@ -135,6 +132,7 @@ public class ReactiveServiceControllerParityCoverageTests
     /// <param name="dispose">The disposal operation.</param>
     /// <param name="started">The operation entry callback.</param>
     /// <returns>A task that completes when disposal finishes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task StartDisposal(Action dispose, Action started) =>
         Task.Factory.StartNew(
             static state =>
@@ -161,14 +159,15 @@ public class ReactiveServiceControllerParityCoverageTests
 
         /// <summary>Invokes the protected disposal path.</summary>
         /// <param name="disposing">Whether managed resources should be disposed.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void ExposeDispose(bool disposing) => Dispose(disposing);
     }
 
     /// <summary>Reactive service runtime that blocks a failing status read.</summary>
-    /// <remarks>Initializes a new instance of the <see cref="BlockingServiceControllerRuntime"/> class.</remarks>
     /// <param name="statusReadEntered">The signal raised when a status read begins.</param>
     /// <param name="allowStatusRead">The gate that releases the status read.</param>
     /// <param name="statusError">The error raised after release.</param>
+    /// <remarks>Initializes a new instance of the <see cref="BlockingServiceControllerRuntime"/> class.</remarks>
     private sealed class BlockingServiceControllerRuntime(
         ManualResetEventSlim statusReadEntered,
         ManualResetEventSlim allowStatusRead,
@@ -198,6 +197,7 @@ public class ReactiveServiceControllerParityCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Disposed?.Invoke(this, EventArgs.Empty);
 
         /// <inheritdoc/>
@@ -244,12 +244,13 @@ public class ReactiveServiceControllerParityCoverageTests
         }
 
         /// <summary>Removes one observer.</summary>
-        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         /// <param name="observers">The observer collection.</param>
         /// <param name="observer">The observer to remove.</param>
+        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         private sealed class Subscription(List<IObserver<T>> observers, IObserver<T> observer) : IDisposable
         {
             /// <inheritdoc/>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             public void Dispose() => _ = observers.Remove(observer);
         }
     }
@@ -267,6 +268,7 @@ public class ReactiveServiceControllerParityCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Errors.Add(error);
 
         /// <inheritdoc/>

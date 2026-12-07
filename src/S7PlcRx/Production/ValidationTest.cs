@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 #endif
 
 /// <summary>Represents the result and metadata of a validation test.</summary>
+[System.Diagnostics.DebuggerDisplay("ValidationTest: {TestName}")]
 public sealed class ValidationTest
 {
     /// <summary>Gets or sets the test name.</summary>

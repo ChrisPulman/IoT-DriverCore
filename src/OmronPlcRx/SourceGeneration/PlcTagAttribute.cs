@@ -14,6 +14,7 @@ namespace IoT.Driver.OmronPlcRx;
 
 /// <summary>Marks a field or property for PLC reactive stream source generation.</summary>
 /// <param name="address">The a dd re ss value.</param>
+[System.Diagnostics.DebuggerDisplay("PlcTagAttribute: {Address}")]
 [AttributeUsage(
     AttributeTargets.Field | AttributeTargets.Property,
     AllowMultiple = false,

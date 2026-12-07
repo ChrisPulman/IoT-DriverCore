@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.TwinCATRx;
 
 namespace IoT.Driver.TwinCATRx.Tests.Rx;
@@ -197,11 +198,11 @@ public class LeanObservableBridgeCoverageTests
     /// <param name="source">The token source.</param>
     /// <returns>The cancellation task.</returns>
 #if NET9_0_OR_GREATER
-    private static Task CancelAsync(CancellationTokenSource source)
-        => source.CancelAsync();
+    private static Task CancelAsync(CancellationTokenSource source) =>
+        source.CancelAsync();
 #else
-    private static Task CancelAsync(CancellationTokenSource source)
-        => CancelOnLegacyFrameworkAsync(source);
+    private static Task CancelAsync(CancellationTokenSource source) =>
+        CancelOnLegacyFrameworkAsync(source);
 
     /// <summary>Schedules and observes cancellation on frameworks without asynchronous cancellation support.</summary>
     /// <param name="source">The token source.</param>
@@ -235,14 +236,17 @@ public class LeanObservableBridgeCoverageTests
         public bool SubscriptionDisposed { get; private set; }
 
         /// <summary>Sends a completion notification.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => _observer?.OnCompleted();
 
         /// <summary>Sends an error notification.</summary>
         /// <param name="error">The error.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => _observer?.OnError(error);
 
         /// <summary>Sends a value notification.</summary>
         /// <param name="value">The value.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => _observer?.OnNext(value);
 
         /// <inheritdoc/>
@@ -271,6 +275,7 @@ public class LeanObservableBridgeCoverageTests
         public List<T> Values { get; } = [];
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <inheritdoc/>

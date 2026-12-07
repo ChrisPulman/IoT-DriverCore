@@ -50,6 +50,7 @@ internal sealed class MitsubishiReactiveTagGroupTests
 
     /// <summary>Executes the ObserveTagGroupHeartbeatEmitsHeartbeatBetweenPolls operation.</summary>
     /// <returns>The ObserveTagGroupHeartbeatEmitsHeartbeatBetweenPolls operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>firstUpdate is null || firstUpdate.Value is not MitsubishiTagGroupSnapshot firstSnapshot</c>.</exception>
     [Test]
     internal async Task ObserveTagGroupHeartbeatEmitsHeartbeatBetweenPollsAsync()
     {
@@ -74,10 +75,7 @@ internal sealed class MitsubishiReactiveTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default);
 
-        await using var client = new MitsubishiRx(options, transport, scheduler)
-        {
-            TagDatabase = database,
-        };
+        await using var client = new MitsubishiRx(options, transport, scheduler) { TagDatabase = database, };
 
         var received = new List<Heartbeat<Responce<MitsubishiTagGroupSnapshot>>>();
 
@@ -134,10 +132,7 @@ internal sealed class MitsubishiReactiveTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default);
 
-        await using var client = new MitsubishiRx(options, transport, scheduler)
-        {
-            TagDatabase = database,
-        };
+        await using var client = new MitsubishiRx(options, transport, scheduler) { TagDatabase = database, };
 
         var received = new List<Stale<Responce<MitsubishiTagGroupSnapshot>>>();
 
@@ -159,6 +154,7 @@ internal sealed class MitsubishiReactiveTagGroupTests
 
     /// <summary>Executes the ObserveTagGroupLatestUsesLatestCompletedSnapshot operation.</summary>
     /// <returns>The ObserveTagGroupLatestUsesLatestCompletedSnapshot operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>received[0].Value is not MitsubishiTagGroupSnapshot firstLatest</c>.</exception>
     [Test]
     internal async Task ObserveTagGroupLatestUsesLatestCompletedSnapshotAsync()
     {
@@ -183,10 +179,7 @@ internal sealed class MitsubishiReactiveTagGroupTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default);
 
-        await using var client = new MitsubishiRx(options, transport, scheduler)
-        {
-            TagDatabase = database,
-        };
+        await using var client = new MitsubishiRx(options, transport, scheduler) { TagDatabase = database, };
 
         using var trigger = new Signal<Unit>();
         var received = new List<Responce<MitsubishiTagGroupSnapshot>>();

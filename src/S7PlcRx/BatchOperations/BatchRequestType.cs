@@ -12,8 +12,8 @@ namespace IoT.Driver.S7PlcRx.BatchOperations;
 internal enum BatchRequestType
 {
     /// <summary>Read operation.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>Write operation.</summary>
-    Write,
+    Write = 1,
 }

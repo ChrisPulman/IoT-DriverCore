@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -20,6 +21,7 @@ public static class String
     /// <param name="bytes">The byte array containing the UTF-8 encoded text to decode. Cannot be null.</param>
     /// <returns>A string representation of the decoded UTF-8 text. Returns an empty string if the array is
     /// empty.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Converts a specified range of bytes from a byte array to a string.</summary>
@@ -44,18 +46,15 @@ public static class String
     /// <returns>A string that represents the decoded ASCII characters. Returns an empty string if <paramref
     /// name="bytes"/> is
     /// empty.</returns>
-    public static string FromSpan(ReadOnlySpan<byte> bytes)
-    {
-        return bytes.IsEmpty ? string.Empty : Encoding.ASCII.GetString(bytes);
-    }
+    public static string FromSpan(ReadOnlySpan<byte> bytes) => bytes.IsEmpty ? string.Empty : Encoding.ASCII.GetString(bytes);
 
     /// <summary>Converts the specified string to a byte array using ASCII encoding.</summary>
-    /// <remarks>Characters in the input string that are not representable in ASCII are replaced with a
-    /// question mark ("?") in the resulting byte array.</remarks>
     /// <param name="value">The string to convert to a byte array. If null or empty, an empty array is returned.</param>
     /// <returns>A byte array containing the ASCII-encoded bytes of the input string, or an empty array if the
     /// input is null or
     /// empty.</returns>
+    /// <remarks>Characters in the input string that are not representable in ASCII are replaced with a
+    /// question mark ("?") in the resulting byte array.</remarks>
     public static byte[] ToByteArray(string? value)
     {
         // Use high-performance ASCII encoding
@@ -63,8 +62,6 @@ public static class String
     }
 
     /// <summary>Encodes a string as ASCII bytes into a destination span.</summary>
-    /// <remarks>Characters in the input string that cannot be represented in ASCII are replaced with a
-    /// question mark ('?').</remarks>
     /// <param name="value">The string to encode as ASCII. If null or empty, no bytes are written.</param>
     /// <param name="destination">The span to which the encoded ASCII bytes are written. Must be large enough
     /// to hold the encoded bytes.</param>
@@ -72,6 +69,8 @@ public static class String
     /// empty.</returns>
     /// <exception cref="ArgumentException">Thrown if the destination span is not large enough to contain the
     /// encoded bytes.</exception>
+    /// <remarks>Characters in the input string that cannot be represented in ASCII are replaced with a
+    /// question mark ('?').</remarks>
     public static int ToSpan(string? value, Span<byte> destination)
     {
         if (string.IsNullOrEmpty(value))
@@ -88,8 +87,6 @@ public static class String
     }
 
     /// <summary>Attempts to encode a string as ASCII bytes into a buffer.</summary>
-    /// <remarks>If the input string is null or empty, no bytes are written and the method returns true. The
-    /// method returns false if the destination buffer is not large enough to hold the encoded bytes.</remarks>
     /// <param name="value">The string to encode as ASCII. Can be null or empty.</param>
     /// <param name="destination">The buffer that receives the ASCII-encoded bytes of the string.</param>
     /// <param name="bytesWritten">When this method returns, contains the number of bytes written to the
@@ -97,6 +94,8 @@ public static class String
     /// string is null or empty.</param>
     /// <returns>true if the string was successfully encoded and written to the destination buffer; otherwise,
     /// false.</returns>
+    /// <remarks>If the input string is null or empty, no bytes are written and the method returns true. The
+    /// method returns false if the destination buffer is not large enough to hold the encoded bytes.</remarks>
     public static bool TryToSpan(string? value, Span<byte> destination, out int bytesWritten)
     {
         bytesWritten = 0;

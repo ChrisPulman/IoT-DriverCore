@@ -12,11 +12,11 @@ namespace IoT.Driver.OmronPlcRx.Enums;
 public enum ConnectionMethod
 {
     /// <summary>Transmission Control Protocol.</summary>
-    TCP,
+    TCP = 0,
 
     /// <summary>User Datagram Protocol.</summary>
-    UDP,
+    UDP = 1,
 
     /// <summary>Serial FINS protocol using Host Link FINS or Toolbus framing.</summary>
-    Serial,
+    Serial = 2,
 }

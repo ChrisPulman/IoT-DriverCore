@@ -36,7 +36,7 @@ public sealed class OmronLogicalObservationCoverageTests
     [Test]
     public async Task Observe_ForwardsTypedLifecycleAndRejectsNullObserverAsync()
     {
-        using var completionPlc = new FakeOmronPlcRx();
+        var completionPlc = new FakeOmronPlcRx();
         using var completionClient = CreateClient(completionPlc, CompletionTag);
         var completionSource = completionClient.Observe(CompletionTag);
         await AssertThrowsAsync<ArgumentNullException>(
@@ -67,7 +67,7 @@ public sealed class OmronLogicalObservationCoverageTests
     [Test]
     public async Task ObserveAsync_ForwardsCompletionAndSourceErrorsAsync()
     {
-        using var completionPlc = new FakeOmronPlcRx();
+        var completionPlc = new FakeOmronPlcRx();
         using var completionClient = CreateClient(completionPlc, AsyncCompletionTag);
         await using var completion = completionClient
             .ObserveAsync(AsyncCompletionTag, CancellationToken.None)
@@ -135,6 +135,7 @@ public sealed class OmronLogicalObservationCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task representing the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {

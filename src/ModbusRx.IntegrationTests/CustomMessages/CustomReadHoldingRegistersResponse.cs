@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Message;
 
@@ -11,6 +12,7 @@ namespace IoT.Driver.ModbusRx.IntegrationTests.CustomMessages;
 
 /// <summary>Custom read holding registers response.</summary>
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("CustomReadHoldingRegistersResponse: {Data}")]
 public class CustomReadHoldingRegistersResponse : IModbusMessage
 {
     /// <summary>The length of the response header.</summary>
@@ -39,10 +41,7 @@ public class CustomReadHoldingRegistersResponse : IModbusMessage
     {
         get
         {
-            var frame = new List<byte>
-            {
-                SlaveAddress,
-            };
+            var frame = new List<byte> { SlaveAddress, };
             frame.AddRange(ProtocolDataUnit);
 
             return [.. frame];
@@ -54,11 +53,7 @@ public class CustomReadHoldingRegistersResponse : IModbusMessage
     {
         get
         {
-            var pdu = new List<byte>
-            {
-                FunctionCode,
-                ByteCount,
-            };
+            var pdu = new List<byte> { FunctionCode, ByteCount, };
             pdu.AddRange(_data!.ToNetworkBytes());
 
             return [.. pdu];
@@ -81,9 +76,11 @@ public class CustomReadHoldingRegistersResponse : IModbusMessage
     public byte ByteCount { get; set; }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] ToMessageFrame() => MessageFrame;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] ToProtocolDataUnit() => ProtocolDataUnit;
 
     /// <summary>Initializes a modbus message from the specified message frame.</summary>

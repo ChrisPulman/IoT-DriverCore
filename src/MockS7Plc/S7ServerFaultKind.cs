@@ -8,14 +8,14 @@ namespace IoT.Driver.S7PlcRx.Mock;
 public enum S7ServerFaultKind
 {
     /// <summary>Delays the matching operation before processing it.</summary>
-    Delay,
+    Delay = 0,
 
     /// <summary>Closes the client connection before returning a response.</summary>
-    Disconnect,
+    Disconnect = 1,
 
     /// <summary>Returns the configured S7 item return code.</summary>
-    ReturnCode,
+    ReturnCode = 2,
 
     /// <summary>Returns an invalid TPKT frame.</summary>
-    MalformedFrame,
+    MalformedFrame = 3,
 }

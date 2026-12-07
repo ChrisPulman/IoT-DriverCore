@@ -9,6 +9,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 
 /// <summary>Marks a partial class for Modbus reactive stream generation.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusReactiveDeviceAttribute: {ConnectionMember}")]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class ModbusReactiveDeviceAttribute : Attribute
 {

@@ -26,11 +26,7 @@ public sealed class S7PlcRxCancellationTests
         _ = TagOperations.AddUpdateTagItem(plc, typeof(ushort), "T0", "DB1.DBW0").SetPolling(false);
 
         using var cts = new CancellationTokenSource();
-#if NETFRAMEWORK
-        cts.Cancel();
-#else
         await cts.CancelAsync();
-#endif
 
         await TUnitAssert.That(() => plc.ReadAsync(
             new LogicalTagKey<ushort>("T0"),

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Core;
 
 /// <summary>Provides typed convenience methods that compose implementations of logical tag contracts.</summary>
@@ -15,6 +17,7 @@ public static class LogicalTagMixins
         /// <typeparam name="T">The expected value type.</typeparam>
         /// <param name="tag">The typed tag key.</param>
         /// <returns>A typed result containing the value or an error message.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<T>> ReadAsync<T>(LogicalTagKey<T> tag) =>
             reader.ReadAsync(tag, CancellationToken.None);
 
@@ -23,6 +26,7 @@ public static class LogicalTagMixins
         /// <param name="tag">The typed tag key.</param>
         /// <param name="cancellationToken">A token that cancels the operation.</param>
         /// <returns>A typed result containing the value or an error message.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
         public Task<TagOperationResult<T>> ReadAsync<T>(LogicalTagKey<T> tag, CancellationToken cancellationToken)
         {
             if (tag is null)
@@ -36,6 +40,7 @@ public static class LogicalTagMixins
         /// <summary>Reads all named tags while preserving input order without cancellation.</summary>
         /// <param name="tagNames">The tag names to read.</param>
         /// <returns>The operation results in the same order as <paramref name="tagNames"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadAllAsync(IEnumerable<string> tagNames) =>
             reader.ReadAllAsync(tagNames, CancellationToken.None);
 
@@ -43,6 +48,7 @@ public static class LogicalTagMixins
         /// <param name="tagNames">The tag names to read.</param>
         /// <param name="cancellationToken">A token that cancels the operation.</param>
         /// <returns>The operation results in the same order as <paramref name="tagNames"/>.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>tagNames is null</c>.</exception>
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadAllAsync(
             IEnumerable<string> tagNames,
             CancellationToken cancellationToken)
@@ -71,6 +77,7 @@ public static class LogicalTagMixins
         /// <param name="tag">The typed tag key.</param>
         /// <param name="value">The value to write.</param>
         /// <returns>A typed result containing the accepted value or an error message.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<T>> WriteAsync<T>(LogicalTagKey<T> tag, T value) =>
             writer.WriteAsync(tag, value, CancellationToken.None);
 
@@ -80,6 +87,7 @@ public static class LogicalTagMixins
         /// <param name="value">The value to write.</param>
         /// <param name="cancellationToken">A token that cancels the operation.</param>
         /// <returns>A typed result containing the accepted value or an error message.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
         public Task<TagOperationResult<T>> WriteAsync<T>(LogicalTagKey<T> tag, T value, CancellationToken cancellationToken)
         {
             if (tag is null)
@@ -93,6 +101,7 @@ public static class LogicalTagMixins
         /// <summary>Writes all values while preserving input order without cancellation.</summary>
         /// <param name="values">The values to write.</param>
         /// <returns>The operation results in the same order as <paramref name="values"/>.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteAllAsync(IEnumerable<LogicalTagValue> values) =>
             writer.WriteAllAsync(values, CancellationToken.None);
 
@@ -100,6 +109,8 @@ public static class LogicalTagMixins
         /// <param name="values">The values to write.</param>
         /// <param name="cancellationToken">A token that cancels the operation.</param>
         /// <returns>The operation results in the same order as <paramref name="values"/>.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <c>values is null</c>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <c>materialized.Exists(static value =&gt; value is null)</c>.</exception>
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteAllAsync(
             IEnumerable<LogicalTagValue> values,
             CancellationToken cancellationToken)

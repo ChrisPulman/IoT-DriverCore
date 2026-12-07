@@ -22,6 +22,7 @@ internal static class OmronLogicalBatchCodec
     /// <param name="valueType">Runtime tag type.</param>
     /// <param name="stringLength">Configured string length.</param>
     /// <returns>The required word count.</returns>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     internal static int GetReadWordCount(Type valueType, int stringLength)
     {
         if (valueType == typeof(bool))
@@ -44,6 +45,7 @@ internal static class OmronLogicalBatchCodec
     /// <param name="item">Source item.</param>
     /// <param name="stringLength">Configured string length.</param>
     /// <returns>The word representation.</returns>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     internal static short[] GetWriteWords(OmronLogicalBatchItem item, int stringLength)
     {
         if (item.ValueType == typeof(bool))
@@ -94,6 +96,7 @@ internal static class OmronLogicalBatchCodec
     /// <summary>Parses an Omron tag address.</summary>
     /// <param name="address">Address text.</param>
     /// <returns>The area, word address, and optional bit index.</returns>
+    /// <exception cref="FormatException">Thrown when <c>firstDigit &lt; 0</c>.</exception>
     internal static (string Area, ushort Address, byte? BitIndex) ParseAddress(string address)
     {
         var baseForParse = RemoveLengthSpecifier(address);
@@ -140,6 +143,7 @@ internal static class OmronLogicalBatchCodec
     /// <summary>Converts an address-area alias to a FINS word data type.</summary>
     /// <param name="area">Address-area alias.</param>
     /// <returns>The FINS word data type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     internal static MemoryWordDataType ToWordType(string area) =>
         area switch
         {
@@ -156,6 +160,7 @@ internal static class OmronLogicalBatchCodec
     /// <summary>Converts an address-area alias to a FINS bit data type.</summary>
     /// <param name="area">Address-area alias.</param>
     /// <returns>The FINS bit data type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     internal static MemoryBitDataType ToBitType(string area) =>
         area switch
         {
@@ -189,6 +194,7 @@ internal static class OmronLogicalBatchCodec
     /// <param name="bitPart">Optional bit-index text.</param>
     /// <param name="address">Source address.</param>
     /// <returns>The optional bit index.</returns>
+    /// <exception cref="FormatException">The PLC address or response format is invalid.</exception>
     private static byte? ParseBitIndex(string? bitPart, string address)
     {
         if (bitPart is null)

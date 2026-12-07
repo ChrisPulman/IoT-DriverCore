@@ -26,6 +26,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus slave device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSlave: {DataStore}")]
 public abstract class ModbusSlave : ModbusDevice
 {
     /// <summary>Initializes a new instance of the Modbus Slave class.</summary>
@@ -220,6 +221,7 @@ public abstract class ModbusSlave : ModbusDevice
     /// <summary>Throws an illegal-function response for an unsupported function code.</summary>
     /// <param name="functionCode">The unsupported function code.</param>
     /// <returns>This method does not return.</returns>
+    /// <exception cref="InvalidModbusRequestException">The operation could not complete.</exception>
     private static IModbusMessage ThrowUnsupportedFunction(byte functionCode)
     {
         Debug.WriteLine($"Unsupported function code {functionCode}.");

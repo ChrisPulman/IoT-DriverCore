@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Diagnostics;
 using Nuke.Common;
 using Nuke.Common.IO;
 using Nuke.Common.Tools.DotNet;
@@ -12,6 +13,7 @@ using static Nuke.Common.Tools.DotNet.DotNetTasks;
 namespace IoT.Driver.Building;
 
 /// <summary>Defines the repository build pipeline.</summary>
+[DebuggerDisplay("Configuration = {Configuration}")]
 public sealed class Build : NukeBuild
 {
     /// <summary>Gets the repository solution that the build pipeline operates on.</summary>

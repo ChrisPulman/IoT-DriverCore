@@ -74,18 +74,11 @@ internal sealed class MitsubishiTagGroupWriteTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default),
             transport,
-            Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+            Scheduler.Immediate) { TagDatabase = database, };
 
         var result = client.ValidateTagGroupWrite(
             RecipeWriteGroupName,
-            new Dictionary<string, object?>
-            {
-                [RecipeNumberTagName] = "not-a-number",
-                ["MissingTag"] = UnsupportedValidationValue,
-            });
+            new Dictionary<string, object?> { [RecipeNumberTagName] = "not-a-number", ["MissingTag"] = UnsupportedValidationValue, });
 
         await Assert.That(result.IsSucceed).IsFalse();
         await Assert.That(
@@ -128,10 +121,7 @@ internal sealed class MitsubishiTagGroupWriteTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default);
 
-        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate) { TagDatabase = database, };
 
         await using var rawTransport = new FakeTransport(
         [
@@ -148,11 +138,8 @@ internal sealed class MitsubishiTagGroupWriteTests
 
         var result = await client.WriteTagGroupValuesAsync(
             RecipeWriteGroupName,
-            new Dictionary<string, object?>
-            {
-                [RecipeNumberTagName] = RecipeNumberValue,
-                [OperatorMessageTagName] = "OK!",
-            }, CancellationToken.None);
+            new Dictionary<string, object?> { [RecipeNumberTagName] = RecipeNumberValue, [OperatorMessageTagName] = "OK!", },
+            CancellationToken.None);
 
         await Assert.That(result.IsSucceed).IsTrue();
         await Assert.That(transport.Requests.Count).IsEqualTo(ExpectedSubsetWriteCount);
@@ -191,19 +178,11 @@ internal sealed class MitsubishiTagGroupWriteTests
             TransportKind: MitsubishiTransportKind.Tcp,
             Route: MitsubishiRoute.Default);
 
-        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate)
-        {
-            TagDatabase = database,
-        };
+        await using var client = new MitsubishiRx(options, transport, Scheduler.Immediate) { TagDatabase = database, };
 
         var snapshot = new MitsubishiTagGroupSnapshot(
             "Line1Overview",
-            new Dictionary<string, object?>
-            {
-                [SignedTempTagName] = SignedTemperatureValue,
-                [TotalCountTagName] = 0x12345678U,
-                [OperatorMessageTagName] = "OK!",
-            });
+            new Dictionary<string, object?> { [SignedTempTagName] = SignedTemperatureValue, [TotalCountTagName] = 0x12345678U, [OperatorMessageTagName] = "OK!", });
 
         var result = await client.WriteTagGroupSnapshotAsync(snapshot, CancellationToken.None);
 

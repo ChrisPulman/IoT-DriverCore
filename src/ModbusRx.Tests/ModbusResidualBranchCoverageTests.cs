@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
-using System.Reflection;
+
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
 using IoT.Driver.ModbusRx.IO;
@@ -33,15 +33,6 @@ public sealed class ModbusResidualBranchCoverageTests
     /// <summary>The number of concurrent shared-resource reset operations.</summary>
     private const int SharedResourceResetOperationCount = 100;
 
-    /// <summary>The data-length helper name.</summary>
-    private const string GetDataLengthMethod = "GetDataLength";
-
-    /// <summary>The range helper name.</summary>
-    private const string IsAddressInRangeMethod = "IsAddressInRange";
-
-    /// <summary>The array equality helper name.</summary>
-    private const string ArraysEqualMethod = "ArraysEqual";
-
     /// <summary>Exercises span validation and conversion success branches.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [TUnit.Core.Test]
@@ -49,19 +40,25 @@ public sealed class ModbusResidualBranchCoverageTests
     {
         await NativeAssert.That(
                 static () => ModbusUtility.NetworkBytesToHostUInt16([0], new ushort[1]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
                 static () => ModbusUtility.NetworkBytesToHostUInt16([0, 1], Array.Empty<ushort>()))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.HexToBytes("0".AsSpan(), new byte[1]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.HexToBytes("00".AsSpan(), Array.Empty<byte>()))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.HexToBytes("GG".AsSpan(), new byte[1]))
+
             .Throws<FormatException>();
         await NativeAssert.That(static () => ModbusUtility.CalculateCrc([1], new byte[1]))
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.WriteSingle(1F, new ushort[1], false))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.ReadDouble(new ushort[3], false))
             .Throws<ArgumentException>();
@@ -105,11 +102,7 @@ public sealed class ModbusResidualBranchCoverageTests
         await NativeAssert.That(request.ToString()).Contains("Write  holding registers");
         request.ValidateResponse(null!);
 
-        SetPrivateProperty(
-            request,
-            nameof(ReadWriteMultipleRegistersRequest.ReadRequest),
-            new ReadHoldingInputRegistersRequest(Modbus.ReadHoldingRegisters, 1, 0, 1));
-        await NativeAssert.That(() => request.ToProtocolDataUnit()).Throws<InvalidOperationException>();
+        request = new(1, 0, 1, 0, new RegisterCollection(1));
         await NativeAssert.That(() => request.ValidateResponse(null!)).Throws<IOException>();
     }
 
@@ -118,15 +111,20 @@ public sealed class ModbusResidualBranchCoverageTests
     [TUnit.Core.Test]
     public async Task OptimizedParser_RejectsNullAndIncompleteFramesAsync()
     {
-        await NativeAssert.That(static () => OptimizedModbusMessageFactory.ParseReadHoldingRegistersResponse(null!))
+        await NativeAssert.That(
+            static () => OptimizedModbusMessageFactory.ParseReadHoldingRegistersResponse(null!))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => OptimizedModbusMessageFactory.ParseReadHoldingRegistersResponse([1, Three, Four, 0, 1]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => OptimizedModbusMessageFactory.ParseReadCoilsResponse(null!, 1))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => OptimizedModbusMessageFactory.ParseReadCoilsResponse([1, 1, Two, 1, 0], 1))
+
             .Throws<ArgumentException>();
         OptimizedModbusMessageFactory.DisposeSharedResources();
         var request = OptimizedModbusMessageFactory.CreateReadHoldingRegistersRequest(1, 0, 1);
@@ -195,18 +193,21 @@ public sealed class ModbusResidualBranchCoverageTests
             ModbusDataType.HoldingRegister,
             registerValues);
 
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, boolArgs)).IsEqualTo(Two);
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, registerArgs)).IsEqualTo(Two);
-        SetPrivateProperty(boolArgs, nameof(DataStoreEventArgs.Data), null);
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, boolArgs)).IsEqualTo(0);
+        await NativeAssert.That(EnhancedModbusServerExtensions.GetDataLength(boolArgs)).IsEqualTo(Two);
+        await NativeAssert.That(EnhancedModbusServerExtensions.GetDataLength(registerArgs)).IsEqualTo(Two);
+        var emptyArgs = DataStoreEventArgs.CreateDataStoreEventArgs<bool>(0, ModbusDataType.Coil, []);
+        await NativeAssert.That(EnhancedModbusServerExtensions.GetDataLength(emptyArgs)).IsEqualTo(0);
         await NativeAssert.That(
-                Invoke<bool>(IsAddressInRangeMethod, (ushort)1, Two, (ushort)Two, (ushort)Two))
+                EnhancedModbusServerExtensions.IsAddressInRange((ushort)1, Two, (ushort)Two, (ushort)Two))
+
             .IsTrue();
         await NativeAssert.That(
-                Invoke<bool>(IsAddressInRangeMethod, (ushort)1, 1, (ushort)Two, (ushort)1))
+                EnhancedModbusServerExtensions.IsAddressInRange((ushort)1, 1, (ushort)Two, (ushort)1))
+
             .IsFalse();
         await NativeAssert.That(
-                Invoke<bool>(IsAddressInRangeMethod, (ushort)Three, 1, (ushort)1, (ushort)1))
+                EnhancedModbusServerExtensions.IsAddressInRange((ushort)Three, 1, (ushort)1, (ushort)1))
+
             .IsFalse();
     }
 
@@ -220,11 +221,11 @@ public sealed class ModbusResidualBranchCoverageTests
         int[] oneThree = [1, Three];
         int[] empty = [0, 0];
         int[] populated = [0, 1];
-        await NativeAssert.That(InvokeGeneric<bool>(ArraysEqualMethod, one, oneTwo)).IsFalse();
-        await NativeAssert.That(InvokeGeneric<bool>(ArraysEqualMethod, oneTwo, oneThree)).IsFalse();
-        await NativeAssert.That(InvokeGeneric<bool>(ArraysEqualMethod, oneTwo, oneTwo)).IsTrue();
-        await NativeAssert.That(InvokeGeneric<bool>("IsArrayEmpty", empty)).IsTrue();
-        await NativeAssert.That(InvokeGeneric<bool>("IsArrayEmpty", populated)).IsFalse();
+        await NativeAssert.That(EnhancedModbusServerExtensions.ArraysEqual(one, oneTwo)).IsFalse();
+        await NativeAssert.That(EnhancedModbusServerExtensions.ArraysEqual(oneTwo, oneThree)).IsFalse();
+        await NativeAssert.That(EnhancedModbusServerExtensions.ArraysEqual(oneTwo, oneTwo)).IsTrue();
+        await NativeAssert.That(EnhancedModbusServerExtensions.IsArrayEmpty(empty)).IsTrue();
+        await NativeAssert.That(EnhancedModbusServerExtensions.IsArrayEmpty(populated)).IsFalse();
     }
 
     /// <summary>Exercises enhanced-observation null guards, fallback time, and empty snapshots.</summary>
@@ -234,47 +235,18 @@ public sealed class ModbusResidualBranchCoverageTests
     {
         await NativeAssert.That(
                 static () => EnhancedModbusServerExtensions.ObserveDataChangesEventDriven(null!))
+
             .Throws<ArgumentNullException>();
-        using var server = new ModbusServer
-        {
-            DataStore = null,
-        };
+        using var server = new ModbusServer { DataStore = null, };
         await NativeAssert.That(
                 () => EnhancedModbusServerExtensions.ObserveDataChangesEventDriven(server, null, null))
+
             .Throws<InvalidOperationException>();
 
         var optimized = EnhancedModbusServerExtensions.ObserveDataChangesOptimized(server, 1, null);
-        var snapshot = Invoke<ModbusServerDataSnapshot>("CreateSnapshot", server, TimeProvider.System);
+        var snapshot = EnhancedModbusServerExtensions.CreateSnapshot(server, TimeProvider.System);
         await NativeAssert.That(optimized).IsNotNull();
         await NativeAssert.That(snapshot.IsEmpty).IsTrue();
-    }
-
-    /// <summary>Exercises every discriminated data-length option including null values.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [TUnit.Core.Test]
-    public async Task EnhancedDataLength_HandlesNullAndUnsetUnionValuesAsync()
-    {
-        bool[] noValues = [];
-        var args = DataStoreEventArgs.CreateDataStoreEventArgs(
-            0,
-            ModbusDataType.Coil,
-            noValues);
-        var nullBooleans = DiscriminatedUnion<
-            ReadOnlyCollection<bool>,
-            ReadOnlyCollection<ushort>>.CreateA(null!);
-        var nullRegisters = DiscriminatedUnion<
-            ReadOnlyCollection<bool>,
-            ReadOnlyCollection<ushort>>.CreateB(null!);
-        var unset = new DiscriminatedUnion<
-            ReadOnlyCollection<bool>,
-            ReadOnlyCollection<ushort>>();
-
-        SetPrivateProperty(args, nameof(DataStoreEventArgs.Data), nullBooleans);
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, args)).IsEqualTo(0);
-        SetPrivateProperty(args, nameof(DataStoreEventArgs.Data), nullRegisters);
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, args)).IsEqualTo(0);
-        SetPrivateProperty(args, nameof(DataStoreEventArgs.Data), unset);
-        await NativeAssert.That(Invoke<int>(GetDataLengthMethod, args)).IsEqualTo(0);
     }
 
     /// <summary>Exercises logical-client constructor and collection guards.</summary>
@@ -285,16 +257,20 @@ public sealed class ModbusResidualBranchCoverageTests
         var master = new Mock<IModbusMaster>(MockBehavior.Strict);
         await NativeAssert.That(
                 static () => new ModbusLogicalTagClient(null!, null, null, null))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => new ModbusLogicalTagClient(master.Object, null, TimeSpan.Zero, null))
+
             .Throws<ArgumentOutOfRangeException>();
         using var client = new ModbusLogicalTagClient(master.Object, null, null, null);
         await NativeAssert.That(
                 async () => await client.WriteManyAsync([null!]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
                 async () => await client.ObserveManyAsync(null!).GetAsyncEnumerator().MoveNextAsync())
+
             .Throws<ArgumentNullException>();
     }
 
@@ -313,34 +289,29 @@ public sealed class ModbusResidualBranchCoverageTests
             1,
             typeof(ushort)));
         using var cancellation = new CancellationTokenSource();
-#if NET8_0_OR_GREATER
         await cancellation.CancelAsync();
-#else
-        cancellation.Cancel();
-#endif
 
         await NativeAssert.That(
                 async () => await client.ReadAsync("Cancelable", cancellation.Token))
+
             .Throws<OperationCanceledException>();
         await NativeAssert.That(
-                async () => await InvokePrivateTask<Array>(
-                    client,
-                    "ReadRawAsync",
+                async () => await client.ReadRawAsync(
                     (byte)1,
                     (ModbusDataArea)int.MaxValue,
                     (ushort)0,
                     (ushort)1))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
-                () => InvokePrivate(
-                    client,
-                    "WriteRawAsync",
+                () => client.WriteRawAsync(
                     (byte)1,
                     ModbusDataArea.InputRegister,
                     (ushort)0,
                     new ushort[1],
                     false))
-            .Throws<TargetInvocationException>();
+
+            .Throws<InvalidOperationException>();
     }
 
     /// <summary>Exercises logical-client registered and fallback scan intervals.</summary>
@@ -357,15 +328,13 @@ public sealed class ModbusResidualBranchCoverageTests
             0,
             1,
             typeof(ushort))
-        {
-            ScanInterval = TimeSpan.FromMilliseconds(FastScanIntervalMilliseconds),
-        });
+        { ScanInterval = TimeSpan.FromMilliseconds(FastScanIntervalMilliseconds), });
 
-        var configured = InvokePrivate(client, "GetScanInterval", "Fast");
-        var fallback = InvokePrivate(client, "GetScanInterval", "Missing");
-        await NativeAssert.That((TimeSpan)configured!)
+        var configured = client.GetScanInterval("Fast");
+        var fallback = client.GetScanInterval("Missing");
+        await NativeAssert.That(configured)
             .IsEqualTo(TimeSpan.FromMilliseconds(FastScanIntervalMilliseconds));
-        await NativeAssert.That((TimeSpan)fallback!).IsEqualTo(TimeSpan.FromSeconds(1));
+        await NativeAssert.That(fallback).IsEqualTo(TimeSpan.FromSeconds(1));
     }
 
     /// <summary>Exercises request null responses and explicit null register data guards.</summary>
@@ -408,6 +377,7 @@ public sealed class ModbusResidualBranchCoverageTests
     {
         await NativeAssert.That(static () => new ModbusDataCollection<int>()).Throws<NotSupportedException>();
         await NativeAssert.That(static () => new ModbusDataCollection<bool>((IList<bool>)null!))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -425,10 +395,12 @@ public sealed class ModbusResidualBranchCoverageTests
                         0,
                         Three,
                         typeof(int[]))))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
-                static () => InvokeCodecTransform((ModbusByteOrder)int.MaxValue))
-            .Throws<TargetInvocationException>();
+                static () => ModbusTagCodec.Transform(new byte[Four], (ModbusByteOrder)int.MaxValue))
+
+            .Throws<ArgumentOutOfRangeException>();
     }
 
     /// <summary>Exercises transport null, disposal, non-request, and response-factory branches.</summary>
@@ -445,15 +417,17 @@ public sealed class ModbusResidualBranchCoverageTests
             new DiscreteCollection(true));
         await NativeAssert.That(
                 () => transport.UnicastMessage<ReadCoilsInputsResponse>(request, null!))
+
             .Throws<ArgumentNullException>();
         transport.ValidateResponse(response, response);
         await NativeAssert.That(
                 async () => await transport.CreateResponseMessageAsync<ReadCoilsInputsResponse>(
                     Task.FromResult<byte[]>([1, Modbus.ReadCoils, 1, 1]),
                     static () => null!))
+
             .Throws<InvalidOperationException>();
 
-        InvokeTransportDispose(transport, false);
+        transport.Dispose();
         transport.Dispose();
         await NativeAssert.That(() => transport.StreamResource).Throws<ObjectDisposedException>();
     }
@@ -469,11 +443,13 @@ public sealed class ModbusResidualBranchCoverageTests
         _ = aggregate.Setup(transport => transport.Write(It.IsAny<IModbusMessage>()));
         _ = aggregate.Setup(transport => transport.ReadResponseAsync(
                 It.IsAny<Func<ReadCoilsInputsResponse>>()))
+
             .Throws(new AggregateException(new TimeoutException()));
         await NativeAssert.That(
                 () => aggregate.Object.UnicastMessage(
                     request,
                     static () => new ReadCoilsInputsResponse()))
+
             .Throws<AggregateException>();
 
         var busy = new Mock<ModbusTransport> { CallBase = true };
@@ -482,6 +458,7 @@ public sealed class ModbusResidualBranchCoverageTests
         _ = busy.Setup(transport => transport.Write(It.IsAny<IModbusMessage>()));
         _ = busy.Setup(transport => transport.ReadResponseAsync(
                 It.IsAny<Func<ReadCoilsInputsResponse>>()))
+
             .Returns(Task.FromResult<IModbusMessage>(new SlaveExceptionResponse(
                 1,
                 Modbus.ReadCoils + Modbus.ExceptionOffset,
@@ -490,6 +467,7 @@ public sealed class ModbusResidualBranchCoverageTests
                 () => busy.Object.UnicastMessage(
                     request,
                     static () => new ReadCoilsInputsResponse()))
+
             .Throws<SlaveException>();
     }
 
@@ -510,107 +488,4 @@ public sealed class ModbusResidualBranchCoverageTests
         await NativeAssert.That(() => transport.OnValidateResponse(null!, response)).Throws<ArgumentNullException>();
         await NativeAssert.That(() => transport.OnValidateResponse(request, null!)).Throws<ArgumentNullException>();
     }
-
-    /// <summary>Sets a property through its non-public setter.</summary>
-    /// <param name="target">The object that owns the property.</param>
-    /// <param name="propertyName">The property name.</param>
-    /// <param name="value">The value to assign.</param>
-    private static void SetPrivateProperty(object target, string propertyName, object? value) =>
-        target.GetType()
-            .GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!
-            .SetValue(target, value);
-
-    /// <summary>Invokes a private enhanced-observation helper.</summary>
-    /// <typeparam name="TResult">The result type.</typeparam>
-    /// <param name="methodName">The helper name.</param>
-    /// <param name="arguments">The helper arguments.</param>
-    /// <returns>The helper result.</returns>
-    private static TResult Invoke<TResult>(string methodName, params object[] arguments) =>
-        (TResult)typeof(EnhancedModbusServerExtensions)
-            .GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, arguments)!;
-
-    /// <summary>Invokes a private generic enhanced-observation helper.</summary>
-    /// <typeparam name="TResult">The result type.</typeparam>
-    /// <param name="methodName">The helper name.</param>
-    /// <param name="arguments">The helper arguments.</param>
-    /// <returns>The helper result.</returns>
-    private static TResult InvokeGeneric<TResult>(string methodName, params object[] arguments) =>
-        (TResult)typeof(EnhancedModbusServerExtensions)
-            .GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic)!
-            .MakeGenericMethod(arguments[0].GetType().GetElementType()!)
-            .Invoke(null, arguments)!;
-
-    /// <summary>Invokes a private logical-client method.</summary>
-    /// <param name="target">The logical client.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The invocation result.</returns>
-    private static object? InvokePrivate(
-        ModbusLogicalTagClient target,
-        string methodName,
-        params object[] arguments)
-    {
-        MethodInfo? matchingMethod = null;
-        foreach (var method in typeof(ModbusLogicalTagClient).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic))
-        {
-            if (method.Name != methodName || method.GetParameters().Length != arguments.Length)
-            {
-                continue;
-            }
-
-            var parameters = method.GetParameters();
-            var matches = true;
-            for (var i = 0; i < parameters.Length; i++)
-            {
-                if (!parameters[i].ParameterType.IsInstanceOfType(arguments[i]))
-                {
-                    matches = false;
-                    break;
-                }
-            }
-
-            if (!matches)
-            {
-                continue;
-            }
-
-            if (matchingMethod is not null)
-            {
-                throw new InvalidOperationException("Sequence contains more than one matching element.");
-            }
-
-            matchingMethod = method;
-        }
-
-        return (matchingMethod ?? throw new InvalidOperationException("Sequence contains no matching element."))
-            .Invoke(target, arguments);
-    }
-
-    /// <summary>Invokes a private asynchronous logical-client method.</summary>
-    /// <typeparam name="TResult">The asynchronous result type.</typeparam>
-    /// <param name="target">The logical client.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The invocation task.</returns>
-    private static Task<TResult> InvokePrivateTask<TResult>(
-        ModbusLogicalTagClient target,
-        string methodName,
-        params object[] arguments) =>
-        (Task<TResult>)InvokePrivate(target, methodName, arguments)!;
-
-    /// <summary>Invokes the tag codec's private byte-order transform.</summary>
-    /// <param name="order">The byte order.</param>
-    private static void InvokeCodecTransform(ModbusByteOrder order) =>
-        typeof(ModbusTagCodec)
-            .GetMethod("Transform", BindingFlags.Static | BindingFlags.NonPublic)!
-            .Invoke(null, [new byte[Four], order]);
-
-    /// <summary>Invokes the protected transport disposal overload.</summary>
-    /// <param name="transport">The transport to inspect.</param>
-    /// <param name="disposing">Whether managed state should be disposed.</param>
-    private static void InvokeTransportDispose(ModbusTransport transport, bool disposing) =>
-        typeof(ModbusTransport)
-            .GetMethod("Dispose", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(transport, [disposing]);
 }

@@ -19,42 +19,54 @@ namespace IoT.Driver.S7PlcRx.LogicalTags;
 /// <summary>Creates common logical clients and typed operation-result projections for S7 callers.</summary>
 public static class S7LogicalTagExtensions
 {
-    /// <summary>Builds a common catalog from generated S7 binding metadata.</summary>
-    /// <param name="definitions">The generated S7 binding definitions.</param>
-    /// <returns>The common logical-tag catalog.</returns>
-    public static LogicalTagCatalog CreateLogicalTagCatalog(
-        IEnumerable<S7TagDefinition> definitions)
+    /// <summary>Extension members for <c>IEnumerable&lt;S7TagDefinition&gt;</c>.</summary>
+    /// <param name="definitions">The definitions.</param>
+    extension(IEnumerable<S7TagDefinition> definitions)
     {
-        Guard.NotNull(definitions, nameof(definitions));
-
-        var catalog = new LogicalTagCatalog();
-        foreach (var definition in definitions)
+        /// <summary>Builds a common catalog from generated S7 binding metadata.</summary>
+        /// <returns>The common logical-tag catalog.</returns>
+        public LogicalTagCatalog CreateLogicalTagCatalog()
         {
-            var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["ArrayLength"] = definition.ArrayLength.ToString(CultureInfo.InvariantCulture),
-            };
-            var accessMode = definition.Direction switch
-            {
-                S7TagDirection.ReadOnly => LogicalTagAccessMode.Read,
-                S7TagDirection.WriteOnly => LogicalTagAccessMode.Write,
-                _ => LogicalTagAccessMode.ReadWrite,
-            };
-            catalog.Upsert(new(
-                definition.Name,
-                definition.Address,
-                definition.ValueType.FullName ?? definition.ValueType.Name,
-                new LogicalTagOptions
-                {
-                    Metadata = metadata,
-                    AccessMode = accessMode,
-                    ScanInterval = definition.CanRead
-                        ? TimeSpan.FromMilliseconds(definition.PollIntervalMs)
-                        : null,
-                }));
-        }
+            Guard.NotNull(definitions, nameof(definitions));
 
-        return catalog;
+            var catalog = new LogicalTagCatalog();
+            foreach (var definition in definitions)
+            {
+                var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["ArrayLength"] = definition.ArrayLength.ToString(CultureInfo.InvariantCulture), };
+                var accessMode = definition.Direction switch
+                {
+                    S7TagDirection.ReadOnly => LogicalTagAccessMode.Read,
+                    S7TagDirection.WriteOnly => LogicalTagAccessMode.Write,
+                    _ => LogicalTagAccessMode.ReadWrite,
+                };
+                catalog.Upsert(new(
+                    definition.Name,
+                    definition.Address,
+                    definition.ValueType.FullName ?? definition.ValueType.Name,
+                    new LogicalTagOptions { Metadata = metadata, AccessMode = accessMode, ScanInterval = definition.CanRead ? TimeSpan.FromMilliseconds(definition.PollIntervalMs) : null, }));
+            }
+
+            return catalog;
+        }
+    }
+
+    /// <summary>Extension members for <c>IRxS7</c>.</summary>
+    /// <param name="plc">The PLC instance.</param>
+    extension(IRxS7 plc)
+    {
+        /// <summary>Creates a dynamically synchronized logical client.</summary>
+        /// <param name="catalog">The logical-tag catalog.</param>
+        /// <returns>The dynamically synchronized logical client.</returns>
+        public S7LogicalTagClient CreateLogicalTagClient(
+            ILogicalTagCatalog catalog) => new(plc, catalog, store: null);
+
+        /// <summary>Creates a dynamically synchronized logical client with persistence.</summary>
+        /// <param name="catalog">The logical-tag catalog.</param>
+        /// <param name="store">The SQLite store.</param>
+        /// <returns>The dynamically synchronized logical client.</returns>
+        public S7LogicalTagClient CreateLogicalTagClient(
+            ILogicalTagCatalog catalog,
+            LogicalTagSqliteStore store) => new(plc, catalog, store);
     }
 
     /// <summary>Reads and converts a common logical result to the requested payload type.</summary>
@@ -63,6 +75,7 @@ public static class S7LogicalTagExtensions
     /// <param name="tagName">The logical tag name.</param>
     /// <param name="type">A value that supplies the requested payload type.</param>
     /// <returns>The typed tag operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<TagOperationResult<T>> ReadAsync<T>(
         ILogicalTagClient client,
         string tagName,
@@ -114,6 +127,7 @@ public static class S7LogicalTagExtensions
     /// <param name="value">The value to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The typed tag operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<TagOperationResult<T>> WriteAsync<T>(
         ILogicalTagClient client,
         string tagName,
@@ -146,22 +160,4 @@ public static class S7LogicalTagExtensions
             ? TagOperationResult<T>.Success(value)
             : TagOperationResult<T>.Failure(result.Error);
     }
-
-    /// <summary>Creates a dynamically synchronized logical client.</summary>
-    /// <param name="plc">The S7 connection.</param>
-    /// <param name="catalog">The logical-tag catalog.</param>
-    /// <returns>The dynamically synchronized logical client.</returns>
-    public static S7LogicalTagClient CreateLogicalTagClient(
-        IRxS7 plc,
-        ILogicalTagCatalog catalog) => new(plc, catalog, store: null);
-
-    /// <summary>Creates a dynamically synchronized logical client with persistence.</summary>
-    /// <param name="plc">The S7 connection.</param>
-    /// <param name="catalog">The logical-tag catalog.</param>
-    /// <param name="store">The SQLite store.</param>
-    /// <returns>The dynamically synchronized logical client.</returns>
-    public static S7LogicalTagClient CreateLogicalTagClient(
-        IRxS7 plc,
-        ILogicalTagCatalog catalog,
-        LogicalTagSqliteStore store) => new(plc, catalog, store);
 }

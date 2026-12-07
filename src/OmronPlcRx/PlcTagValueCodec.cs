@@ -46,6 +46,7 @@ internal static class PlcTagValueCodec
 
     /// <summary>Throws when a string tag uses bit indexing.</summary>
     /// <param name="bitIndex">The optional bit index.</param>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     internal static void ThrowIfBitIndexedString(byte? bitIndex)
     {
         if (bitIndex is null)
@@ -199,6 +200,7 @@ internal static class PlcTagValueCodec
     /// <param name="type">The target type.</param>
     /// <param name="values">The PLC word values.</param>
     /// <returns>The converted value.</returns>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     internal static object ConvertReadWords(Type type, short[] values)
     {
         if (TryConvertSingleReadWord(type, values, out var singleValue))
@@ -255,16 +257,12 @@ internal static class PlcTagValueCodec
     /// <summary>Gets PLC words for a signed 32-bit value.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The PLC words.</returns>
-    private static short[] GetInt32Words(int value)
-    {
-        var highWord = (ushort)((value >> 16) & 0xFFFF);
-        var lowWord = (ushort)(value & 0xFFFF);
-        return [unchecked((short)lowWord), unchecked((short)highWord)];
-    }
+    private static short[] GetInt32Words(int value) => [unchecked((short)((ushort)(value & 0xFFFF))), unchecked((short)((ushort)((value >> 16) & 0xFFFF)))];
 
     /// <summary>Gets PLC words for an unsigned 32-bit value.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The PLC words.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static short[] GetUInt32Words(uint value) => GetInt32Words(unchecked((int)value));
 
     /// <summary>Gets PLC words for a single-precision value.</summary>
@@ -418,8 +416,7 @@ internal static class PlcTagValueCodec
     {
         var lowWord = (ushort)values[0];
         var highWord = (ushort)values[1];
-        var composite = ((uint)highWord << 16) | lowWord;
-        return unchecked((int)composite);
+        return unchecked((int)(((uint)highWord << 16) | lowWord));
     }
 
     /// <summary>Gets an unsigned 32-bit value from PLC words.</summary>
@@ -466,5 +463,6 @@ internal static class PlcTagValueCodec
     /// <summary>Gets bytes in the current host endian order.</summary>
     /// <param name="bytes">The source bytes.</param>
     /// <returns>The host-ordered bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static byte[] GetLittleEndianHostBytes(byte[] bytes) => GetBigEndianBytes(bytes);
 }

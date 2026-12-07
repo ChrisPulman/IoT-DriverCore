@@ -11,9 +11,9 @@ namespace IoT.Driver.OmronPlcRx.Tests;
 public sealed partial class CoreProtocolCoverageTests
 {
     /// <summary>Verifies read operations reject unsupported addresses, lengths and memory areas.</summary>
-    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     /// <param name="plc">The initialized PLC connection under test.</param>
     /// <param name="uninitialized">The uninitialized PLC connection under test.</param>
+    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     private static async Task AssertInvalidReadOperationsAsync(
         OmronPLCConnection plc,
         OmronPLCConnection uninitialized)
@@ -63,8 +63,8 @@ public sealed partial class CoreProtocolCoverageTests
     }
 
     /// <summary>Verifies word reads reject invalid addresses, lengths and memory areas.</summary>
-    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     /// <param name="plc">The initialized PLC connection under test.</param>
+    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     private static async Task AssertInvalidWordReadOperationsAsync(OmronPLCConnection plc)
     {
         await AssertThrowsAsync<ArgumentOutOfRangeException>(
@@ -94,8 +94,8 @@ public sealed partial class CoreProtocolCoverageTests
     }
 
     /// <summary>Verifies write and clock operations reject invalid inputs.</summary>
-    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     /// <param name="plc">The initialized PLC connection under test.</param>
+    /// <returns>A task that represents the asynchronous assertion operation.</returns>
     private static async Task AssertInvalidWriteOperationsAsync(OmronPLCConnection plc)
     {
         await AssertThrowsAsync<ArgumentNullException>(

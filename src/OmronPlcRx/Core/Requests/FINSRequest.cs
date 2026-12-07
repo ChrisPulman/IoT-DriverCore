@@ -17,7 +17,11 @@ namespace IoT.Driver.OmronPlcRx.Core.Requests;
 #endif
 
 /// <summary>Represents the f in sr eq ue st type.</summary>
+#if NET11_0_OR_GREATER || NETFRAMEWORK
+internal closed class FINSRequest
+#else
 internal abstract class FINSRequest
+#endif
 {
     /// <summary>Stores the h ea de rl en gt h value.</summary>
     internal const int HeaderLength = 10;

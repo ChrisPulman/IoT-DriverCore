@@ -70,7 +70,7 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     private LogicalTagSqliteStore? _store;
 
     /// <summary>Tracks disposal state.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ABLogicalTagClient"/> class.</summary>
     /// <param name="controller">The composed Allen-Bradley controller.</param>
@@ -136,6 +136,7 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="store">The optional SQLite store.</param>
     /// <param name="ownsCatalog">Whether the adapter owns the catalog.</param>
     /// <param name="timeProvider">The time provider used to stamp logical tag values.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>controller</c> is <see langword="null"/>.</exception>
     private ABLogicalTagClient(
         IABPlcRx controller,
         ILogicalTagCatalog catalog,
@@ -158,6 +159,7 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="address">The Allen-Bradley address.</param>
     /// <param name="dataType">The CLR or PLC data type name.</param>
     /// <returns>The registered definition.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public LogicalTag CreateTag(string name, string address, string dataType) =>
         CreateTag(new(name, address, dataType));
 
@@ -305,10 +307,7 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
                 : TagOperationResult<LogicalTagValue>.Failure(bitResult.Error);
         }
 
-        var values = new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            [value.TagName] = value.Value,
-        };
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal) { [value.TagName] = value.Value, };
         var results = await _controller.WriteManyAsync(values, cancellationToken).ConfigureAwait(false);
         return results.Count == 0
             ? TagOperationResult<LogicalTagValue>.Failure(
@@ -368,12 +367,14 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken = default) =>
         ObservableAsyncEnumerable.Create(Observe(tagName), cancellationToken);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken = default) =>
@@ -382,7 +383,7 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
@@ -391,8 +392,6 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
         {
             disposableCatalog.Dispose();
         }
-
-        _disposed = true;
     }
 
     /// <summary>Copies values and identifies duplicate tag names.</summary>
@@ -462,13 +461,12 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="tag">The logical tag.</param>
     /// <param name="groupName">The effective group name.</param>
     /// <param name="dataType">The normalized data type.</param>
+    /// <exception cref="NotSupportedException">The logical tag data type is unsupported.</exception>
     private static void RegisterExtendedTag(
         IABPlcRx controller,
         LogicalTag tag,
         string groupName,
-        string dataType)
-    {
-        _ = dataType switch
+        string dataType) => _ = dataType switch
         {
             "uint" => RegisterTag<uint>(controller, tag, groupName),
             "long" => RegisterTag<long>(controller, tag, groupName),
@@ -479,7 +477,6 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
             _ => throw new NotSupportedException(
                 $"Allen-Bradley logical data type '{tag.DataType}' is not supported."),
         };
-    }
 
     /// <summary>Registers a logical tag for a concrete CLR type.</summary>
     /// <typeparam name="TValue">The CLR tag value type.</typeparam>
@@ -553,14 +550,14 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <returns>True when valid bit metadata exists.</returns>
     private static bool TryGetBit(LogicalTag tag, out int bit)
     {
-        if (tag.Metadata.TryGetValue("Bit", out var value) &&
-            int.TryParse(
+        if (tag.Metadata.TryGetValue("Bit", out var value)
+            && int.TryParse(
                 value,
                 System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture,
-                out bit) &&
-            bit >= 0 &&
-            bit < MaximumIntegralBitCount)
+                out bit)
+            && bit >= 0
+            && bit < MaximumIntegralBitCount)
         {
             return true;
         }
@@ -580,9 +577,9 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
         var writeValues = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var item in items)
         {
-            if (!duplicateNames.Contains(item.TagName) &&
-                TryGetAccessibleTag(item.TagName, write: true, out _, out _) &&
-                (!Catalog.TryGet(item.TagName, out var tag) || tag is null || !TryGetBit(tag, out _)))
+            if (!duplicateNames.Contains(item.TagName)
+                && TryGetAccessibleTag(item.TagName, write: true, out _, out _)
+                && (!Catalog.TryGet(item.TagName, out var tag) || tag is null || !TryGetBit(tag, out _)))
             {
                 writeValues.Add(item.TagName, item.Value);
             }
@@ -604,8 +601,8 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
         var results = new Dictionary<string, TagOperationResult<LogicalTagValue>>(StringComparer.Ordinal);
         foreach (var item in items)
         {
-            if (!duplicateNames.Contains(item.TagName) && Catalog.TryGet(item.TagName, out var tag) &&
-                tag is not null && TryGetBit(tag, out _))
+            if (!duplicateNames.Contains(item.TagName) && Catalog.TryGet(item.TagName, out var tag)
+                && tag is not null && TryGetBit(tag, out _))
             {
                 results[item.TagName] = await WriteAsync(item, cancellationToken).ConfigureAwait(false);
             }
@@ -707,8 +704,9 @@ public sealed partial class ABLogicalTagClient : IManagedLogicalTagClient, IDisp
     }
 
     /// <summary>Throws when this adapter has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has been disposed.</exception>
     private void ThrowIfDisposed() =>
-        _ = _disposed switch
+        _ = (System.Threading.Volatile.Read(ref _disposed) != 0) switch
         {
             true => throw new ObjectDisposedException(nameof(ABLogicalTagClient)),
             false => false,

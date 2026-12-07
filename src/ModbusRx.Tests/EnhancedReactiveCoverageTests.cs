@@ -42,6 +42,7 @@ public sealed class EnhancedReactiveCoverageTests
 
         var snapshot = await EnhancedModbusServerExtensions
             .ObserveDataChangesOptimized(server, ObservationInterval, new FixedTimeProvider())
+
             .FirstAsync();
 
         await NativeAssert.That(snapshot.Timestamp).IsEqualTo(TestFrameworkCompatibilityExtensions.UnixEpoch);
@@ -61,6 +62,7 @@ public sealed class EnhancedReactiveCoverageTests
 
         var values = await EnhancedModbusServerExtensions
             .ObserveHoldingRegistersOptimized(server, FirstAddress, PointCount, ObservationInterval)
+
             .FirstAsync();
 
         await NativeAssert.That(values).IsEquivalentTo([FirstRegisterValue, FirstRegisterValue]);
@@ -76,6 +78,7 @@ public sealed class EnhancedReactiveCoverageTests
 
         var values = await EnhancedModbusServerExtensions
             .ObserveCoilsOptimized(server, FirstAddress, PointCount, ObservationInterval)
+
             .FirstAsync();
 
         await NativeAssert.That(values).IsEquivalentTo([true, false]);
@@ -90,8 +93,11 @@ public sealed class EnhancedReactiveCoverageTests
         var initialSnapshot = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var changedSnapshotTask = EnhancedModbusServerExtensions
             .ObserveDataChangesOptimized(server, ObservationInterval, new FixedTimeProvider())
+
             .Do(_ => initialSnapshot.TrySetResult(true))
+
             .Skip(1)
+
             .FirstAsync();
         await initialSnapshot.Task.WaitAsync(ObservationTimeout);
 
@@ -103,6 +109,7 @@ public sealed class EnhancedReactiveCoverageTests
 
         var holdingTask = EnhancedModbusServerExtensions
             .ObserveHoldingRegistersOptimized(server, EventAddress, PointCount, ObservationInterval)
+
             .FirstAsync();
         server.DataStore.WriteDataOptimized(
             [FirstRegisterValue, FirstRegisterValue],
@@ -112,6 +119,7 @@ public sealed class EnhancedReactiveCoverageTests
 
         var coilsTask = EnhancedModbusServerExtensions
             .ObserveCoilsOptimized(server, EventAddress, PointCount, ObservationInterval)
+
             .FirstAsync();
         server.DataStore.WriteDataOptimized([true, false], server.DataStore.CoilDiscretes, FirstAddress);
         var coils = await coilsTask.WaitAsync(ObservationTimeout);
@@ -129,9 +137,11 @@ public sealed class EnhancedReactiveCoverageTests
         using var server = new ModbusServer();
         var systemBatch = await EnhancedModbusServerExtensions
             .ObserveDataChangesBuffered(server, 1, ObservationInterval)
+
             .FirstAsync();
         var fixedBatch = await EnhancedModbusServerExtensions
             .ObserveDataChangesBuffered(server, 1, ObservationInterval, new FixedTimeProvider())
+
             .FirstAsync();
 
         await NativeAssert.That(systemBatch.Length).IsEqualTo(1);
@@ -146,6 +156,7 @@ public sealed class EnhancedReactiveCoverageTests
     {
         await NativeAssert.That(
                 static () => EnhancedModbusServerExtensions.ObserveDataChangesOptimized(null!, ObservationInterval))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => EnhancedModbusServerExtensions.ObserveHoldingRegistersOptimized(
@@ -153,6 +164,7 @@ public sealed class EnhancedReactiveCoverageTests
                     FirstAddress,
                     PointCount,
                     ObservationInterval))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => EnhancedModbusServerExtensions.ObserveCoilsOptimized(
@@ -160,12 +172,14 @@ public sealed class EnhancedReactiveCoverageTests
                     FirstAddress,
                     PointCount,
                     ObservationInterval))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => EnhancedModbusServerExtensions.ObserveDataChangesBuffered(
                     null!,
                     1,
                     ObservationInterval))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -184,18 +198,23 @@ public sealed class EnhancedReactiveCoverageTests
         var data = await ModbusServerExtensions.ObserveDataChanges(server, ObservationInterval).FirstAsync();
         var holding = await ModbusServerExtensions
             .ObserveHoldingRegisters(server, 0, PointCount, ObservationInterval)
+
             .FirstAsync();
         var input = await ModbusServerExtensions
             .ObserveInputRegisters(server, 0, PointCount, ObservationInterval)
+
             .FirstAsync();
         var coils = await ModbusServerExtensions
             .ObserveCoils(server, 0, PointCount, ObservationInterval)
+
             .FirstAsync();
         var discretes = await ModbusServerExtensions
             .ObserveDiscreteInputs(server, 0, PointCount, ObservationInterval)
+
             .FirstAsync();
         var empty = await ModbusServerExtensions
             .ObserveHoldingRegisters(server, ushort.MaxValue, PointCount, ObservationInterval)
+
             .FirstAsync();
         var reactiveServer = await ModbusServerExtensions.CreateReactiveServer(static _ => { }).FirstAsync();
 
@@ -209,7 +228,9 @@ public sealed class EnhancedReactiveCoverageTests
         await NativeAssert.That(
                 static async () => await ModbusServerExtensions
                     .CreateReactiveServer(static _ => throw new InvalidOperationException("configure"))
-                    .FirstAsync())
+
+            .FirstAsync())
+
             .Throws<InvalidOperationException>();
     }
 

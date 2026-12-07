@@ -10,6 +10,7 @@ using System.IO;
 using System.IO.Ports;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,6 +23,7 @@ namespace IoT.Driver.ModbusRx.IntegrationTests;
 
 /// <summary>Tests the ModbusMasterFixture behavior.</summary>
 /// <seealso cref="System.IDisposable" />
+[System.Diagnostics.DebuggerDisplay("ModbusRxMasterFixtureBase: {TransportName}")]
 public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
 {
     /// <summary>The port.</summary>
@@ -147,10 +149,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     /// <returns>A SerialPort.</returns>
     public static SerialPortRx CreateAndOpenSerialPort(string portName)
     {
-        var port = new SerialPortRx(portName)
-        {
-            Parity = Parity.None,
-        };
+        var port = new SerialPortRx(portName) { Parity = Parity.None, };
         _ = port.OpenAsync();
 
         return port;
@@ -165,7 +164,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
         const ushort numberOfPoints = 8;
 
         var coils = await Master!.ReadCoilsAsync(SlaveAddress, startAddress, numberOfPoints);
-        Assert.Equal([false, false, false, false, false, false, false, false,], coils);
+        await TUnit.Assertions.Assert.That(coils.SequenceEqual([false, false, false, false, false, false, false, false])).IsTrue();
     }
 
     /// <summary>Reads the inputs.</summary>
@@ -177,7 +176,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
         const ushort numberOfPoints = 3;
 
         var inputs = await Master!.ReadInputsAsync(SlaveAddress, startAddress, numberOfPoints);
-        Assert.Equal([false, false, false,], inputs);
+        await TUnit.Assertions.Assert.That(inputs.SequenceEqual([false, false, false])).IsTrue();
     }
 
     /// <summary>Reads the holding registers.</summary>
@@ -189,7 +188,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
         const ushort numberOfPoints = 2;
 
         var registers = await Master!.ReadHoldingRegistersAsync(SlaveAddress, startAddress, numberOfPoints);
-        Assert.Equal([0, 0,], registers);
+        await TUnit.Assertions.Assert.That(registers.SequenceEqual([(ushort)0, (ushort)0])).IsTrue();
     }
 
     /// <summary>Reads the input registers.</summary>
@@ -201,7 +200,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
         const ushort numberOfPoints = 2;
 
         var registers = await Master!.ReadInputRegistersAsync(SlaveAddress, startAddress, numberOfPoints);
-        Assert.Equal([0, 0,], registers);
+        await TUnit.Assertions.Assert.That(registers.SequenceEqual([(ushort)0, (ushort)0])).IsTrue();
     }
 
     /// <summary>Writes the single coil.</summary>
@@ -213,9 +212,9 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
 
         var coilValue = await Master!.ReadCoilsAsync(SlaveAddress, coilAddress, 1);
         await Master.WriteSingleCoilAsync(SlaveAddress, coilAddress, !coilValue[0]);
-        Assert.Equal(!coilValue[0], (await Master.ReadCoilsAsync(SlaveAddress, coilAddress, 1))[0]);
+        await TUnit.Assertions.Assert.That((await Master.ReadCoilsAsync(SlaveAddress, coilAddress, 1))[0]).IsEqualTo(!coilValue[0]);
         await Master.WriteSingleCoilAsync(SlaveAddress, coilAddress, coilValue[0]);
-        Assert.Equal(coilValue[0], (await Master.ReadCoilsAsync(SlaveAddress, coilAddress, 1))[0]);
+        await TUnit.Assertions.Assert.That((await Master.ReadCoilsAsync(SlaveAddress, coilAddress, 1))[0]).IsEqualTo(coilValue[0]);
     }
 
     /// <summary>Writes the single register.</summary>
@@ -228,9 +227,9 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
 
         var originalValue = await Master!.ReadHoldingRegistersAsync(SlaveAddress, testAddress, 1);
         await Master.WriteSingleRegisterAsync(SlaveAddress, testAddress, testValue);
-        Assert.Equal(testValue, (await Master.ReadHoldingRegistersAsync(SlaveAddress, testAddress, 1))[0]);
+        await TUnit.Assertions.Assert.That((await Master.ReadHoldingRegistersAsync(SlaveAddress, testAddress, 1))[0]).IsEqualTo(testValue);
         await Master.WriteSingleRegisterAsync(SlaveAddress, testAddress, originalValue[0]);
-        Assert.Equal(originalValue[0], (await Master.ReadHoldingRegistersAsync(SlaveAddress, testAddress, 1))[0]);
+        await TUnit.Assertions.Assert.That((await Master.ReadHoldingRegistersAsync(SlaveAddress, testAddress, 1))[0]).IsEqualTo(originalValue[0]);
     }
 
     /// <summary>Writes the multiple registers.</summary>
@@ -247,7 +246,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             (ushort)testValues.Length);
         await Master.WriteMultipleRegistersAsync(SlaveAddress, testAddress, testValues);
         var newValues = await Master.ReadHoldingRegistersAsync(SlaveAddress, testAddress, (ushort)testValues.Length);
-        Assert.Equal(testValues, newValues);
+        await TUnit.Assertions.Assert.That(newValues.SequenceEqual(testValues)).IsTrue();
         await Master.WriteMultipleRegistersAsync(SlaveAddress, testAddress, originalValues);
     }
 
@@ -257,12 +256,12 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     public virtual async Task WriteMultipleCoilsAsync()
     {
         const ushort testAddress = 200;
-        var testValues = new bool[] { true, false, true, false, false, false, true, false, true, false };
+        var testValues = new[] { true, false, true, false, false, false, true, false, true, false };
 
         var originalValues = await Master!.ReadCoilsAsync(SlaveAddress, testAddress, (ushort)testValues.Length);
         await Master.WriteMultipleCoilsAsync(SlaveAddress, testAddress, testValues);
         var newValues = await Master.ReadCoilsAsync(SlaveAddress, testAddress, (ushort)testValues.Length);
-        Assert.Equal(testValues, newValues);
+        await TUnit.Assertions.Assert.That(newValues.SequenceEqual(testValues)).IsTrue();
         await Master.WriteMultipleCoilsAsync(SlaveAddress, testAddress, originalValues);
     }
 
@@ -278,7 +277,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             SlaveAddress,
             startAddress,
             maximumNumberOfRegisters);
-        Assert.Equal(maximumNumberOfRegisters, registers.Length);
+        await TUnit.Assertions.Assert.That(registers.Length).IsEqualTo((int)maximumNumberOfRegisters);
     }
 
     /// <summary>Reads the write multiple registers.</summary>
@@ -301,13 +300,13 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             numberOfPointsToRead,
             startWriteAddress,
             valuesToWrite);
-        Assert.Equal(valuesToRead, readValues);
+        await TUnit.Assertions.Assert.That(readValues.SequenceEqual(valuesToRead)).IsTrue();
 
         var writtenValues = await Master.ReadHoldingRegistersAsync(
             SlaveAddress,
             startWriteAddress,
             (ushort)valuesToWrite.Length);
-        Assert.Equal(valuesToWrite, writtenValues);
+        await TUnit.Assertions.Assert.That(writtenValues.SequenceEqual(valuesToWrite)).IsTrue();
     }
 
     /// <summary>Simples the read registers performance test.</summary>
@@ -329,8 +328,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             Master.Transport.Retries = retries;
         }
 
-        Assert.True(
-            double.IsFinite(actualAverageReadTime) && actualAverageReadTime >= 0,
+        await TUnit.Assertions.Assert.That(double.IsFinite(actualAverageReadTime) && actualAverageReadTime >= 0).IsTrue().Because(
             string.Format(
                 CultureInfo.InvariantCulture,
                 InvalidAverageReadTimeFormat,
@@ -338,8 +336,9 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     }
 
     /// <summary>Executes the custom message read holding registers.</summary>
+    /// <returns>A task representing the test operation.</returns>
     [TUnit.Core.Test]
-    public virtual void ExecuteCustomMessage_ReadHoldingRegisters()
+    public virtual async Task ExecuteCustomMessage_ReadHoldingRegisters()
     {
         const byte functionCode = 3;
         const ushort startAddress = 104;
@@ -351,12 +350,13 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             startAddress,
             numberOfPoints);
         var response = Master!.ExecuteCustomMessage(request, static () => new CustomReadHoldingRegistersResponse());
-        Assert.Equal([0, 0,], response.Data);
+        await TUnit.Assertions.Assert.That(response.Data.SequenceEqual([(ushort)0, (ushort)0])).IsTrue();
     }
 
     /// <summary>Executes the custom message write multiple registers.</summary>
+    /// <returns>A task representing the test operation.</returns>
     [TUnit.Core.Test]
-    public virtual void ExecuteCustomMessage_WriteMultipleRegisters()
+    public virtual async Task ExecuteCustomMessage_WriteMultipleRegisters()
     {
         const ushort testAddress = 120;
         const byte readFunctionCode = 3;
@@ -381,8 +381,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
         response = Master.ExecuteCustomMessage(
             readRequest,
             static () => new CustomReadHoldingRegistersResponse());
-        var newValues = response.Data;
-        Assert.Equal(testValues, newValues);
+        await TUnit.Assertions.Assert.That(response.Data.SequenceEqual(testValues)).IsTrue();
         writeRequest = new(
             writeFunctionCode,
             SlaveAddress,
@@ -427,10 +426,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     /// <summary>Setups the slave serial port.</summary>
     protected void SetupSlaveSerialPort()
     {
-        SlaveSerialPort = new(DefaultSlaveSerialPortName)
-        {
-            Parity = Parity.None,
-        };
+        SlaveSerialPort = new(DefaultSlaveSerialPortName) { Parity = Parity.None, };
         _ = SlaveSerialPort.OpenAsync();
         RegisterDisposable(SlaveSerialPort);
     }
@@ -482,6 +478,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     /// <summary>Starts the jamod slave.</summary>
     /// <param name="program">The program.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when <c>Path.GetDirectoryName(typeof(ModbusRxMasterFixtureBase).Assembly.Location)</c> is <see langword="null"/>.</exception>
     protected async Task StartJamodSlaveAsync(string program)
     {
         const int startupTimeoutSeconds = 4;
@@ -505,7 +502,7 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
             TimeSpan.FromSeconds(startupTimeoutSeconds),
             TimeSpan.FromSeconds(continuousIntegrationStartupTimeoutSeconds));
         await Task.Delay(timeout, CancellationToken);
-        Assert.False(Jamod?.HasExited ?? true, "Jamod Serial Ascii Slave did not start correctly.");
+        await TUnit.Assertions.Assert.That(Jamod?.HasExited ?? true).IsFalse().Because("Jamod Serial Ascii Slave did not start correctly.");
     }
 
     /// <summary>Releases unmanaged and - optionally - managed resources.</summary>
@@ -568,10 +565,8 @@ public abstract class ModbusRxMasterFixtureBase : NetworkTestBase
     }
 
     /// <summary>Cancels slave operations during cleanup.</summary>
-    private void CancelSlaveOperations()
-    {
-        IgnoreExpectedCleanupException(() => SlaveCancellationTokenSource?.Cancel());
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void CancelSlaveOperations() => IgnoreExpectedCleanupException(() => SlaveCancellationTokenSource?.Cancel());
 
     /// <summary>Stops the TCP listener before slave disposal.</summary>
     private void StopSlaveTcpListener()

@@ -181,11 +181,7 @@ public sealed class SerialPortRxMixinsTests
         var errors = new List<Exception>();
         var states = new List<bool>();
         var readBytes = new List<int>();
-        using var subscriptions = new CompositeDisposable
-        {
-            ObservableAsyncBridgeExtensions.ToObservable(
-                SerialPortRxMixins.DataReceivedAsyncObservable(pair.Second)).Subscribe(characters.Add),
-        };
+        using var subscriptions = new CompositeDisposable { ObservableAsyncBridgeExtensions.ToObservable(SerialPortRxMixins.DataReceivedAsyncObservable(pair.Second)).Subscribe(characters.Add), };
         subscriptions.Add(ObservableAsyncBridgeExtensions.ToObservable(
             SerialPortRxMixins.DataReceivedBytesAsyncObservable(pair.Second)).Subscribe(bytes.Add));
         subscriptions.Add(ObservableAsyncBridgeExtensions.ToObservable(

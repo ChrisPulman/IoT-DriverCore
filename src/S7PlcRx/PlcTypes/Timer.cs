@@ -63,6 +63,7 @@ public static class Timer
     /// <param name="bytes">The byte array containing the bytes to convert. Must represent a valid double
     /// value in the expected byte order.</param>
     /// <returns>A double-precision floating-point number represented by the specified byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>
@@ -74,20 +75,21 @@ public static class Timer
     /// <returns>A double-precision floating-point number represented by the eight bytes starting at the
     /// specified index in the
     /// array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>
     /// Converts a sequence of bytes starting at the specified position to a double-precision floating-point value using
     /// a custom binary encoding.
     /// </summary>
-    /// <remarks>The method expects a custom binary format for the encoded value. The interpretation of the
-    /// bytes and the resulting value may not correspond to standard IEEE 754 encoding. Ensure that the input data
-    /// matches the expected format.</remarks>
     /// <param name="bytes">A read-only span of bytes containing the encoded value.</param>
     /// <param name="start">The zero-based index in the span at which to begin reading the 2-byte encoded value.</param>
     /// <returns>A double-precision floating-point value decoded from the specified bytes.</returns>
     /// <exception cref="ArgumentException">Thrown if the span does not contain at least 2 bytes starting from
     /// the specified position.</exception>
+    /// <remarks>The method expects a custom binary format for the encoded value. The interpretation of the
+    /// bytes and the resulting value may not correspond to standard IEEE 754 encoding. Ensure that the input data
+    /// matches the expected format.</remarks>
     public static double FromByteArray(ReadOnlySpan<byte> bytes, int start)
     {
         if (bytes.Length < start + TypeLengthInBytes)
@@ -114,30 +116,32 @@ public static class Timer
     }
 
     /// <summary>Converts a read-only span of bytes to a double-precision floating-point number.</summary>
-    /// <remarks>The conversion uses the platform's endianness. Ensure that the byte order in the span matches
-    /// the expected endianness for correct results.</remarks>
     /// <param name="bytes">A read-only span of bytes containing the binary representation of the double
     /// value. The span must contain at
     /// least 8 bytes, starting at the beginning of the span.</param>
     /// <returns>A double-precision floating-point number represented by the first 8 bytes of the span.</returns>
+    /// <remarks>The conversion uses the platform's endianness. Ensure that the byte order in the span matches
+    /// the expected endianness for correct results.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromSpan(ReadOnlySpan<byte> bytes) => FromByteArray(bytes, 0);
 
     /// <summary>Converts a byte array to an array of double-precision floating-point values.</summary>
-    /// <remarks>The method interprets each consecutive group of 8 bytes in the input array as a
-    /// double-precision floating-point value, using the system's endianness. If the length of the input array is not a
-    /// multiple of 8, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of the size of a double
     /// (8 bytes).</param>
     /// <returns>An array of double values created from the input byte array.</returns>
+    /// <remarks>The method interprets each consecutive group of 8 bytes in the input array as a
+    /// double-precision floating-point value, using the system's endianness. If the length of the input array is not a
+    /// multiple of 8, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts a read-only span of bytes to an array of double-precision floating-point values.</summary>
-    /// <remarks>The method interprets each consecutive pair of bytes in the input span as a double value. The
-    /// length of the input span must be evenly divisible by 2; otherwise, any remaining bytes are ignored.</remarks>
     /// <param name="bytes">The read-only span of bytes to convert. The length must be a multiple of 2, with
     /// each pair of bytes representing
     /// a double value.</param>
     /// <returns>An array of double values parsed from the specified byte span.</returns>
+    /// <remarks>The method interprets each consecutive pair of bytes in the input span as a double value. The
+    /// length of the input span must be evenly divisible by 2; otherwise, any remaining bytes are ignored.</remarks>
     public static double[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 2;
@@ -173,13 +177,13 @@ public static class Timer
     }
 
     /// <summary>Writes an unsigned 16-bit value as big-endian bytes.</summary>
-    /// <remarks>The value is written in big-endian byte order, with the most significant byte first. The
-    /// method does not allocate memory and writes directly to the provided span.</remarks>
     /// <param name="value">The 16-bit unsigned integer value to write to the span.</param>
     /// <param name="destination">The span of bytes that will receive the two-byte representation of the
     /// value. Must be at least 2 bytes in
     /// length.</param>
     /// <exception cref="ArgumentException">Thrown if the length of destination is less than 2.</exception>
+    /// <remarks>The value is written in big-endian byte order, with the most significant byte first. The
+    /// method does not allocate memory and writes directly to the provided span.</remarks>
     public static void ToSpan(ushort value, Span<byte> destination)
     {
         if (destination.Length < TypeLengthInBytes)

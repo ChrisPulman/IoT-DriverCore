@@ -15,6 +15,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 
 /// <summary>Represents slave errors that occur during communication.</summary>
+[System.Diagnostics.DebuggerDisplay("SlaveException: {Message}")]
 public class SlaveException : Exception
 {
     /// <summary>Stores the slave Exception Response value.</summary>

@@ -175,11 +175,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         ads.WriteControlError = new IOException("control failed");
         platform.Ticks.Emit(1);
 
-        var stateAds = new FakeAdsClient
-        {
-            Port = TwinCat3Port,
-            ReadStateError = new IOException("state failed"),
-        };
+        var stateAds = new FakeAdsClient { Port = TwinCat3Port, ReadStateError = new IOException("state failed"), };
         using var statePlatform = new FakePlatform(stateAds);
         using var stateClient = new RxTcAdsClient(TimeProvider.System, statePlatform);
         using var stateSubscription = LeanBridge.SubscribeTo(stateClient.ErrorReceived, errors.Enqueue);
@@ -257,11 +253,7 @@ public sealed partial class RxTcAdsClientCompositionTests
                 error));
         connectionClient.Connect(new Settings());
 
-        var handleAds = new FakeAdsClient
-        {
-            Port = TwinCat3Port,
-            CreateHandleError = new IOException(HandleFailureMessage),
-        };
+        var handleAds = new FakeAdsClient { Port = TwinCat3Port, CreateHandleError = new IOException(HandleFailureMessage), };
         using var handlePlatform = new FakePlatform(handleAds);
         handlePlatform.AddSymbol(ValueSymbolName, "DINT", DataTypeCategory.Primitive);
         var handleSettings = new Settings { Port = TwinCat3Port };
@@ -300,15 +292,8 @@ public sealed partial class RxTcAdsClientCompositionTests
 #endif
     public async Task Composed_Runtime_Monitors_Service_And_Starts_PlcAsync()
     {
-        var ads = new FakeAdsClient
-        {
-            Port = TwinCat3Port,
-            State = new(AdsState.Stop, StoppedDeviceState),
-        };
-        using var platform = new FakePlatform(ads)
-        {
-            IsWindowsServiceMonitoringSupported = true,
-        };
+        var ads = new FakeAdsClient { Port = TwinCat3Port, State = new(AdsState.Stop, StoppedDeviceState), };
+        using var platform = new FakePlatform(ads) { IsWindowsServiceMonitoringSupported = true, };
         using var client = new RxTcAdsClient(TimeProvider.System, platform);
         var errors = new List<Exception>();
         using var subscription = LeanBridge.SubscribeTo(client.ErrorReceived, errors.Add);
@@ -347,11 +332,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         nullClient.Connect(new NullCollectionSettings { Port = TwinCat3Port });
         nullPlatform.Ticks.Emit(0);
 
-        var writeAds = new FakeAdsClient
-        {
-            Port = TwinCat3Port,
-            CreateHandleError = new IOException("write handle failed"),
-        };
+        var writeAds = new FakeAdsClient { Port = TwinCat3Port, CreateHandleError = new IOException("write handle failed"), };
         using var writePlatform = new FakePlatform(writeAds);
         writePlatform.AddSymbol(ValueSymbolName, "DINT", DataTypeCategory.Primitive);
         var settings = new Settings { Port = TwinCat3Port };
@@ -545,7 +526,7 @@ public sealed partial class RxTcAdsClientCompositionTests
     /// <returns>Whether the publication completed before the timeout.</returns>
     private static async Task<bool> WaitForPublicationAsync(Task<bool> publication)
     {
-        Task completed = await Task.WhenAny(publication, Task.Delay(PublicationTimeout));
+        var completed = await Task.WhenAny(publication, Task.Delay(PublicationTimeout));
         return ReferenceEquals(completed, publication) && await publication;
     }
 
@@ -678,6 +659,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose()
         {
             IsConnected = false;
@@ -748,8 +730,8 @@ public sealed partial class RxTcAdsClientCompositionTests
     }
 
     /// <summary>Deterministic platform dependencies.</summary>
-    /// <remarks>Initializes a new instance of the <see cref="FakePlatform"/> class.</remarks>
     /// <param name="adsClient">The deterministic ADS runtime.</param>
+    /// <remarks>Initializes a new instance of the <see cref="FakePlatform"/> class.</remarks>
     private sealed class FakePlatform(FakeAdsClient adsClient) : IRxTcAdsPlatform, IDisposable
     {
         /// <summary>Stores symbols independently of each connection's disposable generator.</summary>
@@ -776,11 +758,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         /// <param name="category">The symbol category.</param>
         public void AddSymbol(string name, string typeName, DataTypeCategory category)
         {
-            var node = new NodeEmulator
-            {
-                Text = name,
-                Tag = new FakeSymbol(name, typeName, category),
-            };
+            var node = new NodeEmulator { Text = name, Tag = new FakeSymbol(name, typeName, category), };
             _symbols.Add(node);
         }
 
@@ -800,6 +778,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _symbols.Clear();
 
         /// <inheritdoc/>
@@ -818,6 +797,7 @@ public sealed partial class RxTcAdsClientCompositionTests
             LoadSymbolsCount++;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         IObservable<IObservableServiceController> IRxTcAdsPlatform.GetServices() => Services;
     }
 
@@ -840,15 +820,16 @@ public sealed partial class RxTcAdsClientCompositionTests
         public IList<IWriteVariable> WriteVariables => null!;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public T Defaults<T>(T defaultSettings)
             where T : ISettings, new() =>
             defaultSettings;
     }
 
     /// <summary>Deterministic observable service used by connection monitoring.</summary>
-    /// <remarks>Initializes a new instance of the <see cref="FakeObservableServiceController"/> class.</remarks>
     /// <param name="serviceName">The service name.</param>
     /// <param name="status">The initial status.</param>
+    /// <remarks>Initializes a new instance of the <see cref="FakeObservableServiceController"/> class.</remarks>
 #if !NETFRAMEWORK
     [SupportedOSPlatform("windows")]
 #endif
@@ -878,6 +859,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         public int StartCount { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose()
         {
         }
@@ -891,6 +873,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Restart() => Start();
 
         /// <inheritdoc/>
@@ -942,12 +925,13 @@ public sealed partial class RxTcAdsClientCompositionTests
         }
 
         /// <summary>Removes one observer.</summary>
-        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         /// <param name="observers">The observer collection.</param>
         /// <param name="observer">The observer to remove.</param>
+        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         private sealed class Subscription(List<IObserver<T>> observers, IObserver<T> observer) : IDisposable
         {
             /// <inheritdoc/>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             public void Dispose() => _ = observers.Remove(observer);
         }
     }
@@ -1119,11 +1103,13 @@ public sealed partial class RxTcAdsClientCompositionTests
         {
             foreach (var candidate in this)
             {
-                if (candidate.InstancePath == instancePath)
+                if (candidate.InstancePath != instancePath)
                 {
-                    symbol = candidate;
-                    return true;
+                    continue;
                 }
+
+                symbol = candidate;
+                return true;
             }
 
 #if NETFRAMEWORK

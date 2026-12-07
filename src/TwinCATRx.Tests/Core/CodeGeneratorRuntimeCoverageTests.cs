@@ -37,7 +37,7 @@ public sealed class CodeGeneratorRuntimeCoverageTests
     {
         var runtime = new FakeCodeGeneratorRuntime();
         runtime.Symbols.Add(new FakeSymbol("Root", "DINT", DataTypeCategory.Primitive));
-        using var generator = new CodeGenerator(null, runtime);
+        var generator = new CodeGenerator(null, runtime);
 
         var addressDefaultCount = generator.LoadSymbols(Route).Count;
         var addressExplicitCount = generator.LoadSymbols(Route, AdsPort).Count;
@@ -64,15 +64,10 @@ public sealed class CodeGeneratorRuntimeCoverageTests
     public async Task Null_Selected_Node_Does_Not_Emit_A_ClassAsync()
     {
         using var generator = new CodeGenerator();
-        var writer = typeof(CodeGenerator).GetMethod(
-            "WriteCSharpClass",
-            BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(CodeGenerator).FullName, "WriteCSharpClass");
-        object?[] arguments = [new StringBuilder(), null, true];
+        var builder = new StringBuilder();
+        generator.WriteCSharpClass(ref builder, null, true);
 
-        _ = writer.Invoke(generator, arguments);
-
-        await TUnitAssert.That(arguments[0]?.ToString()).IsEmpty();
+        await TUnitAssert.That(builder.ToString()).IsEmpty();
     }
 
     /// <summary>Verifies generated source file success and caught file-system failure branches.</summary>
@@ -121,16 +116,8 @@ public sealed class CodeGeneratorRuntimeCoverageTests
     /// <returns>The node.</returns>
     private static NodeEmulator CreateStructuredNode()
     {
-        var root = new NodeEmulator
-        {
-            Text = "Root",
-            Tag = new FakeSymbol("Root", "RootType", DataTypeCategory.Struct),
-        };
-        var child = new NodeEmulator
-        {
-            Text = "Value",
-            Tag = new FakeSymbol("Value", "DINT", DataTypeCategory.Primitive),
-        };
+        var root = new NodeEmulator { Text = "Root", Tag = new FakeSymbol("Root", "RootType", DataTypeCategory.Struct) };
+        var child = new NodeEmulator { Text = "Value", Tag = new FakeSymbol("Value", "DINT", DataTypeCategory.Primitive) };
         _ = root.Nodes!.Add(child);
         return root;
     }
@@ -355,11 +342,13 @@ public sealed class CodeGeneratorRuntimeCoverageTests
         {
             foreach (var candidate in this)
             {
-                if (candidate.InstancePath == instancePath)
+                if (candidate.InstancePath != instancePath)
                 {
-                    symbol = candidate;
-                    return true;
+                    continue;
                 }
+
+                symbol = candidate;
+                return true;
             }
 
             symbol = null!;

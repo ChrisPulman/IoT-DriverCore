@@ -21,6 +21,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Provides the MitsubishiTagDatabase type.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagDatabase: {Count}")]
 public sealed class MitsubishiTagDatabase
 {
     /// <summary>Stores the SupportedDataTypes field.</summary>
@@ -44,20 +45,11 @@ public sealed class MitsubishiTagDatabase
     private static readonly IReadOnlyDictionary<string, string> SupportedEncodings = new Dictionary<
         string,
         string
-    >(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Ascii"] = "Ascii",
-        ["Utf8"] = "Utf8",
-        ["Utf16"] = "Utf16",
-    };
+    >(StringComparer.OrdinalIgnoreCase) { ["Ascii"] = "Ascii", ["Utf8"] = "Utf8", ["Utf16"] = "Utf16", };
 
     /// <summary>Stores the SupportedByteOrders field.</summary>
     private static readonly IReadOnlyDictionary<string, string> SupportedByteOrders =
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["LittleEndian"] = "LittleEndian",
-            [MitsubishiMessages.BigEndian] = MitsubishiMessages.BigEndian,
-        };
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["LittleEndian"] = "LittleEndian", [MitsubishiMessages.BigEndian] = MitsubishiMessages.BigEndian, };
 
     /// <summary>Stores the tags field.</summary>
     private readonly Dictionary<string, MitsubishiTagDefinition> _tags;
@@ -103,6 +95,7 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the FromCsv operation.</summary>
     /// <param name="csvContent">The csvContent parameter.</param>
     /// <returns>The FromCsv operation result.</returns>
+    /// <exception cref="FormatException">Thrown when <c>lines.Length &lt; 2</c>.</exception>
     public static MitsubishiTagDatabase FromCsv(string csvContent)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(csvContent);
@@ -145,25 +138,30 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the FromJson operation.</summary>
     /// <param name="json">The json parameter.</param>
     /// <returns>The FromJson operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static MitsubishiTagDatabase FromJson(string json) =>
         MitsubishiTagDatabaseSerialization.FromJson(json);
 
     /// <summary>Executes the FromYaml operation.</summary>
     /// <param name="yaml">The yaml parameter.</param>
     /// <returns>The FromYaml operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static MitsubishiTagDatabase FromYaml(string yaml) =>
         MitsubishiTagDatabaseSerialization.FromYaml(yaml);
 
     /// <summary>Executes the ToJson operation.</summary>
     /// <returns>The ToJson operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public string ToJson() => MitsubishiTagDatabaseSerialization.ToJson(this);
 
     /// <summary>Executes the ToYaml operation.</summary>
     /// <returns>The ToYaml operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public string ToYaml() => MitsubishiTagDatabaseSerialization.ToYaml(this);
 
     /// <summary>Serializes tags and group membership to CSV.</summary>
     /// <returns>The CSV document.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public string ToCsv() => BuildCsv();
 
     /// <summary>Executes the Save operation.</summary>
@@ -219,6 +217,7 @@ public sealed class MitsubishiTagDatabase
 
     /// <summary>Executes the Add operation.</summary>
     /// <param name="tag">The tag parameter.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>tag.Length is &lt;= 0</c>.</exception>
     public void Add(MitsubishiTagDefinition tag)
     {
         ArgumentNullException.ThrowIfNull(tag);
@@ -257,6 +256,7 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the GetRequired operation.</summary>
     /// <param name="name">The name parameter.</param>
     /// <returns>The GetRequired operation result.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     public MitsubishiTagDefinition GetRequired(string name)
     {
         if (TryGet(name, out var tag))
@@ -270,6 +270,7 @@ public sealed class MitsubishiTagDatabase
 
     /// <summary>Executes the AddGroup operation.</summary>
     /// <param name="group">The group parameter.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>group.ResolvedTagNames.Count == 0</c>.</exception>
     public void AddGroup(MitsubishiTagGroupDefinition group)
     {
         ArgumentNullException.ThrowIfNull(group);
@@ -308,6 +309,7 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the GetRequiredGroup operation.</summary>
     /// <param name="name">The name parameter.</param>
     /// <returns>The GetRequiredGroup operation result.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     public MitsubishiTagGroupDefinition GetRequiredGroup(string name)
     {
         if (TryGetGroup(name, out var group))
@@ -317,6 +319,88 @@ public sealed class MitsubishiTagDatabase
 
         throw new KeyNotFoundException(
             $"Group '{name}' was not found in the Mitsubishi tag database.");
+    }
+
+    /// <summary>Parses one CSV row into a tag definition.</summary>
+    /// <param name="line">The CSV row.</param>
+    /// <param name="rowNumber">The one-based row number.</param>
+    /// <param name="index">The header index.</param>
+    /// <param name="groupNames">The decoded group names.</param>
+    /// <returns>The parsed tag, or <see langword="null"/> for an empty row.</returns>
+    internal static MitsubishiTagDefinition? ParseCsvTag(
+        string line,
+        int rowNumber,
+        IReadOnlyDictionary<string, int> index,
+        out string[] groupNames)
+    {
+        groupNames = [];
+        line = line.Trim();
+        if (line.Length == 0)
+        {
+            return null;
+        }
+
+        var values = ParseCsvLine(line);
+        var hasValue = false;
+        foreach (var value in values)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                continue;
+            }
+
+            hasValue = true;
+            break;
+        }
+
+        if (!hasValue)
+        {
+            return null;
+        }
+
+        string Read(string columnName, bool required = false) =>
+            ReadCsvValue(index, values, columnName, rowNumber, required);
+
+        var context = $"CSV row {rowNumber}";
+        var name = Read(nameof(MitsubishiTagDefinition.Name), required: true);
+        groupNames = DecodeGroupNames(Read(nameof(Groups)));
+        return new(
+            Name: name,
+            Address: Read(nameof(MitsubishiTagDefinition.Address), required: true),
+            DataType: NormalizeDataType(
+                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.DataType))),
+                context),
+            Description: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Description))),
+            Scale: ParseDouble(Read(nameof(MitsubishiTagDefinition.Scale)), defaultValue: 1.0),
+            Offset: ParseDouble(Read(nameof(MitsubishiTagDefinition.Offset)), defaultValue: 0.0),
+            Length: ParseNullableInt(Read(nameof(MitsubishiTagDefinition.Length))),
+            Encoding: NormalizeEncoding(
+                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Encoding))),
+                context),
+            Units: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Units))),
+            Signed: ParseBool(Read(nameof(MitsubishiTagDefinition.Signed)), defaultValue: false),
+            ByteOrder: NormalizeByteOrder(
+                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.ByteOrder))),
+                context),
+            Notes: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Notes))));
+    }
+
+    /// <summary>Executes the EscapeCsv operation.</summary>
+    /// <param name="value">The value parameter.</param>
+    /// <returns>The EscapeCsv operation result.</returns>
+    internal static string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return value.IndexOf(',') < 0
+               && value.IndexOf('"') < 0
+               && value.IndexOf('\n') < 0
+               && value.IndexOf('\r') < 0
+            ? value
+            : $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 
     /// <summary>Determines whether a tag-name collection contains a name.</summary>
@@ -370,68 +454,6 @@ public sealed class MitsubishiTagDatabase
         }
     }
 
-    /// <summary>Parses one CSV row into a tag definition.</summary>
-    /// <param name="line">The CSV row.</param>
-    /// <param name="rowNumber">The one-based row number.</param>
-    /// <param name="index">The header index.</param>
-    /// <param name="groupNames">The decoded group names.</param>
-    /// <returns>The parsed tag, or <see langword="null"/> for an empty row.</returns>
-    private static MitsubishiTagDefinition? ParseCsvTag(
-        string line,
-        int rowNumber,
-        IReadOnlyDictionary<string, int> index,
-        out string[] groupNames)
-    {
-        groupNames = [];
-        line = line.Trim();
-        if (line.Length == 0)
-        {
-            return null;
-        }
-
-        var values = ParseCsvLine(line);
-        var hasValue = false;
-        foreach (var value in values)
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                hasValue = true;
-                break;
-            }
-        }
-
-        if (!hasValue)
-        {
-            return null;
-        }
-
-        string Read(string columnName, bool required = false) =>
-            ReadCsvValue(index, values, columnName, rowNumber, required);
-
-        var context = $"CSV row {rowNumber}";
-        var name = Read(nameof(MitsubishiTagDefinition.Name), required: true);
-        groupNames = DecodeGroupNames(Read(nameof(Groups)));
-        return new(
-            Name: name,
-            Address: Read(nameof(MitsubishiTagDefinition.Address), required: true),
-            DataType: NormalizeDataType(
-                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.DataType))),
-                context),
-            Description: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Description))),
-            Scale: ParseDouble(Read(nameof(MitsubishiTagDefinition.Scale)), defaultValue: 1.0),
-            Offset: ParseDouble(Read(nameof(MitsubishiTagDefinition.Offset)), defaultValue: 0.0),
-            Length: ParseNullableInt(Read(nameof(MitsubishiTagDefinition.Length))),
-            Encoding: NormalizeEncoding(
-                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Encoding))),
-                context),
-            Units: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Units))),
-            Signed: ParseBool(Read(nameof(MitsubishiTagDefinition.Signed)), defaultValue: false),
-            ByteOrder: NormalizeByteOrder(
-                NullIfEmpty(Read(nameof(MitsubishiTagDefinition.ByteOrder))),
-                context),
-            Notes: NullIfEmpty(Read(nameof(MitsubishiTagDefinition.Notes))));
-    }
-
     /// <summary>Reads one named value from a parsed CSV row.</summary>
     /// <param name="index">The header index.</param>
     /// <param name="values">The parsed row values.</param>
@@ -439,6 +461,7 @@ public sealed class MitsubishiTagDatabase
     /// <param name="rowNumber">The one-based row number.</param>
     /// <param name="required">Whether the value is required.</param>
     /// <returns>The trimmed value.</returns>
+    /// <exception cref="FormatException">Thrown when <c>required</c>.</exception>
     private static string ReadCsvValue(
         IReadOnlyDictionary<string, int> index,
         List<string> values,
@@ -551,6 +574,7 @@ public sealed class MitsubishiTagDatabase
     /// <param name="dataType">The dataType parameter.</param>
     /// <param name="context">The context parameter.</param>
     /// <returns>The NormalizeDataType operation result.</returns>
+    /// <exception cref="FormatException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string? NormalizeDataType(string? dataType, string context)
     {
         if (string.IsNullOrWhiteSpace(dataType))
@@ -564,14 +588,15 @@ public sealed class MitsubishiTagDatabase
         }
 
         throw new FormatException(
-            $"{context} contains unsupported DataType '{dataType}'. Supported values: " +
-            $"{string.Join(", ", SupportedDataTypes.Values)}.");
+            $"{context} contains unsupported DataType '{dataType}'. Supported values: "
+            + $"{string.Join(", ", SupportedDataTypes.Values)}.");
     }
 
     /// <summary>Executes the NormalizeEncoding operation.</summary>
     /// <param name="encoding">The encoding parameter.</param>
     /// <param name="context">The context parameter.</param>
     /// <returns>The NormalizeEncoding operation result.</returns>
+    /// <exception cref="FormatException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string? NormalizeEncoding(string? encoding, string context)
     {
         if (string.IsNullOrWhiteSpace(encoding))
@@ -585,14 +610,15 @@ public sealed class MitsubishiTagDatabase
         }
 
         throw new FormatException(
-            $"{context} contains unsupported Encoding '{encoding}'. Supported values: " +
-            $"{string.Join(", ", SupportedEncodings.Values)}.");
+            $"{context} contains unsupported Encoding '{encoding}'. Supported values: "
+            + $"{string.Join(", ", SupportedEncodings.Values)}.");
     }
 
     /// <summary>Executes the NormalizeByteOrder operation.</summary>
     /// <param name="byteOrder">The byteOrder parameter.</param>
     /// <param name="context">The context parameter.</param>
     /// <returns>The NormalizeByteOrder operation result.</returns>
+    /// <exception cref="FormatException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string? NormalizeByteOrder(string? byteOrder, string context)
     {
         if (string.IsNullOrWhiteSpace(byteOrder))
@@ -606,14 +632,15 @@ public sealed class MitsubishiTagDatabase
         }
 
         throw new FormatException(
-            $"{context} contains unsupported ByteOrder '{byteOrder}'. Supported values: " +
-            $"{string.Join(", ", SupportedByteOrders.Values)}.");
+            $"{context} contains unsupported ByteOrder '{byteOrder}'. Supported values: "
+            + $"{string.Join(", ", SupportedByteOrders.Values)}.");
     }
 
     /// <summary>Executes the DeserializeByExtension operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <param name="content">The content parameter.</param>
     /// <returns>The DeserializeByExtension operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static MitsubishiTagDatabase DeserializeByExtension(string path, string content) =>
         GetSchemaFormat(path) switch
         {
@@ -626,6 +653,7 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the GetSchemaFormat operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <returns>The GetSchemaFormat operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>string.IsNullOrWhiteSpace(extension)</c>.</exception>
     private static MitsubishiTagDatabaseSchemaFormat GetSchemaFormat(string path)
     {
         var extension = Path.GetExtension(path);
@@ -643,24 +671,6 @@ public sealed class MitsubishiTagDatabase
             _ => throw new NotSupportedException(
                 $"Schema format '{extension}' is not supported. Use .csv, .json, .yaml, or .yml."),
         };
-    }
-
-    /// <summary>Executes the EscapeCsv operation.</summary>
-    /// <param name="value">The value parameter.</param>
-    /// <returns>The EscapeCsv operation result.</returns>
-    private static string EscapeCsv(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        return value.IndexOf(',') < 0 &&
-               value.IndexOf('"') < 0 &&
-               value.IndexOf('\n') < 0 &&
-               value.IndexOf('\r') < 0
-            ? value
-            : $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 
     /// <summary>Encodes tag-group membership into one CSV field.</summary>
@@ -709,6 +719,7 @@ public sealed class MitsubishiTagDatabase
     /// <summary>Executes the SerializeByExtension operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <returns>The SerializeByExtension operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private string SerializeByExtension(string path) =>
         GetSchemaFormat(path) switch
         {

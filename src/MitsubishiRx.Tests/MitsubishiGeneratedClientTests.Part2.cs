@@ -77,17 +77,10 @@ internal sealed partial class MitsubishiGeneratedClientTests
     {
         var missingMode = new MitsubishiTagGroupSnapshot(
             Line1GroupName,
-            new Dictionary<string, object?>
-            {
-                [MotorSpeedTagName] = OptionalSnapshotMotorSpeed,
-            });
+            new Dictionary<string, object?> { [MotorSpeedTagName] = OptionalSnapshotMotorSpeed, });
         var wrongMode = new MitsubishiTagGroupSnapshot(
             Line1GroupName,
-            new Dictionary<string, object?>
-            {
-                [MotorSpeedTagName] = OptionalSnapshotMotorSpeed,
-                ["Mode"] = "bad-type",
-            });
+            new Dictionary<string, object?> { [MotorSpeedTagName] = OptionalSnapshotMotorSpeed, ["Mode"] = "bad-type", });
 
         await Assert.That(missingMode.GetOptional(new LogicalTagKey<ushort>("Mode"))).IsEqualTo(default(ushort));
         await Assert.That(wrongMode.GetOptional(new LogicalTagKey<ushort>("Mode"))).IsEqualTo(default(ushort));
@@ -95,6 +88,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForDuplicateTagNames operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForDuplicateTagNames operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForDuplicateTagNamesAsync()
     {
@@ -132,6 +126,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForUnknownGroupTagReference operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForUnknownGroupTagReference operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForUnknownGroupTagReferenceAsync()
     {
@@ -170,6 +165,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForUnsupportedDataType operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForUnsupportedDataType operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForUnsupportedDataTypeAsync()
     {
@@ -206,6 +202,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Tests generator diagnostics for sanitized identifier collisions.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForSanitizedIdentifierCollisions operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForSanitizedIdentifierCollisionsAsync()
     {
@@ -243,6 +240,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForEmptyTagName operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForEmptyTagName operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForEmptyTagNameAsync()
     {
@@ -279,6 +277,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForEmptyGroupName operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForEmptyGroupName operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForEmptyGroupNameAsync()
     {
@@ -317,6 +316,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForEmptyGroupMembership operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForEmptyGroupMembership operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForEmptyGroupMembershipAsync()
     {
@@ -355,6 +355,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForDuplicateGroupNames operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForDuplicateGroupNames operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForDuplicateGroupNamesAsync()
     {
@@ -394,6 +395,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForEmptyGroupTagReference operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForEmptyGroupTagReference operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForEmptyGroupTagReferenceAsync()
     {
@@ -432,6 +434,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the IncrementalGeneratorReportsDiagnosticForDuplicateGroupTagReference operation.</summary>
     /// <returns>The IncrementalGeneratorReportsDiagnosticForDuplicateGroupTagReference operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>diagnostics.Length == 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorReportsDiagnosticForDuplicateGroupTagReferenceAsync()
     {
@@ -475,7 +478,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     private static Diagnostic[] GetDiagnosticsById(IReadOnlyList<Diagnostic> diagnostics, string id)
     {
         var matches = new List<Diagnostic>();
-        foreach (Diagnostic diagnostic in diagnostics)
+        foreach (var diagnostic in diagnostics)
         {
             if (diagnostic.Id == id)
             {
@@ -492,7 +495,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     private static Diagnostic[] GetErrorDiagnostics(IReadOnlyList<Diagnostic> diagnostics)
     {
         var errors = new List<Diagnostic>();
-        foreach (Diagnostic diagnostic in diagnostics)
+        foreach (var diagnostic in diagnostics)
         {
             if (diagnostic.Severity == DiagnosticSeverity.Error)
             {
@@ -509,7 +512,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <returns><see langword="true"/> when a matching diagnostic exists; otherwise, <see langword="false"/>.</returns>
     private static bool ContainsDiagnosticMessage(IReadOnlyList<Diagnostic> diagnostics, string expectedFragment)
     {
-        foreach (Diagnostic diagnostic in diagnostics)
+        foreach (var diagnostic in diagnostics)
         {
             if (diagnostic.GetMessage().Contains(expectedFragment, StringComparison.Ordinal))
             {

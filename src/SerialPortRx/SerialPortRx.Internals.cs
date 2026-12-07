@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -181,6 +183,7 @@ public partial class SerialPortRx
     }
 
     /// <summary>Ensures the serial port is currently open.</summary>
+    /// <exception cref="InvalidOperationException">The serial port is closed.</exception>
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_serialPort))]
     private void EnsureOpen()
     {
@@ -321,6 +324,7 @@ public partial class SerialPortRx
 
     /// <summary>Creates the optimized lines observable with efficient line parsing.</summary>
     /// <returns>A cached line observable sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<string> CreateLinesObservable() =>
         Observable.Defer(() =>
             Observable.Create<string>(obs =>
@@ -388,6 +392,7 @@ public partial class SerialPortRx
 
     /// <summary>Creates an error observable that suppresses duplicate message values.</summary>
     /// <returns>An observable sequence of distinct serial port errors.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<Exception> CreateDistinctErrorObservable() => Observable.Create<Exception>(observer =>
     {
         var seenMessages = new HashSet<string>(StringComparer.Ordinal);
@@ -549,29 +554,25 @@ public partial class SerialPortRx
         private readonly CancellationTokenSource _cancellation = new();
 
         /// <summary>Tracks whether the receive lifetime has been disposed.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Initializes a new instance of the <see cref="DataReceptionLifetime"/> class.</summary>
         /// <param name="owner">The serial port wrapper that owns the receive loop.</param>
         /// <param name="pollingIntervalMilliseconds">The idle polling delay.</param>
-        public DataReceptionLifetime(SerialPortRx owner, int pollingIntervalMilliseconds)
-        {
-            _ = Task.Run(
+        public DataReceptionLifetime(SerialPortRx owner, int pollingIntervalMilliseconds) => _ = Task.Run(
                 () => owner.RunDataReceptionLoopAsync(pollingIntervalMilliseconds, _cancellation.Token),
                 _cancellation.Token);
-        }
 
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
             _cancellation.Cancel();
             _cancellation.Dispose();
-            _disposed = true;
         }
     }
 }

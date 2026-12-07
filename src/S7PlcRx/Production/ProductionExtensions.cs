@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Production;
@@ -30,25 +31,12 @@ public static class ProductionExtensions
     /// <summary>Gets the circuit breakers used for production error handling.</summary>
     private static ConcurrentDictionary<string, CircuitBreaker> CircuitBreakers { get; } = new();
 
-    /// <summary>Enables production error handling for the specified PLC using the provided configuration.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="config">The configuration settings to use for production error handling.</param>
-    /// <returns>A new instance of <see cref="ProductionErrorHandler"/> configured for the specified PLC.</returns>
-    public static ProductionErrorHandler EnableProductionErrorHandling(
-        IRxS7 plc,
-        ProductionErrorConfig config)
-    {
-        Guard.NotNull(plc, nameof(plc));
-        Guard.NotNull(config, nameof(config));
-
-        return new(config);
-    }
-
     /// <summary>Executes an asynchronous PLC operation with the default error-handling configuration.</summary>
     /// <typeparam name="T">The type of the result returned by the operation.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="operation">A function that represents the asynchronous operation to execute.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Task<T> ExecuteWithErrorHandlingAsync<T>(IRxS7 plc, Func<Task<T>> operation) =>
         ExecuteWithErrorHandlingAsync(plc, operation, new());
 
@@ -75,70 +63,80 @@ public static class ProductionExtensions
         return circuitBreaker.ExecuteAsync(operation);
     }
 
-    /// <summary>Validates production readiness using the default validation configuration.</summary>
+    /// <summary>Extension members for <c>IRxS7</c>.</summary>
     /// <param name="plc">The PLC instance.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public static Task<SystemValidationResult> ValidateProductionReadinessAsync(IRxS7 plc) =>
-        ValidateProductionReadinessAsync(plc, new());
-
-    /// <summary>Validates whether the PLC is ready for production deployment.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="validationConfig">The validation parameters and thresholds.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public static Task<SystemValidationResult> ValidateProductionReadinessAsync(
-        IRxS7 plc,
-        ProductionValidationConfig validationConfig) =>
-        ValidateProductionReadinessAsync(plc, validationConfig, TimeProvider.System);
-
-    /// <summary>Validates whether the PLC is ready for production deployment.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="validationConfig">The validation parameters and thresholds.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    public static async Task<SystemValidationResult> ValidateProductionReadinessAsync(
-        IRxS7 plc,
-        ProductionValidationConfig validationConfig,
-        TimeProvider timeProvider)
+    extension(IRxS7 plc)
     {
-        Guard.NotNull(plc, nameof(plc));
-        Guard.NotNull(validationConfig, nameof(validationConfig));
-
-        var result = new SystemValidationResult
+        /// <summary>Enables production error handling for the specified PLC using the provided configuration.</summary>
+        /// <param name="config">The configuration settings to use for production error handling.</param>
+        /// <returns>A new instance of <see cref="ProductionErrorHandler"/> configured for the specified PLC.</returns>
+        public ProductionErrorHandler EnableProductionErrorHandling(
+            ProductionErrorConfig config)
         {
-            ValidationStartTime = timeProvider.GetUtcNow(),
-            PLCIdentifier = $"{plc.IP}:{plc.PLCType}",
-        };
+            Guard.NotNull(plc, nameof(plc));
+            Guard.NotNull(config, nameof(config));
 
-        try
-        {
-            await ValidateConnectivityAsync(plc, result, timeProvider);
-            await ValidatePerformanceAsync(plc, result, validationConfig, timeProvider);
-            await ValidateReliabilityAsync(plc, result, validationConfig, timeProvider);
-
-            result.OverallScore = CalculateOverallScore(result);
-            result.IsProductionReady = result.OverallScore >= validationConfig.MinimumProductionScore;
-        }
-        catch (Exception ex)
-        {
-            result.CriticalErrors.Add($"Validation failed: {ex.Message}");
-            result.IsProductionReady = false;
+            return new(config);
         }
 
-        result.ValidationEndTime = timeProvider.GetUtcNow();
-        return result;
+        /// <summary>Validates production readiness using the default validation configuration.</summary>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Task<SystemValidationResult> ValidateProductionReadinessAsync() =>
+            ValidateProductionReadinessAsync(plc, new());
+
+        /// <summary>Validates whether the PLC is ready for production deployment.</summary>
+        /// <param name="validationConfig">The validation parameters and thresholds.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Task<SystemValidationResult> ValidateProductionReadinessAsync(
+            ProductionValidationConfig validationConfig) =>
+            ValidateProductionReadinessAsync(plc, validationConfig, TimeProvider.System);
+
+        /// <summary>Validates whether the PLC is ready for production deployment.</summary>
+        /// <param name="validationConfig">The validation parameters and thresholds.</param>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>A task that represents the asynchronous operation.</returns>
+        public async Task<SystemValidationResult> ValidateProductionReadinessAsync(
+            ProductionValidationConfig validationConfig,
+            TimeProvider timeProvider)
+        {
+            Guard.NotNull(plc, nameof(plc));
+            Guard.NotNull(validationConfig, nameof(validationConfig));
+
+            var result = new SystemValidationResult { ValidationStartTime = timeProvider.GetUtcNow(), PLCIdentifier = $"{plc.IP}:{plc.PLCType}", };
+
+            try
+            {
+                await ValidateConnectivityAsync(plc, result, timeProvider);
+                await ValidatePerformanceAsync(plc, result, validationConfig, timeProvider);
+                await ValidateReliabilityAsync(plc, result, validationConfig, timeProvider);
+
+                result.OverallScore = CalculateOverallScore(result);
+                result.IsProductionReady = result.OverallScore >= validationConfig.MinimumProductionScore;
+            }
+            catch (Exception ex)
+            {
+                result.CriticalErrors.Add($"Validation failed: {ex.Message}");
+                result.IsProductionReady = false;
+            }
+
+            result.ValidationEndTime = timeProvider.GetUtcNow();
+            return result;
+        }
     }
 
     /// <summary>
     /// Performs a connectivity validation test on the specified PLC and records the result in the provided validation
     /// result object.
     /// </summary>
-    /// <remarks>This method adds a new connectivity test entry to the <paramref name="result"/> object,
-    /// including details about the PLC's CPU information if available. The method does not throw exceptions; any errors
-    /// encountered during validation are captured in the test result.</remarks>
     /// <param name="plc">The non-null PLC instance to validate. It should already be connected.</param>
     /// <param name="result">The non-null validation result object to which the connectivity result is added.</param>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <remarks>This method adds a new connectivity test entry to the <paramref name="result"/> object,
+    /// including details about the PLC's CPU information if available. The method does not throw exceptions; any errors
+    /// encountered during validation are captured in the test result.</remarks>
     private static async Task ValidateConnectivityAsync(IRxS7 plc, SystemValidationResult result, TimeProvider timeProvider)
     {
         var connectivityTest = new ValidationTest { TestName = "Connectivity", StartTime = timeProvider.GetUtcNow() };
@@ -171,15 +169,15 @@ public static class ProductionExtensions
     /// Performs a performance validation test on the specified PLC and records the results in the provided validation
     /// result object.
     /// </summary>
-    /// <remarks>This method measures the response time of the PLC by invoking a CPU information request and
-    /// compares it to the maximum acceptable response time specified in the configuration. The outcome, including
-    /// success status and response time details, is recorded in the validation result. If an exception occurs during
-    /// the test, the error message is captured in the result.</remarks>
     /// <param name="plc">The PLC interface to be tested for performance. Cannot be null.</param>
     /// <param name="result">The non-null result object to which the performance validation outcome is added.</param>
     /// <param name="config">The non-null configuration that defines acceptable performance thresholds.</param>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>This method measures the response time of the PLC by invoking a CPU information request and
+    /// compares it to the maximum acceptable response time specified in the configuration. The outcome, including
+    /// success status and response time details, is recorded in the validation result. If an exception occurs during
+    /// the test, the error message is captured in the result.</remarks>
     private static async Task ValidatePerformanceAsync(
         IRxS7 plc,
         SystemValidationResult result,
@@ -200,8 +198,8 @@ public static class ProductionExtensions
             {
                 performanceTest.Success = false;
                 performanceTest.ErrorMessage =
-                    $"Response time ({responseTime.TotalMilliseconds:F0}ms) exceeds maximum " +
-                    $"({config.MaxAcceptableResponseTime.TotalMilliseconds:F0}ms)";
+                    $"Response time ({responseTime.TotalMilliseconds:F0}ms) exceeds maximum "
+                    + $"({config.MaxAcceptableResponseTime.TotalMilliseconds:F0}ms)";
             }
             else
             {
@@ -219,15 +217,15 @@ public static class ProductionExtensions
     }
 
     /// <summary>Performs a reliability validation test and records the results in the provided validation result.</summary>
-    /// <remarks>The method executes a series of consecutive operations against the PLC to determine its
-    /// reliability, based on the configured number of attempts and minimum reliability rate. The outcome, including
-    /// success rate and any error messages, is recorded in the validation result. This method does not throw on
-    /// individual operation failures; instead, it aggregates results to determine overall reliability.</remarks>
     /// <param name="plc">The PLC interface to be tested for reliability. Cannot be null.</param>
     /// <param name="result">The non-null validation result object to which the reliability result is added.</param>
     /// <param name="config">The non-null configuration that defines test iterations and minimum reliability.</param>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>The method executes a series of consecutive operations against the PLC to determine its
+    /// reliability, based on the configured number of attempts and minimum reliability rate. The outcome, including
+    /// success rate and any error messages, is recorded in the validation result. This method does not throw on
+    /// individual operation failures; instead, it aggregates results to determine overall reliability.</remarks>
     private static async Task ValidateReliabilityAsync(
         IRxS7 plc,
         SystemValidationResult result,
@@ -270,8 +268,8 @@ public static class ProductionExtensions
             {
                 reliabilityTest.Success = false;
                 reliabilityTest.ErrorMessage =
-                    $"Reliability rate ({successRate:P2}) below minimum " +
-                    $"({config.MinimumReliabilityRate:P2})";
+                    $"Reliability rate ({successRate:P2}) below minimum "
+                    + $"({config.MinimumReliabilityRate:P2})";
             }
         }
         catch (Exception ex)

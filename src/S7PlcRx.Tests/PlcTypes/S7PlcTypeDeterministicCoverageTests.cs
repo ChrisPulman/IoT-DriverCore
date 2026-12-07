@@ -747,6 +747,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
 
     /// <summary>Verifies reachable Struct field branches with a non-recursive emitted value type.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
+    /// <exception cref="InvalidOperationException">The deterministic test fixture cannot complete the requested operation.</exception>
     [Test]
     public async Task StructuredTypes_RoundtripSafeEmittedStructFields()
     {
@@ -754,8 +755,8 @@ public sealed class S7PlcTypeDeterministicCoverageTests
             S7PlcRx.PlcTypes.Struct.GetStructSize(typeof(ValueTuple<string>)));
 
         var fixtureType = CreateSafeStructFixtureType();
-        var source = Activator.CreateInstance(fixtureType) ??
-            throw new InvalidOperationException("Failed to create the emitted Struct fixture.");
+        var source = Activator.CreateInstance(fixtureType)
+            ?? throw new InvalidOperationException("Failed to create the emitted Struct fixture.");
         SetFieldValue(fixtureType, source, TrueFlagFieldName, true);
         SetFieldValue(fixtureType, source, FalseFlagFieldName, false);
         SetFieldValue(fixtureType, source, MarkerFieldName, StructuredByte);
@@ -769,8 +770,8 @@ public sealed class S7PlcTypeDeterministicCoverageTests
 
         var bytes = S7PlcRx.PlcTypes.Struct.ToBytes(source);
         await Assert.That(S7PlcRx.PlcTypes.Struct.GetStructSize(fixtureType), Is.EqualTo(bytes.Length));
-        var destination = S7PlcRx.PlcTypes.Struct.FromBytes(fixtureType, bytes) ??
-            throw new InvalidOperationException("Failed to deserialize the emitted Struct fixture.");
+        var destination = S7PlcRx.PlcTypes.Struct.FromBytes(fixtureType, bytes)
+            ?? throw new InvalidOperationException("Failed to deserialize the emitted Struct fixture.");
         await Assert.That(GetFieldValue<bool>(fixtureType, destination, TrueFlagFieldName), Is.True);
         await Assert.That(GetFieldValue<bool>(fixtureType, destination, FalseFlagFieldName), Is.False);
         await Assert.That(GetFieldValue<byte>(fixtureType, destination, MarkerFieldName), Is.EqualTo(StructuredByte));
@@ -787,6 +788,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
 
     /// <summary>Creates an analyzer-safe runtime value type containing supported Struct fields.</summary>
     /// <returns>The emitted non-recursive value type.</returns>
+    /// <exception cref="InvalidOperationException">The deterministic test fixture cannot complete the requested operation.</exception>
     private static Type CreateSafeStructFixtureType()
     {
         var assembly = AssemblyBuilder.DefineDynamicAssembly(
@@ -807,22 +809,23 @@ public sealed class S7PlcTypeDeterministicCoverageTests
         _ = typeBuilder.DefineField(DurationFieldName, typeof(SystemTimeSpan), FieldAttributes.Public);
         DefineStringField(typeBuilder, TextFieldName, S7StringType.S7String);
         DefineStringField(typeBuilder, WideTextFieldName, S7StringType.S7WString);
-        return typeBuilder.CreateType() ??
-            throw new InvalidOperationException("Failed to create the emitted Struct fixture type.");
+        return typeBuilder.CreateType()
+            ?? throw new InvalidOperationException("Failed to create the emitted Struct fixture type.");
     }
 
     /// <summary>Defines an attributed string field on an emitted Struct fixture.</summary>
     /// <param name="typeBuilder">The fixture type builder.</param>
     /// <param name="fieldName">The field name.</param>
     /// <param name="stringType">The S7 string representation.</param>
+    /// <exception cref="InvalidOperationException">The deterministic test fixture cannot complete the requested operation.</exception>
     private static void DefineStringField(
         TypeBuilder typeBuilder,
         string fieldName,
         S7StringType stringType)
     {
         var field = typeBuilder.DefineField(fieldName, typeof(string), FieldAttributes.Public);
-        var constructor = typeof(S7StringAttribute).GetConstructor([typeof(S7StringType), typeof(int)]) ??
-            throw new InvalidOperationException("Failed to locate the S7StringAttribute constructor.");
+        var constructor = typeof(S7StringAttribute).GetConstructor([typeof(S7StringType), typeof(int)])
+            ?? throw new InvalidOperationException("Failed to locate the S7StringAttribute constructor.");
         field.SetCustomAttribute(
             new(constructor, [stringType, StringReservedLength]));
     }
@@ -832,10 +835,11 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     /// <param name="fixture">The fixture instance.</param>
     /// <param name="fieldName">The public field name.</param>
     /// <param name="value">The field value.</param>
+    /// <exception cref="InvalidOperationException">The deterministic test fixture cannot complete the requested operation.</exception>
     private static void SetFieldValue(Type fixtureType, object fixture, string fieldName, object value)
     {
-        var field = fixtureType.GetField(fieldName) ??
-            throw new InvalidOperationException($"Field '{fieldName}' was not emitted.");
+        var field = fixtureType.GetField(fieldName)
+            ?? throw new InvalidOperationException($"Field '{fieldName}' was not emitted.");
         field.SetValue(fixture, value);
     }
 
@@ -845,6 +849,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     /// <param name="fixture">The fixture instance.</param>
     /// <param name="fieldName">The public field name.</param>
     /// <returns>The typed field value.</returns>
+    /// <exception cref="InvalidOperationException">The deterministic test fixture cannot complete the requested operation.</exception>
     private static TValue GetFieldValue<TValue>(Type fixtureType, object fixture, string fieldName)
     {
         var value = fixtureType.GetField(fieldName)?.GetValue(fixture);
@@ -854,6 +859,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a class serialization fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("StructuredClass: {Enabled}")]
     public sealed class StructuredClass
     {
         /// <summary>Gets or sets a Boolean marker.</summary>
@@ -868,6 +874,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a missing string metadata fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("MissingStringMetadataClass: {Value}")]
     public sealed class MissingStringMetadataClass
     {
         /// <summary>Gets or sets text without serialization metadata.</summary>
@@ -875,6 +882,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a non-recursive nested class serialization fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("Status = {Status}")]
     public sealed class OuterStructuredClass
     {
         /// <summary>Gets or sets the unsigned status.</summary>
@@ -892,6 +900,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a nested class serialization fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("InnerStructuredClass: {Active}")]
     public sealed class InnerStructuredClass
     {
         /// <summary>Gets or sets a Boolean marker.</summary>
@@ -903,6 +912,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides an invalid empty-array layout fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("EmptyArrayClass: {Values}")]
     public sealed class EmptyArrayClass
     {
         /// <summary>Gets or sets the variable-length values.</summary>
@@ -910,6 +920,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides an invalid null-array layout fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("NullArrayClass: {Values}")]
     public sealed class NullArrayClass
     {
         /// <summary>Gets or sets the required values.</summary>
@@ -917,6 +928,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides all supported scalar properties for class serialization.</summary>
+    [System.Diagnostics.DebuggerDisplay("ScalarStructuredClass: {Enabled}")]
     public sealed class ScalarStructuredClass
     {
         /// <summary>Gets or sets a Boolean marker.</summary>
@@ -945,6 +957,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides an odd-sized class layout fixture.</summary>
+    [System.Diagnostics.DebuggerDisplay("BooleanOnlyClass: {Enabled}")]
     public sealed class BooleanOnlyClass
     {
         /// <summary>Gets or sets a Boolean marker.</summary>
@@ -952,6 +965,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides supported scalar properties without the pending Int32 path.</summary>
+    [System.Diagnostics.DebuggerDisplay("SafeScalarStructuredClass: {Enabled}")]
     public sealed class SafeScalarStructuredClass
     {
         /// <summary>The reserved character count used for wide S7 strings.</summary>
@@ -988,6 +1002,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a null property value for Class validation.</summary>
+    [System.Diagnostics.DebuggerDisplay("NullStringValueClass: {Value}")]
     public sealed class NullStringValueClass
     {
         /// <summary>Gets or sets the required narrow string.</summary>
@@ -996,6 +1011,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides supported fixed-size array properties for class serialization.</summary>
+    [System.Diagnostics.DebuggerDisplay("SafeArrayStructuredClass: {Flags}")]
     public sealed class SafeArrayStructuredClass
     {
         /// <summary>The reserved character count used for wide S7 strings.</summary>
@@ -1036,6 +1052,7 @@ public sealed class S7PlcTypeDeterministicCoverageTests
     }
 
     /// <summary>Provides a fixed-size signed-word array for partial-buffer traversal.</summary>
+    [System.Diagnostics.DebuggerDisplay("FixedShortArrayClass: {Values}")]
     public sealed class FixedShortArrayClass
     {
         /// <summary>Gets or sets signed words.</summary>

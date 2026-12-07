@@ -61,6 +61,14 @@ internal sealed class UDPChannel : BaseChannel
         }
     }
 
+    /// <summary>Checks whether an exception represents a completed purge operation.</summary>
+    /// <param name="exception">The transport exception.</param>
+    /// <returns><see langword="true"/> for expected purge termination exceptions.</returns>
+    internal static bool IsPurgeException(Exception exception) =>
+        exception is TimeoutException
+            or ObjectDisposedException
+            or System.Net.Sockets.SocketException;
+
     internal override async Task InitializeAsync(int timeout, CancellationToken cancellationToken)
     {
         if (!await Semaphore.WaitAsync(0, cancellationToken).ConfigureAwait(false))
@@ -78,6 +86,34 @@ internal sealed class UDPChannel : BaseChannel
         {
             _ = Semaphore.Release();
         }
+    }
+
+    /// <summary>Validates a received UDP FINS payload.</summary>
+    /// <param name="receivedData">Received payload bytes.</param>
+    /// <exception cref="OmronPLCException">Thrown when <c>receivedData.Count == 0</c>.</exception>
+    internal void ValidateReceivedData(List<byte> receivedData)
+    {
+        if (receivedData.Count == 0)
+        {
+            throw new OmronPLCException(
+                BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - No Data was Received"));
+        }
+
+        if (receivedData.Count < MinimumResponseLength)
+        {
+            throw new OmronPLCException(
+                BuildEndpointMessage(
+                    "Failed to Receive FINS Message within the Timeout Period from Omron PLC '",
+                    string.Empty));
+        }
+
+        if (receivedData[0] is 0xC0 or 0xC1)
+        {
+            return;
+        }
+
+        throw new OmronPLCException(
+            BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - The FINS Header was Invalid"));
     }
 
     protected override async Task DestroyAndInitializeClientAsync(
@@ -131,11 +167,7 @@ internal sealed class UDPChannel : BaseChannel
             throw new OmronPLCException(BuildEndpointMessage(FailedToSendFinsMessagePrefix, string.Empty), e);
         }
 
-        return new SendMessageResult
-        {
-            Bytes = bytes,
-            Packets = packets,
-        };
+        return new SendMessageResult { Bytes = bytes, Packets = packets, };
     }
 
     protected override async Task<ReceiveMessageResult> ReceiveMessageAsync(
@@ -206,14 +238,6 @@ internal sealed class UDPChannel : BaseChannel
         }
     }
 
-    /// <summary>Checks whether an exception represents a completed purge operation.</summary>
-    /// <param name="exception">The transport exception.</param>
-    /// <returns><see langword="true"/> for expected purge termination exceptions.</returns>
-    private static bool IsPurgeException(Exception exception) =>
-        exception is TimeoutException
-            or ObjectDisposedException
-            or System.Net.Sockets.SocketException;
-
     /// <summary>Creates a PLC endpoint-specific error message.</summary>
     /// <param name="prefix">The message prefix, including an opening apostrophe.</param>
     /// <param name="detail">The message detail, beginning after the endpoint.</param>
@@ -262,39 +286,7 @@ internal sealed class UDPChannel : BaseChannel
         }
 
         ValidateReceivedData(receivedData);
-        return new ReceiveMessageResult
-        {
-            Bytes = bytes,
-            Packets = packets,
-            Message = receivedData.ToArray(),
-        };
-    }
-
-    /// <summary>Validates a received UDP FINS payload.</summary>
-    /// <param name="receivedData">Received payload bytes.</param>
-    private void ValidateReceivedData(List<byte> receivedData)
-    {
-        if (receivedData.Count == 0)
-        {
-            throw new OmronPLCException(
-                BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - No Data was Received"));
-        }
-
-        if (receivedData.Count < MinimumResponseLength)
-        {
-            throw new OmronPLCException(
-                BuildEndpointMessage(
-                    "Failed to Receive FINS Message within the Timeout Period from Omron PLC '",
-                    string.Empty));
-        }
-
-        if (receivedData[0] is 0xC0 or 0xC1)
-        {
-            return;
-        }
-
-        throw new OmronPLCException(
-            BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - The FINS Header was Invalid"));
+        return new ReceiveMessageResult { Bytes = bytes, Packets = packets, Message = receivedData.ToArray(), };
     }
 
     /// <summary>Initializes a new instance of the <see cref="InitializeClientAsync"/> class.</summary>

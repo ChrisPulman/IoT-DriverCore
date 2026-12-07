@@ -12,14 +12,14 @@ namespace IoT.Driver.ModbusRx.Data;
 public enum BooleanPattern
 {
     /// <summary>All true values.</summary>
-    AllTrue,
+    AllTrue = 0,
 
     /// <summary>All false values.</summary>
-    AllFalse,
+    AllFalse = 1,
 
     /// <summary>Alternating true/false pattern.</summary>
-    Alternating,
+    Alternating = 2,
 
     /// <summary>Random true/false values.</summary>
-    Random,
+    Random = 3,
 }

@@ -17,6 +17,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Subcommand">The Subcommand parameter.</param>
 /// <param name="Body">The Body parameter.</param>
 /// <param name="Description">The Description parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiRawCommandRequest: {ResolvedBody}")]
 public sealed record MitsubishiRawCommandRequest(
     ushort Command,
     ushort Subcommand,

@@ -4,7 +4,6 @@
 
 using System.Net;
 using System.Net.Sockets;
-using System.Reflection;
 using IoT.Driver.S7PlcRx.Mock;
 using IoT.Driver.S7PlcRx.Tests.Testing;
 using TUnitAssert = TUnit.Assertions.Assert;
@@ -21,9 +20,6 @@ public sealed class S7MockRawBranchCoverageTests
     /// <summary>The deterministic native mock-server area size.</summary>
     private const int NativeAreaSize = 4;
 
-    /// <summary>The managed server classifier method name.</summary>
-    private const string ClassifyMethodName = "Classify";
-
     /// <summary>Verifies raw managed-server response builders cover short-frame and classifier edges.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -32,52 +28,21 @@ public sealed class S7MockRawBranchCoverageTests
         await TUnitAssert.That(static () => new ManagedS7Server(null!)).Throws<ArgumentNullException>();
 
         using var server = new ManagedS7Server();
-        await TUnitAssert.That((S7ServerOperation)InvokePrivateStatic(
-            typeof(ManagedS7Server),
-            ClassifyMethodName,
-            [(byte[])[0, 0, 0, 0, 0, 0xe0]])!).IsEqualTo(S7ServerOperation.Connect);
-        await TUnitAssert.That((S7ServerOperation)InvokePrivateStatic(
-            typeof(ManagedS7Server),
-            ClassifyMethodName,
-            [new byte[5]])!).IsEqualTo(S7ServerOperation.Any);
-        await TUnitAssert.That((S7ServerOperation)InvokePrivateStatic(
-            typeof(ManagedS7Server),
-            ClassifyMethodName,
-            [new byte[18]])!).IsEqualTo(S7ServerOperation.Any);
-
+        await TUnitAssert.That(ManagedS7Server.Classify([0, 0, 0, 0, 0, 0xe0])).IsEqualTo(S7ServerOperation.Connect);
+        await TUnitAssert.That(ManagedS7Server.Classify(new byte[5])).IsEqualTo(S7ServerOperation.Any);
+        await TUnitAssert.That(ManagedS7Server.Classify(new byte[18])).IsEqualTo(S7ServerOperation.Any);
         var szlRequest = new byte[18];
         szlRequest[7] = 0x32;
         szlRequest[8] = 0x07;
-        await TUnitAssert.That((S7ServerOperation)InvokePrivateStatic(
-            typeof(ManagedS7Server),
-            ClassifyMethodName,
-            [szlRequest])!).IsEqualTo(S7ServerOperation.Szl);
-
+        await TUnitAssert.That(ManagedS7Server.Classify(szlRequest)).IsEqualTo(S7ServerOperation.Szl);
         var shortRequest = new byte[18];
-        await TUnitAssert.That(((byte[])InvokePrivateInstance(
-            server,
-            "BuildSetupResponse",
-            [shortRequest])!).Length).IsGreaterThan(0);
-        await TUnitAssert.That(((byte[])InvokePrivateInstance(
-            server,
-            "BuildReadResponse",
-            [shortRequest, (byte)0xff])!).Length).IsGreaterThan(0);
-        await TUnitAssert.That(((byte[])InvokePrivateInstance(
-            server,
-            "BuildWriteResponse",
-            [shortRequest, (byte)0xff])!).Length).IsGreaterThan(0);
-        await TUnitAssert.That(((byte[])InvokePrivateStatic(
-            typeof(ManagedS7Server),
-            "BuildSzlResponse",
-            [shortRequest, (byte)0xff])!).Length).IsGreaterThan(0);
-
-        var copyPduReference = typeof(ManagedS7Server).GetMethod(
-            "CopyPduReference",
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("CopyPduReference was not found.");
-        _ = copyPduReference.Invoke(null, [(byte[])[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], new byte[13]]);
-        _ = copyPduReference.Invoke(null, [new byte[13], new byte[12]]);
-        _ = copyPduReference.Invoke(null, [new byte[13], new byte[13]]);
+        await TUnitAssert.That(server.BuildSetupResponse(shortRequest).Length).IsGreaterThan(0);
+        await TUnitAssert.That(server.BuildReadResponse(shortRequest, 0xff).Length).IsGreaterThan(0);
+        await TUnitAssert.That(server.BuildWriteResponse(shortRequest, 0xff).Length).IsGreaterThan(0);
+        await TUnitAssert.That(ManagedS7Server.BuildSzlResponse(shortRequest, 0xff).Length).IsGreaterThan(0);
+        ManagedS7Server.CopyPduReference(new byte[12], new byte[13]);
+        ManagedS7Server.CopyPduReference(new byte[13], new byte[12]);
+        ManagedS7Server.CopyPduReference(new byte[13], new byte[13]);
     }
 
     /// <summary>Verifies lifecycle states and accept-loop cancellation remain deterministic without a real PLC.</summary>
@@ -86,14 +51,9 @@ public sealed class S7MockRawBranchCoverageTests
     public async Task ManagedServer_RawLifecycleStates_ShouldDrainAndRejectStoppedClientsAsync()
     {
         using var server = new ManagedS7Server();
-        SetIsRunning(server, true);
+        server.Start(MockServer.Localhost, 0);
         server.Stop();
         await TUnitAssert.That(server.IsRunning).IsFalse();
-
-        var acceptLoop = typeof(ManagedS7Server).GetMethod(
-            "AcceptLoopAsync",
-            BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("AcceptLoopAsync was not found.");
 
         var cancelledListener = new TcpListener(IPAddress.Loopback, 0);
         using (var cancellation = new CancellationTokenSource())
@@ -102,8 +62,7 @@ public sealed class S7MockRawBranchCoverageTests
             {
                 cancelledListener.Start();
                 await AsyncCompatibility.CancelAsync(cancellation);
-                await (Task)(acceptLoop.Invoke(server, [cancelledListener, cancellation.Token])
-                    ?? throw new InvalidOperationException("Cancelled accept loop was not created."));
+                await server.AcceptLoopAsync(cancelledListener, cancellation.Token);
             }
             finally
             {
@@ -117,8 +76,7 @@ public sealed class S7MockRawBranchCoverageTests
         var rejectedClient = new TcpClient();
         try
         {
-            var accepting = (Task)(acceptLoop.Invoke(server, [listener, CancellationToken.None])
-                ?? throw new InvalidOperationException("Accept loop was not created."));
+            var accepting = server.AcceptLoopAsync(listener, CancellationToken.None);
             await rejectedClient.ConnectAsync(MockServer.Localhost, endpoint.Port);
             await accepting;
             await TUnitAssert.That(server.ClientsCount).IsEqualTo(0);
@@ -135,15 +93,7 @@ public sealed class S7MockRawBranchCoverageTests
     [Test]
     public async Task MockServer_ManagedRawSurface_ShouldNormalizeAreasAndCallbacksAsync()
     {
-        var server = new MockServer
-        {
-            DefaultDb1Size = 0,
-            DefaultPeSize = 0,
-            DefaultPaSize = 0,
-            DefaultMkSize = 0,
-            DefaultCtSize = 0,
-            DefaultTmSize = 0,
-        };
+        var server = new MockServer { DefaultDb1Size = 0, DefaultPeSize = 0, DefaultPaSize = 0, DefaultMkSize = 0, DefaultCtSize = 0, DefaultTmSize = 0, };
         SrvCallback callback = static (nint _, ref USrvEvent _, int _) => { };
         SrvRwAreaCallback areaCallback = static (nint _, int _, int _, ref S7Tag _, ref RwBuffer _) => SuccessResult;
 
@@ -175,25 +125,11 @@ public sealed class S7MockRawBranchCoverageTests
     [Test]
     public async Task MockServer_NativeRawSurface_ShouldExerciseBundledInteropEdgesAsync()
     {
-        var nativeMethods = typeof(MockServer).Assembly.GetType(
-            "IoT.Driver.S7PlcRx.Mock.NativeMethods",
-            throwOnError: false)
-            ?? throw new InvalidOperationException("NativeMethods was not found.");
-        await TUnitAssert.That((string)InvokePrivateStatic(
-            nativeMethods,
-            "GetNullTerminatedString",
-            [(byte[])[0x41, 0]])!).IsEqualTo("A");
-        await TUnitAssert.That((string)InvokePrivateStatic(
-            nativeMethods,
-            "GetNullTerminatedString",
-            [(byte[])[0x41, 0x42]])!).IsEqualTo("AB");
-        await TUnitAssert.That(() => InvokePrivateStatic(
-            nativeMethods,
-            "Srv_StartTo",
-            [(nint)0, null!])).Throws<TargetInvocationException>();
-
+        await TUnitAssert.That(NativeMethods.GetNullTerminatedString([0x41, 0])).IsEqualTo("A");
+        await TUnitAssert.That(NativeMethods.GetNullTerminatedString([0x41, 0x42])).IsEqualTo("AB");
+        await TUnitAssert.That(static () => NativeMethods.Srv_StartTo(0, null!)).Throws<ArgumentNullException>();
         using var server = new MockServer(S7ServerBackend.Snap7);
-        byte[] area = new byte[NativeAreaSize];
+        var area = new byte[NativeAreaSize];
         var callbacks = RegisterNativeCallbacks(server);
         var serverEvent = default(USrvEvent);
 
@@ -212,17 +148,8 @@ public sealed class S7MockRawBranchCoverageTests
         await TUnitAssert.That(server.ClearEvents()).IsEqualTo(SuccessResult);
         await TUnitAssert.That(server.UnregisterArea(MockServer.SrvAreaDB, 1)).IsEqualTo(SuccessResult);
 
-        var eventsCallback = typeof(MockServer).GetField("_eventsCallback", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?.GetValue(server);
-        var readEventsCallback = typeof(MockServer).GetField(
-            "_readEventsCallback",
-            BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(server);
-        var areaCallback = typeof(MockServer).GetField(
-            "_readWriteAreaCallback",
-            BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(server);
-        await TUnitAssert.That(ReferenceEquals(eventsCallback, callbacks.Callback)).IsTrue();
-        await TUnitAssert.That(ReferenceEquals(readEventsCallback, callbacks.Callback)).IsTrue();
-        await TUnitAssert.That(ReferenceEquals(areaCallback, callbacks.AreaCallback)).IsTrue();
+        await TUnitAssert.That(server.RetainsCallbacks(callbacks.Callback, callbacks.AreaCallback)).IsTrue();
+        GC.KeepAlive(server);
     }
 
     /// <summary>Registers native callbacks and returns their registration results.</summary>
@@ -250,39 +177,5 @@ public sealed class S7MockRawBranchCoverageTests
             server.SetEventsCallBack(callback, 0),
             server.SetReadEventsCallBack(callback, 0),
             server.SetRwAreaCallBack(areaCallback, 0));
-    }
-
-    /// <summary>Invokes one private instance method.</summary>
-    /// <param name="instance">The owning instance.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The method result.</returns>
-    private static object? InvokePrivateInstance(object instance, string methodName, object?[] arguments)
-    {
-        var method = instance.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException($"{methodName} was not found.");
-        return method.Invoke(instance, arguments);
-    }
-
-    /// <summary>Invokes one private static method.</summary>
-    /// <param name="type">The declaring type.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The method result.</returns>
-    private static object? InvokePrivateStatic(Type type, string methodName, object?[] arguments)
-    {
-        var method = type.GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException($"{methodName} was not found.");
-        return method.Invoke(null, arguments);
-    }
-
-    /// <summary>Sets the managed server's internal lifecycle state for a shutdown-only edge case.</summary>
-    /// <param name="server">The server whose state is set.</param>
-    /// <param name="isRunning">The lifecycle state to assign.</param>
-    private static void SetIsRunning(ManagedS7Server server, bool isRunning)
-    {
-        var property = typeof(ManagedS7Server).GetProperty(nameof(ManagedS7Server.IsRunning))
-            ?? throw new InvalidOperationException("IsRunning was not found.");
-        property.SetValue(server, isRunning);
     }
 }

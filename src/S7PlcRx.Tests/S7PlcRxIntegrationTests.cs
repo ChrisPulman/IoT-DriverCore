@@ -464,10 +464,9 @@ public class S7PlcRxIntegrationTests
         GC.Collect();
 
         var memoryAfter = GC.GetTotalMemory(false);
-        var memoryUsed = memoryAfter - memoryBefore;
 
         // Assert reasonable memory usage
-        var memoryPerPLC = memoryUsed / MemoryTestPlcCount;
+        var memoryPerPLC = (memoryAfter - memoryBefore) / MemoryTestPlcCount;
 
         await Assert.That(
             memoryPerPLC,

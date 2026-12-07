@@ -5,11 +5,13 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Event data for a catalog mutation.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagChangedEventArgs: {Kind}")]
 public sealed class LogicalTagChangedEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the <see cref="LogicalTagChangedEventArgs"/> class.</summary>
     /// <param name="kind">The mutation kind.</param>
     /// <param name="tag">The affected tag.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag</c> is <see langword="null"/>.</exception>
     public LogicalTagChangedEventArgs(LogicalTagChangeKind kind, LogicalTag tag) =>
         (Kind, Tag) = (kind, tag ?? throw new ArgumentNullException(nameof(tag)));
 

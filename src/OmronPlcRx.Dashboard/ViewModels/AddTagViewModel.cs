@@ -9,6 +9,7 @@ using ReactiveUI.Primitives;
 namespace IoT.Driver.OmronPlcRx.Dashboard.ViewModels;
 
 /// <summary>View model for Add Tag wizard/dialog.</summary>
+[System.Diagnostics.DebuggerDisplay("AddTagViewModel: {AllowedTypes}")]
 public sealed partial class AddTagViewModel : ReactiveObject
 {
     /// <summary>Stores the largest supported bit index.</summary>
@@ -22,10 +23,10 @@ public sealed partial class AddTagViewModel : ReactiveObject
     public AddTagViewModel(IEnumerable<Type> allowedTypes)
     {
         AllowedTypes = new List<Type>(allowedTypes);
-        _ = this.WhenAnyValue(x => x.Name, x => x.Address, x => x.SelectedType)
+        _ = this.WhenAnyValue(static x => x.Name, static x => x.Address, static x => x.SelectedType)
             .Select(_ => Validate(Name, Address))
             .SubscribeSafe(valid => CanAccept = valid, exception => ValidationMessage = exception.Message);
-        OkCommand = ReactiveCommand.Create(static () => { }, this.WhenAnyValue(v => v.CanAccept));
+        OkCommand = ReactiveCommand.Create(static () => { }, this.WhenAnyValue(static v => v.CanAccept));
     }
 
     /// <summary>Gets the allowed types value.</summary>

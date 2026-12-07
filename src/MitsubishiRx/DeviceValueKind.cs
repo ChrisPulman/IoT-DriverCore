@@ -16,8 +16,8 @@ namespace IoT.Driver.MitsubishiRx;
 public enum DeviceValueKind
 {
     /// <summary>Represents the Bit option.</summary>
-    Bit,
+    Bit = 0,
 
     /// <summary>Represents the Word option.</summary>
-    Word,
+    Word = 1,
 }

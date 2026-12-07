@@ -214,6 +214,7 @@ public class ModbusMaster : ModbusDevice, IModbusMaster
     /// <param name="argumentName">The argument Name value.</param>
     /// <param name="data">The data value.</param>
     /// <param name="maxDataLength">The max Data Length value.</param>
+    /// <exception cref="ArgumentException">The supplied value is invalid.</exception>
     private static void ValidateData<T>(string argumentName, T[] data, int maxDataLength)
     {
         data = ArgumentGuard.NotNull(data, nameof(data));
@@ -231,6 +232,7 @@ public class ModbusMaster : ModbusDevice, IModbusMaster
     /// <param name="argumentName">The argument Name value.</param>
     /// <param name="numberOfPoints">The number Of Points value.</param>
     /// <param name="maxNumberOfPoints">The max Number Of Points value.</param>
+    /// <exception cref="ArgumentException">The supplied value is invalid.</exception>
     private static void ValidateNumberOfPoints(string argumentName, ushort numberOfPoints, ushort maxNumberOfPoints)
     {
         if (numberOfPoints >= 1 && numberOfPoints <= maxNumberOfPoints)
@@ -263,6 +265,7 @@ public class ModbusMaster : ModbusDevice, IModbusMaster
     /// <param name="request">The request value.</param>
     /// <param name="action">The action value.</param>
     /// <returns>The result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task<ushort[]> RunReadRegistersAsync<TRequest>(TRequest request, Func<TRequest, ushort[]> action) =>
         Task.Factory.StartNew(
             static state =>
@@ -287,6 +290,7 @@ public class ModbusMaster : ModbusDevice, IModbusMaster
     /// <summary>Executes the Perform Read Discretes Async operation.</summary>
     /// <param name="request">The request value.</param>
     /// <returns>The result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private Task<bool[]> PerformReadDiscretesAsync(ReadCoilsInputsRequest request) =>
         Task.Factory.StartNew(
             static state =>
@@ -322,22 +326,21 @@ public class ModbusMaster : ModbusDevice, IModbusMaster
     /// <summary>Executes the Perform Read Registers Async operation.</summary>
     /// <param name="request">The request value.</param>
     /// <returns>The result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private Task<ushort[]> PerformReadRegistersAsync(ReadHoldingInputRegistersRequest request) =>
         RunReadRegistersAsync(request, PerformReadRegisters);
 
     /// <summary>Executes the Perform Read Registers Async operation.</summary>
     /// <param name="request">The request value.</param>
     /// <returns>The result.</returns>
-    private Task<ushort[]> PerformReadRegistersAsync(ReadWriteMultipleRegistersRequest request)
-    {
-        var readWriteRequest = request;
-        return RunReadRegistersAsync(readWriteRequest, PerformReadRegisters);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private Task<ushort[]> PerformReadRegistersAsync(ReadWriteMultipleRegistersRequest request) => RunReadRegistersAsync(request, PerformReadRegisters);
 
     /// <summary>Executes the Perform Write Request Async operation.</summary>
     /// <typeparam name="T">The T type.</typeparam>
     /// <param name="request">The request value.</param>
     /// <returns>The result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private Task<T> PerformWriteRequestAsync<T>(IModbusMessage request)
         where T : IModbusMessage, new() =>
         Task.Factory.StartNew(

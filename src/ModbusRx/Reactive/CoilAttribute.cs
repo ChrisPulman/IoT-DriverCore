@@ -8,6 +8,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 /// <summary>Marks a property as a coil point.</summary>
 /// <param name="address">The zero-based Modbus address.</param>
+[System.Diagnostics.DebuggerDisplay("CoilAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class CoilAttribute(ushort address = 0) : Attribute
 {

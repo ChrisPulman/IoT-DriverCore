@@ -9,6 +9,7 @@ namespace IoT.Driver.ModbusRx.Message;
 #endif
 
 /// <summary>Abstract Modbus message.</summary>
+[System.Diagnostics.DebuggerDisplay("AbstractModbusMessage: {TransactionId}")]
 public abstract class AbstractModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="AbstractModbusMessage"/> class.</summary>
@@ -70,6 +71,7 @@ public abstract class AbstractModbusMessage
 
     /// <summary>Initializes the specified frame.</summary>
     /// <param name="frame">The frame.</param>
+    /// <exception cref="FormatException">Thrown when <c>frame is null || frame.Length &lt; MinimumFrameSize</c>.</exception>
     public void Initialize(byte[] frame)
     {
         if (frame is null || frame.Length < MinimumFrameSize)

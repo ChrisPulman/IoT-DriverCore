@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reactive.Concurrency;
-using System.Reflection;
 using System.Text;
 using ReactiveCodeGenerator = IoT.Driver.TwinCATRx.Core.Reactive.CodeGenerator;
 using ReactiveCoreExtensions = IoT.Driver.TwinCATRx.Core.Reactive.TwinCatRxExtensions;
@@ -165,56 +164,32 @@ public class ReactiveCoreCoverageTests
         var mapped = ReactiveCodeGenerator.PLCToCSharpTypeConverter(plcType) ?? string.Empty;
         var generator = new ReactiveCodeGenerator();
         var node = new FakeReactiveNode();
-        var method = typeof(ReactiveCodeGenerator).GetMethod(
-            "CreateCsharpCodeFile",
-            BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(ReactiveCodeGenerator).FullName, "CreateCsharpCodeFile");
+        var builder = new StringBuilder();
 
         await TUnitAssert.That(mapped.StartsWith(expected, StringComparison.Ordinal)).IsTrue();
         await TUnitAssert.That(generator.CreateCSharpCodeString(node)).IsEqualTo(string.Empty);
-        var exception = await TUnitAssert.That(() => method.Invoke(
-            generator,
-            [new StringBuilder(), node, "TwinCATRx", false])).Throws<TargetInvocationException>();
-        var targetInvocationException = exception
-            ?? throw new InvalidOperationException("The expected invocation exception was not raised.");
-        await TUnitAssert.That(targetInvocationException.InnerException).IsTypeOf<ReactiveSimpleTypeException>();
+        await TUnitAssert.That(() => generator.CreateCsharpCodeFile(
+            ref builder,
+            node,
+            "TwinCATRx",
+            false)).Throws<ReactiveSimpleTypeException>();
     }
 
     /// <summary>Verifies internal language and node helpers in the Reactive assembly.</summary>
     /// <returns>The test task.</returns>
     [Test]
-    public async Task Internal_Language_And_Node_Helpers_Work_Through_ReflectionAsync()
+    public async Task Language_And_Node_Helpers_WorkAsync()
     {
-        var assembly = typeof(ReactiveSettings).Assembly;
-        var languageType = assembly.GetType("IoT.Driver.TwinCATRx.Core.Reactive.CSharpLanguage")
-            ?? throw new TypeLoadException("CSharpLanguage was not found.");
-        var language = Activator.CreateInstance(languageType, nonPublic: true)
-            ?? throw new InvalidOperationException("CSharpLanguage could not be created.");
-        var parseText = languageType.GetMethod("ParseText")
-            ?? throw new MissingMethodException(languageType.FullName, "ParseText");
-        var createLibraryCompilation = languageType.GetMethod("CreateLibraryCompilation")
-            ?? throw new MissingMethodException(languageType.FullName, "CreateLibraryCompilation");
-        var tree = parseText.Invoke(
-            language,
-            ["class ReactiveSample { }", Microsoft.CodeAnalysis.SourceCodeKind.Regular]);
-        var compilation = createLibraryCompilation.Invoke(language, ["ReactiveCoverage", true]);
-        var nodeType = assembly.GetType("IoT.Driver.TwinCATRx.Core.Reactive.NodeEmulator")
-            ?? throw new TypeLoadException("NodeEmulator was not found.");
-        var node = Activator.CreateInstance(nodeType)
-            ?? throw new InvalidOperationException("NodeEmulator could not be created.");
-        var tag = nodeType.GetProperty("Tag")
-            ?? throw new MissingMemberException(nodeType.FullName, "Tag");
-        var dispose = nodeType.GetMethod("Dispose")
-            ?? throw new MissingMethodException(nodeType.FullName, "Dispose");
-        tag.SetValue(node, "tag");
-        _ = dispose.Invoke(node, null);
+        var language = new IoT.Driver.TwinCATRx.Core.Reactive.CSharpLanguage();
+        var tree = language.ParseText("class ReactiveSample { }", Microsoft.CodeAnalysis.SourceCodeKind.Regular);
+        var compilation = language.CreateLibraryCompilation("ReactiveCoverage", true);
+        var node = new IoT.Driver.TwinCATRx.Core.Reactive.NodeEmulator { Tag = "tag" };
+        node.Dispose();
 
         await TUnitAssert.That(tree).IsNotNull();
         await TUnitAssert.That(compilation).IsNotNull();
-        var nodes = nodeType.GetProperty("Nodes")
-            ?? throw new MissingMemberException(nodeType.FullName, "Nodes");
-        await TUnitAssert.That(nodes.GetValue(node)).IsNull();
-        await TUnitAssert.That(tag.GetValue(node)).IsNull();
+        await TUnitAssert.That(node.Nodes).IsNull();
+        await TUnitAssert.That(node.Tag).IsNull();
     }
 
     /// <summary>Writes an empty deterministic test file.</summary>

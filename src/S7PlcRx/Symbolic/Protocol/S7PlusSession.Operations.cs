@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.IO;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic.Protocol;
@@ -73,6 +74,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "addresses">The addresses.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>Array.Exists( seen, static item =&gt; !item)</c>.</exception>
     internal async Task<S7SymbolicReadResult[]> ReadAsync(S7SymbolicAddress[] addresses, CancellationToken cancellationToken)
     {
         try
@@ -206,6 +208,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "attributeId">The attributeId.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task<S7SymbolicValue> GetAttributeAsync(uint objectId, uint attributeId, CancellationToken cancellationToken) => GetAttributeCoreAsync(objectId, attributeId, true, cancellationToken);
 
     /// <summary>Handles Set attribute async.</summary>
@@ -214,6 +217,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "value">The value.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task SetAttributeAsync(uint objectId, uint attributeId, S7SymbolicValue value, CancellationToken cancellationToken) =>
         SetAttributeCoreAsync(objectId, attributeId, value, true, cancellationToken);
 
@@ -222,6 +226,8 @@ internal sealed partial class S7PlusSession
     /// <param name = "obj">The obj.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="AggregateException">Thrown when <c>errorCode != 0</c>.</exception>
+    /// <exception cref="InvalidDataException">Thrown when <c>response.Body.Remaining != PaddingLength || response.Body.UInt32() != 0</c>.</exception>
     internal async Task<uint[]> CreateObjectAsync(uint parentId, PlusObject obj, CancellationToken cancellationToken)
     {
         try
@@ -281,6 +287,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "objectId">The objectId.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>response.Body.UInt32() != objectId</c>.</exception>
     internal async Task DeleteObjectAsync(uint objectId, CancellationToken cancellationToken)
     {
         try

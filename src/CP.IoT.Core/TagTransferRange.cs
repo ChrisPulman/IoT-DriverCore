@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace IoT.Driver.Core;
 
 /// <summary>Represents one coalesced, adapter-compatible transfer range.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferRange: {Address}")]
 public sealed class TagTransferRange
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferRange"/> class.</summary>

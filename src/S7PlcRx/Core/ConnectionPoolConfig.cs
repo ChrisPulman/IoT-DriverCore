@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Core;
 /// <remarks>Use this class to specify parameters that control the size, performance, and health monitoring of a
 /// connection pool. Adjusting these settings can help optimize resource usage and connection reliability for
 /// applications that manage multiple concurrent connections.</remarks>
+[System.Diagnostics.DebuggerDisplay("ConnectionPoolConfig: {MaxPoolSize}")]
 public sealed class ConnectionPoolConfig
 {
     /// <summary>Defines the default connection timeout in seconds.</summary>

@@ -159,11 +159,7 @@ public sealed class RxS7ValueWriteResidualCoverageTests
         var tag = new Tag(ValueTagName, ByteAddress, typeof(object));
         plc.AddUpdateTagItemInternal(tag);
         using var cancellation = new CancellationTokenSource();
-#if NET6_0_OR_GREATER
         await cancellation.CancelAsync();
-#else
-        cancellation.Cancel();
-#endif
 
         await TUnitAssert.That(() => plc.ReadAsync(new LogicalTagKey<byte>(ValueTagName), cancellation.Token))
             .Throws<OperationCanceledException>();

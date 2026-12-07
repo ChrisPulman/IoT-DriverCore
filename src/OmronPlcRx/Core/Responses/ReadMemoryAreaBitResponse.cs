@@ -21,15 +21,15 @@ internal static class ReadMemoryAreaBitResponse
     /// <param name="request">The r eq ue st value.</param>
     /// <param name="response">The r es po ns e value.</param>
     /// <returns>A value indicating whether the operation succeeded.</returns>
+    /// <exception cref="FINSException">Thrown when <c>data is null || data.Length &lt; request.Length</c>.</exception>
     internal static bool[] ExtractValues(ReadMemoryAreaBitRequest request, FINSResponse response)
     {
         var data = response.Data;
         if (data is null || data.Length < request.Length)
         {
             var actual = data?.Length ?? 0;
-            var expected = request.Length;
             throw new FINSException(
-                $"The Response Data Length of '{actual}' was too short - Expecting a Length of '{expected}'");
+                $"The Response Data Length of '{actual}' was too short - Expecting a Length of '{request.Length}'");
         }
 
         var result = new bool[request.Length];

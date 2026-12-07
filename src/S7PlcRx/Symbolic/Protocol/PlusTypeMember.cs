@@ -59,6 +59,8 @@ internal sealed class PlusTypeMember
     /// <summary>Flattens array coordinates into a native element offset.</summary>
     /// <param name="indices">Array coordinates in path order.</param>
     /// <returns>The native element offset.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>indices.Length != Lengths.Length</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>coordinate &lt; 0 || (ulong)coordinate &gt;= Lengths[d]</c>.</exception>
     internal uint Flatten(int[] indices)
     {
         if (indices.Length != Lengths.Length)

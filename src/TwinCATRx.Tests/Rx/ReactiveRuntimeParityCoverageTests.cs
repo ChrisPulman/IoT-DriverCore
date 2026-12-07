@@ -5,7 +5,6 @@
 #if NET9_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using CP.Collections.Reactive;
 using IoT.Driver.TwinCATRx.Reactive;
 using ReactiveClient = IoT.Driver.TwinCATRx.Reactive.RxTcAdsClient;
@@ -122,24 +121,17 @@ public class ReactiveRuntimeParityCoverageTests
 #endif
     public async Task Static_Helper_Methods_Handle_Supported_And_Unsupported_TypesAsync()
     {
-        var buildName = GetPrivateStaticMethod("BuildDataTypesFileName");
-        var resolveType = GetPrivateStaticMethod("TryResolvePlcType");
-
-        var dottedName = (string?)buildName.Invoke(null, [ScalarVariable]);
-        var plainName = (string?)buildName.Invoke(null, ["Scalar"]);
-        object?[] supportedArguments = ["DINT", null];
-        object?[] unsupportedArguments = ["NOT_A_PLC_TYPE", null];
-        var supported = (bool)(resolveType.Invoke(null, supportedArguments)
-            ?? throw new InvalidOperationException("Supported PLC type result was null."));
-        var unsupported = (bool)(resolveType.Invoke(null, unsupportedArguments)
-            ?? throw new InvalidOperationException("Unsupported PLC type result was null."));
+        var dottedName = ReactiveClient.BuildDataTypesFileName(ScalarVariable);
+        var plainName = ReactiveClient.BuildDataTypesFileName("Scalar");
+        var supported = ReactiveClient.TryResolvePlcType("DINT", out var supportedType);
+        var unsupported = ReactiveClient.TryResolvePlcType("NOT_A_PLC_TYPE", out var unsupportedType);
 
         await TUnitAssert.That(dottedName).IsEqualTo("PLC_Scalar");
         await TUnitAssert.That(plainName).IsEqualTo("PLC_Scalar");
         await TUnitAssert.That(supported).IsTrue();
-        await TUnitAssert.That(supportedArguments[1]).IsEqualTo(typeof(int));
+        await TUnitAssert.That(supportedType).IsEqualTo(typeof(int));
         await TUnitAssert.That(unsupported).IsFalse();
-        await TUnitAssert.That(unsupportedArguments[1]).IsNull();
+        await TUnitAssert.That(unsupportedType).IsNull();
     }
 
     /// <summary>Verifies configured notification lengths are used for array reads.</summary>
@@ -238,7 +230,7 @@ public class ReactiveRuntimeParityCoverageTests
         await TUnitAssert.That(await ReactiveExtensions.WriteValuesAsync(table, static _ => { }, TimeSpan.Zero)).IsFalse();
         await TUnitAssert.That(static () => ReactiveExtensions.CreateClone((HashTableRx)null!))
             .Throws<ArgumentNullException>();
-        await TUnitAssert.That(static () => ReactiveExtensions.StructureReady((HashTableRx)null!))
+        await TUnitAssert.That(static () => ((HashTableRx)null!).StructureReady())
             .Throws<ArgumentNullException>();
         await TUnitAssert.That(emptyClone.Count).IsEqualTo(0);
         await TUnitAssert.That(nullClientResult).IsNull();
@@ -291,29 +283,48 @@ public class ReactiveRuntimeParityCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <returns>The field value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static T GetPrivateField<T>(object instance, string name) =>
         ClientConnectionTestState.Get<T>(instance, name);
 
-    /// <summary>Gets a private static method.</summary>
-    /// <param name="name">The method name.</param>
-    /// <returns>The method.</returns>
-    private static MethodInfo GetPrivateStaticMethod(string name) =>
-        typeof(ReactiveClient).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException($"Private method was not found: {name}");
-
     /// <summary>Initializes local disposable state without creating an ADS client.</summary>
     /// <param name="client">The client.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void InitializeCleanup(ReactiveClient client) => ClientConnectionTestState.Activate(client);
 
     /// <summary>Sets a property, including non-public setters, for local state setup.</summary>
     /// <param name="instance">The containing instance.</param>
     /// <param name="propertyName">The property name.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The property name is unsupported.</exception>
     private static void SetProperty(object instance, string propertyName, object value)
     {
-        var property = instance.GetType().GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)
-            ?? throw new MissingMemberException(instance.GetType().FullName, propertyName);
-        property.SetValue(instance, value);
+        var client = (ReactiveClient)instance;
+        switch (propertyName)
+        {
+            case "Settings":
+            {
+                client.Settings = (IoT.Driver.TwinCATRx.Core.Reactive.ISettings)value!;
+                break;
+            }
+
+            case "Connected":
+            {
+                client.Connected = (bool)value!;
+                break;
+            }
+
+            case "IsPaused":
+            {
+                client.IsPaused = (bool)value!;
+                break;
+            }
+
+            default:
+            {
+                throw new ArgumentOutOfRangeException(nameof(instance));
+            }
+        }
     }
 
     /// <summary>Simple reflected structure used by Reactive HashTableRx.</summary>
@@ -339,6 +350,7 @@ public class ReactiveRuntimeParityCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => values.Add(value);
     }
 }

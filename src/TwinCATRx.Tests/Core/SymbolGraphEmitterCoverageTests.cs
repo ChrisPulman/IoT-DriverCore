@@ -5,7 +5,6 @@
 #if !NETFRAMEWORK
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using System.Text;
 using TwinCAT.TypeSystem;
 using LeanCodeGenerator = IoT.Driver.TwinCATRx.Core.CodeGenerator;
@@ -19,8 +18,8 @@ public class SymbolGraphEmitterCoverageTests
     /// <summary>The number of members in the deterministic root structure.</summary>
     private const int ExpectedRootChildCount = 6;
 
-    /// <summary>The reflected source-generation method name.</summary>
-    private const string CreateCSharpCodeStringMethodName = "CreateCSharpCodeString";
+    /// <summary>The nested member used to test traversal.</summary>
+    private const string NestedMemberName = "Nested";
 
     /// <summary>Verifies complete graph emission in both Core package variants.</summary>
     /// <param name="reactive">Whether to use the System.Reactive package variant.</param>
@@ -30,27 +29,20 @@ public class SymbolGraphEmitterCoverageTests
     [Arguments(true)]
     public async Task Symbol_Graph_Emits_All_Member_ShapesAsync(bool reactive)
     {
-        var generatorType = reactive ? typeof(ReactiveCodeGenerator) : typeof(LeanCodeGenerator);
-        var generator = Required<IDisposable>(Activator.CreateInstance(generatorType));
         var rootSymbol = CreateSymbolGraph();
-        var rootNode = CreateNodeGraph(generatorType.Assembly, rootSymbol);
-
-        MethodInfo? createSource = null;
-        foreach (var method in generatorType.GetMethods())
+        string source;
+        if (reactive)
         {
-            if (method.Name == CreateCSharpCodeStringMethodName && method.GetParameters().Length == 3)
-            {
-                createSource = method;
-                break;
-            }
+            using var generator = new ReactiveCodeGenerator();
+            using var rootNode = ReactiveCodeGenerator.CreateNewNode(rootSymbol);
+            source = generator.CreateCSharpCodeString(rootNode, false, "Generated.Symbols");
         }
-
-        if (createSource is null)
+        else
         {
-            throw new MissingMethodException(generatorType.FullName, CreateCSharpCodeStringMethodName);
+            using var generator = new LeanCodeGenerator();
+            using var rootNode = LeanCodeGenerator.CreateNewNode(rootSymbol);
+            source = generator.CreateCSharpCodeString(rootNode, false, "Generated.Symbols");
         }
-
-        var source = Required<string>(createSource.Invoke(generator, [rootNode, false, "Generated.Symbols"]));
 
         await TUnitAssert.That(source).Contains("namespace Generated.Symbols");
         await TUnitAssert.That(source).Contains("public class RootType");
@@ -66,62 +58,39 @@ public class SymbolGraphEmitterCoverageTests
         await TUnitAssert.That(source).Contains("public STRING_10_WRAPPER[] Labels = new STRING_10_WRAPPER[2];");
         await TUnitAssert.That(source).Contains("public ItemType[] Items = new ItemType[2];");
         await TUnitAssert.That(source).Contains("public System.Int32 Value;");
-
-        generator.Dispose();
-        Required<IDisposable>(rootNode).Dispose();
     }
 
-    /// <summary>Verifies private graph creation and next-node traversal in both Core package variants.</summary>
+    /// <summary>Verifies graph creation and next-node traversal in both Core package variants.</summary>
     /// <param name="reactive">Whether to use the System.Reactive package variant.</param>
     /// <returns>The test task.</returns>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task Private_Graph_Helpers_Create_And_Traverse_NodesAsync(bool reactive)
+    public async Task Graph_Helpers_Create_And_Traverse_NodesAsync(bool reactive)
     {
-        var generatorType = reactive ? typeof(ReactiveCodeGenerator) : typeof(LeanCodeGenerator);
-        var generator = Required<IDisposable>(Activator.CreateInstance(generatorType));
         var rootSymbol = CreateSymbolGraph();
-        var createNode = Required<MethodInfo>(
-            generatorType.GetMethod("CreateNewNode", BindingFlags.Static | BindingFlags.NonPublic));
-        var generatedRoot = Required<object>(createNode.Invoke(null, [rootSymbol]));
-        var nodeType = generatedRoot.GetType();
-        var nodes = Required<object>(Required<PropertyInfo>(nodeType.GetProperty("Nodes")).GetValue(generatedRoot));
-        var nodeCount = Required<int>(Required<PropertyInfo>(nodes.GetType().GetProperty("Count")).GetValue(nodes));
-
-        await TUnitAssert.That(Required<PropertyInfo>(nodeType.GetProperty("Text")).GetValue(generatedRoot))
-            .IsEqualTo("Root");
-        await TUnitAssert.That(Required<PropertyInfo>(nodeType.GetProperty("Tag")).GetValue(generatedRoot))
-            .IsSameReferenceAs(rootSymbol);
-        await TUnitAssert.That(nodeCount).IsEqualTo(ExpectedRootChildCount);
-
-        var findNext = Required<MethodInfo>(
-            generatorType.GetMethod("FindNextNode", BindingFlags.Instance | BindingFlags.NonPublic));
-        var next = findNext.Invoke(generator, [generatedRoot]);
-        await TUnitAssert.That(next).IsNotNull();
-        await TUnitAssert.That(Required<PropertyInfo>(nodeType.GetProperty("Text")).GetValue(next)).IsEqualTo("Nested");
-
-        MethodInfo? createSource = null;
-        foreach (var candidate in generatorType.GetMethods())
+        if (reactive)
         {
-            if (candidate.Name == CreateCSharpCodeStringMethodName && candidate.GetParameters().Length == 3)
-            {
-                createSource = candidate;
-                break;
-            }
+            using var generator = new ReactiveCodeGenerator();
+            using var root = ReactiveCodeGenerator.CreateNewNode(rootSymbol);
+            await TUnitAssert.That(root.Text).IsEqualTo("Root");
+            await TUnitAssert.That(root.Tag).IsSameReferenceAs(rootSymbol);
+            await TUnitAssert.That(root.Nodes?.Count).IsEqualTo(ExpectedRootChildCount);
+            await TUnitAssert.That(generator.FindNextNode(root)?.Text).IsEqualTo(NestedMemberName);
+            _ = generator.CreateCSharpCodeString(root, true, "Generated.Traversal");
+            await TUnitAssert.That(generator.FindNextNode(root)).IsNull();
         }
-
-        if (createSource is null)
+        else
         {
-            throw new MissingMethodException(generatorType.FullName, CreateCSharpCodeStringMethodName);
+            using var generator = new LeanCodeGenerator();
+            using var root = LeanCodeGenerator.CreateNewNode(rootSymbol);
+            await TUnitAssert.That(root.Text).IsEqualTo("Root");
+            await TUnitAssert.That(root.Tag).IsSameReferenceAs(rootSymbol);
+            await TUnitAssert.That(root.Nodes?.Count).IsEqualTo(ExpectedRootChildCount);
+            await TUnitAssert.That(generator.FindNextNode(root)?.Text).IsEqualTo(NestedMemberName);
+            _ = generator.CreateCSharpCodeString(root, true, "Generated.Traversal");
+            await TUnitAssert.That(generator.FindNextNode(root)).IsNull();
         }
-
-        _ = createSource
-            .Invoke(generator, [generatedRoot, true, "Generated.Traversal"]);
-        await TUnitAssert.That(findNext.Invoke(generator, [generatedRoot])).IsNull();
-
-        generator.Dispose();
-        Required<IDisposable>(generatedRoot).Dispose();
     }
 
     /// <summary>Verifies malformed and empty array symbol branches in both package variants.</summary>
@@ -132,18 +101,13 @@ public class SymbolGraphEmitterCoverageTests
     [Arguments(true)]
     public async Task Array_Emitter_Rejects_Invalid_Symbol_ShapesAsync(bool reactive)
     {
-        var generatorType = reactive ? typeof(ReactiveCodeGenerator) : typeof(LeanCodeGenerator);
-        var method = Required<MethodInfo>(
-            generatorType.GetMethod("CreateArrayOFStructure", BindingFlags.Static | BindingFlags.NonPublic));
         var wrapper = new StringBuilder();
-        var notArray = Required<string>(
-            method.Invoke(null, [new FakeSymbol("Value", "DINT", DataTypeCategory.Primitive), wrapper, false]));
-        var reversed = Required<string>(
-            method.Invoke(
-                null,
-                [new FakeSymbol("Values", "ARRAY [4..1] OF INT", DataTypeCategory.Array), wrapper, false]));
-        var nameless = Required<string>(
-            method.Invoke(null, [new FakeSymbol(" ", "ARRAY [0..1] OF INT", DataTypeCategory.Array), wrapper, false]));
+        Func<ISymbol, StringBuilder, bool, string> createArray = reactive
+            ? ReactiveCodeGenerator.CreateArrayOFStructure
+            : LeanCodeGenerator.CreateArrayOFStructure;
+        var notArray = createArray(new FakeSymbol("Value", "DINT", DataTypeCategory.Primitive), wrapper, false);
+        var reversed = createArray(new FakeSymbol("Values", "ARRAY [4..1] OF INT", DataTypeCategory.Array), wrapper, false);
+        var nameless = createArray(new FakeSymbol(" ", "ARRAY [0..1] OF INT", DataTypeCategory.Array), wrapper, false);
 
         await TUnitAssert.That(notArray).IsEmpty();
         await TUnitAssert.That(reversed).IsEmpty();
@@ -156,7 +120,7 @@ public class SymbolGraphEmitterCoverageTests
     private static FakeSymbol CreateSymbolGraph()
     {
         var nested = new FakeSymbol(
-            "Nested",
+            NestedMemberName,
             "NestedType",
             DataTypeCategory.Struct,
             new FakeSymbol("Value", "DINT", DataTypeCategory.Primitive));
@@ -171,36 +135,6 @@ public class SymbolGraphEmitterCoverageTests
             new FakeSymbol("Labels", "ARRAY [0..1] OF STRING(10)", DataTypeCategory.Array),
             new FakeSymbol("Items", "ARRAY [0..1] OF ItemType", DataTypeCategory.Array));
     }
-
-    /// <summary>Creates the assembly-specific internal node graph for a symbol.</summary>
-    /// <param name="assembly">The Core variant assembly.</param>
-    /// <param name="symbol">The symbol to wrap.</param>
-    /// <returns>The internal node instance.</returns>
-    private static object CreateNodeGraph(Assembly assembly, ISymbol symbol)
-    {
-        var nodeType = Required<Type>(assembly.GetType(assembly == typeof(LeanCodeGenerator).Assembly
-            ? "IoT.Driver.TwinCATRx.Core.NodeEmulator"
-            : "IoT.Driver.TwinCATRx.Core.Reactive.NodeEmulator"));
-        var node = Required<object>(Activator.CreateInstance(nodeType));
-        Required<PropertyInfo>(nodeType.GetProperty("Text")).SetValue(node, symbol.InstanceName);
-        Required<PropertyInfo>(nodeType.GetProperty("Tag")).SetValue(node, symbol);
-        var nodes = Required<object>(Required<PropertyInfo>(nodeType.GetProperty("Nodes")).GetValue(node));
-        var add = Required<MethodInfo>(nodes.GetType().GetMethod("Add"));
-        foreach (var child in symbol.SubSymbols)
-        {
-            _ = add.Invoke(nodes, [CreateNodeGraph(assembly, child)]);
-        }
-
-        return node;
-    }
-
-    /// <summary>Returns a reflected value when it has the requested type.</summary>
-    /// <typeparam name="T">The requested value type.</typeparam>
-    /// <param name="value">The reflected value.</param>
-    /// <returns>The typed reflected value.</returns>
-    private static T Required<T>(object? value) => value is T typed
-        ? typed
-        : throw new InvalidOperationException("The reflected value was null or had an unexpected type.");
 
     /// <summary>Minimal deterministic TwinCAT symbol.</summary>
     private sealed class FakeSymbol : ISymbol
@@ -378,11 +312,13 @@ public class SymbolGraphEmitterCoverageTests
         {
             foreach (var candidate in this)
             {
-                if (candidate.InstancePath == instancePath)
+                if (candidate.InstancePath != instancePath)
                 {
-                    symbol = candidate;
-                    return true;
+                    continue;
                 }
+
+                symbol = candidate;
+                return true;
             }
 
             symbol = null!;

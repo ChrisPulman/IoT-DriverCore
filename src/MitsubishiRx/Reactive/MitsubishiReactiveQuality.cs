@@ -16,17 +16,17 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiReactiveQuality
 {
     /// <summary>Represents the Good option.</summary>
-    Good,
+    Good = 0,
 
     /// <summary>Represents the Bad option.</summary>
-    Bad,
+    Bad = 1,
 
     /// <summary>Represents the Stale option.</summary>
-    Stale,
+    Stale = 2,
 
     /// <summary>Represents the Heartbeat option.</summary>
-    Heartbeat,
+    Heartbeat = 3,
 
     /// <summary>Represents the Error option.</summary>
-    Error,
+    Error = 4,
 }

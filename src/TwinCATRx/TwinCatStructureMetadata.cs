@@ -21,6 +21,6 @@ internal static class TwinCatStructureMetadata
     /// <param name="table">The structure table.</param>
     /// <returns>The associated ADS client, or null.</returns>
     internal static IRxTcAdsClient? GetClient(HashTableRx table) =>
-        table.Tag?[nameof(IRxTcAdsClient)] as IRxTcAdsClient ??
-        table.Tag?[nameof(RxTcAdsClient)] as IRxTcAdsClient;
+        table.Tag?[nameof(IRxTcAdsClient)] as IRxTcAdsClient
+        ?? table.Tag?[nameof(RxTcAdsClient)] as IRxTcAdsClient;
 }

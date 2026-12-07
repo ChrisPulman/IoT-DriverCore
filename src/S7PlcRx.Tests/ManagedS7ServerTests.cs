@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Mock;
 using TUnitAssert = TUnit.Assertions.Assert;
 
@@ -236,13 +237,7 @@ public sealed class ManagedS7ServerTests
     [Test]
     public async Task MockServer_DefaultBackend_ShouldPreserveManagedStateAcrossRestartAsync()
     {
-        using var server = new MockServer
-        {
-            DefaultDb1Size = TestMemorySize,
-            LogMask = 0x1234,
-            EventMask = 0x5678,
-            CpuStatus = TestCpuStatus,
-        };
+        using var server = new MockServer { DefaultDb1Size = TestMemorySize, LogMask = 0x1234, EventMask = 0x5678, CpuStatus = TestCpuStatus, };
 
         await TUnitAssert.That(server.Backend).IsEqualTo(S7ServerBackend.Managed);
         await TUnitAssert.That(server.ManagedServer).IsNotNull();
@@ -303,7 +298,7 @@ public sealed class ManagedS7ServerTests
         }
 
         using var server = new MockServer(S7ServerBackend.Snap7);
-        byte[] db1 = new byte[TestMemorySize];
+        var db1 = new byte[TestMemorySize];
         var structuredArea = 0x1234U;
         SrvCallback eventCallback = static (nint _, ref USrvEvent _, int _) => { };
         SrvRwAreaCallback areaCallback =
@@ -360,6 +355,7 @@ public sealed class ManagedS7ServerTests
 
     /// <summary>Ensures raw S7 framing and all deterministic single-use fault modes work across reconnects.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The managed server is unavailable.</exception>
     [Test]
     public async Task ManagedServer_Faults_ShouldDelayReturnErrorMalformAndDisconnectAsync()
     {
@@ -710,6 +706,7 @@ public sealed class ManagedS7ServerTests
     /// <summary>Reads the end-of-stream result after a deterministic server disconnect.</summary>
     /// <param name="stream">The client stream.</param>
     /// <returns>The zero-byte read result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task<int> ReadClosedStreamAsync(NetworkStream stream) =>
         AsyncCompatibility.WaitAsync(
             NetworkCompatibility.ReadAsync(stream, new byte[1]),
@@ -742,6 +739,7 @@ public sealed class ManagedS7ServerTests
     /// <param name="offset">The destination offset.</param>
     /// <param name="count">The number of bytes to read.</param>
     /// <returns>A task representing the asynchronous read.</returns>
+    /// <exception cref="EndOfStreamException">The simulator closed the connection.</exception>
     private static async Task ReadExactlyAsync(NetworkStream stream, byte[] buffer, int offset, int count)
     {
         int read;

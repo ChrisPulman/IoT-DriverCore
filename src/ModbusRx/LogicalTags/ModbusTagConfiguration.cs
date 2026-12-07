@@ -11,6 +11,7 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 #endif
 
 /// <summary>Collects the required address and optional behavior of a Modbus logical tag.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTagConfiguration: {Name}")]
 public sealed class ModbusTagConfiguration
 {
     /// <summary>Initializes a new instance of the <see cref="ModbusTagConfiguration"/> class.</summary>

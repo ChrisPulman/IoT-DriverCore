@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive;
 #else
@@ -17,6 +19,7 @@ public static class TagOperations
     /// <param name="tagName">The tag name.</param>
     /// <param name="address">The PLC address.</param>
     /// <returns>The registered tag and PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TagRegistration AddUpdateTagItem(
         IRxS7 plc,
         Type type,
@@ -31,6 +34,7 @@ public static class TagOperations
     /// <param name="address">The PLC address.</param>
     /// <param name="arrayLength">The fixed array or string length.</param>
     /// <returns>The registered tag and PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TagRegistration AddUpdateTagItem(
         IRxS7 plc,
         Type type,
@@ -46,6 +50,7 @@ public static class TagOperations
     /// <param name="address">The PLC address.</param>
     /// <param name="arrayLength">The fixed length, or <see langword="null"/> for a scalar tag.</param>
     /// <returns>The registered tag and PLC.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TagRegistration AddUpdateTagItem(
         IRxS7 plc,
         Type type,
@@ -104,6 +109,15 @@ public static class TagOperations
             .Select(item => UpdateSnapshot(values, item.Name, item.Value));
     }
 
+    /// <summary>Creates a zero-or-one item tag-value sequence.</summary>
+    /// <param name="tag">The optional tag.</param>
+    /// <returns>The tag-name and value sequence.</returns>
+    internal static IObservable<(string Name, object Value)> CreateTagValueSequence(Tag? tag) => tag switch
+    {
+        { Name: string name, Value: { } value } => Observable.Return((Name: name, Value: value)),
+        _ => Observable.Empty<(string Name, object Value)>(),
+    };
+
     /// <summary>Adds or updates a tag using an optional fixed length.</summary>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="type">The tag value type.</param>
@@ -154,15 +168,6 @@ public static class TagOperations
             TValue typedValue => Observable.Return((Tag: tag, Value: typedValue)),
             _ => Observable.Empty<(string Tag, TValue Value)>(),
         };
-
-    /// <summary>Creates a zero-or-one item tag-value sequence.</summary>
-    /// <param name="tag">The optional tag.</param>
-    /// <returns>The tag-name and value sequence.</returns>
-    private static IObservable<(string Name, object Value)> CreateTagValueSequence(Tag? tag) => tag switch
-    {
-        { Name: string name, Value: { } value } => Observable.Return((Name: name, Value: value)),
-        _ => Observable.Empty<(string Name, object Value)>(),
-    };
 
     /// <summary>Updates and returns a tag-value dictionary.</summary>
     /// <param name="values">The dictionary to update.</param>

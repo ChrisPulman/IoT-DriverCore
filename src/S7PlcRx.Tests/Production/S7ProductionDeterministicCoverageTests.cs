@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Enterprise;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Production;
@@ -147,10 +148,7 @@ public sealed class S7ProductionDeterministicCoverageTests
         await TUnit.Assertions.Assert.That(failoverEvent.NewPlc).IsEqualTo("10.0.0.3:S71500");
 
         var unavailablePrimary = new DeterministicPlc(false, static () => Observable.Return((string[])[]), "10.0.0.4");
-        var unavailableBackups = new List<IRxS7>
-        {
-            new DeterministicPlc(false, static () => Observable.Return((string[])[]), "10.0.0.5"),
-        };
+        var unavailableBackups = new List<IRxS7> { new DeterministicPlc(false, static () => Observable.Return((string[])[]), "10.0.0.5"), };
         using var unavailableManager = new HighAvailabilityPlcManager(
             unavailablePrimary,
             unavailableBackups,
@@ -158,7 +156,6 @@ public sealed class S7ProductionDeterministicCoverageTests
             time);
 
         await TUnit.Assertions.Assert.That(await unavailableManager.TriggerFailoverAsync()).IsFalse();
-        unavailableManager.Dispose();
     }
 
     /// <summary>Verifies a circuit breaker retries an operation with exponential backoff semantics.</summary>
@@ -226,14 +223,7 @@ public sealed class S7ProductionDeterministicCoverageTests
     private static async Task VerifyOpenCircuitAndRecoveryAsync(SteppingTimeProvider clock)
     {
         var openingBreaker = new CircuitBreaker(
-            new ProductionErrorConfig
-            {
-                MaxRetryAttempts = 0,
-                BaseRetryDelayMs = 0,
-                UseExponentialBackoff = false,
-                CircuitBreakerThreshold = 1,
-                CircuitBreakerTimeout = TimeSpan.FromSeconds(1),
-            },
+            new ProductionErrorConfig { MaxRetryAttempts = 0, BaseRetryDelayMs = 0, UseExponentialBackoff = false, CircuitBreakerThreshold = 1, CircuitBreakerTimeout = TimeSpan.FromSeconds(1), },
             clock);
 
         Func<Task<int>> terminalOperation = static () => Task.FromException<int>(new InvalidOperationException("terminal"));
@@ -346,9 +336,11 @@ public sealed class S7ProductionDeterministicCoverageTests
         public void Dispose() => IsDisposed = true;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => Observable.Empty<T?>();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) => Task.FromResult<T?>(default);
 
         /// <inheritdoc/>
@@ -364,6 +356,7 @@ public sealed class S7ProductionDeterministicCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => _cpuInfoFactory();
     }
 }

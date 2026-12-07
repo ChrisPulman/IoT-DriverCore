@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.ComponentModel;
+using System.Diagnostics;
 using Nuke.Common.Tooling;
 
 namespace IoT.Driver.Building;
 
 /// <summary>Identifies a supported build configuration.</summary>
+[DebuggerDisplay("{Value,nq}")]
 [TypeConverter(typeof(TypeConverter<Configuration>))]
 public sealed class Configuration : Enumeration
 {

@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Generates observable members for one TwinCAT variable.</summary>
+[System.Diagnostics.DebuggerDisplay("TwinCatReactiveStreamAttribute: {Variable}")]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
 public sealed class TwinCatReactiveStreamAttribute : Attribute
 {

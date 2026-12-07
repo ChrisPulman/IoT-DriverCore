@@ -37,15 +37,15 @@ public static class S7WString
     private const int MaximumReservedLength = 16_382;
 
     /// <summary>Decodes an S7 WString byte array to a .NET string.</summary>
-    /// <remarks>The input array must follow the S7 WString format, where the first two bytes specify the
-    /// maximum capacity, the next two bytes specify the actual string length, and the remaining bytes contain the
-    /// UTF-16 encoded string data in big-endian order.</remarks>
     /// <param name="bytes">The byte array containing the S7 WString data, including the 4-byte header. Must
     /// not be null and must have a
     /// length of at least 4 bytes.</param>
     /// <returns>A string representing the decoded S7 WString value from the specified byte array.</returns>
     /// <exception cref="PlcException">Thrown if the input array is null, too short, contains malformed S7
     /// WString data, or if decoding fails.</exception>
+    /// <remarks>The input array must follow the S7 WString format, where the first two bytes specify the
+    /// maximum capacity, the next two bytes specify the actual string length, and the remaining bytes contain the
+    /// UTF-16 encoded string data in big-endian order.</remarks>
     public static string FromByteArray(byte[] bytes)
     {
         if (bytes is null || bytes.Length < HeaderLengthInBytes)
@@ -69,17 +69,14 @@ public static class S7WString
         {
             throw new PlcException(
                 ErrorCode.ReadData,
-                $"Failed to parse {VarType.S7WString} from data. Following fields were read: " +
-                $"size: '{size}', actual length: '{length}', total number of bytes (including header): " +
-                $"'{bytes.Length}'.",
+                $"Failed to parse {VarType.S7WString} from data. Following fields were read: "
+                + $"size: '{size}', actual length: '{length}', total number of bytes (including header): "
+                + $"'{bytes.Length}'.",
                 e);
         }
     }
 
     /// <summary>Encodes a string as big-endian Unicode with a length prefix.</summary>
-    /// <remarks>The returned byte array begins with a 4-byte header: the first two bytes represent the
-    /// reserved length, and the next two bytes represent the actual string length, both in big-endian order. The string
-    /// is encoded using big-endian Unicode (UTF-16BE).</remarks>
     /// <param name="value">The string to convert to a byte array.</param>
     /// <param name="reservedLength">The number of characters to reserve in the output buffer. Must be less
     /// than or equal to 16,382 and greater than
@@ -91,6 +88,9 @@ public static class S7WString
     /// <exception cref="ArgumentException">Thrown if <paramref name="reservedLength"/> is greater than
     /// 16,382, or if the length of <paramref name="value"/>
     /// exceeds <paramref name="reservedLength"/>.</exception>
+    /// <remarks>The returned byte array begins with a 4-byte header: the first two bytes represent the
+    /// reserved length, and the next two bytes represent the actual string length, both in big-endian order. The string
+    /// is encoded using big-endian Unicode (UTF-16BE).</remarks>
     public static byte[] ToByteArray(string value, int reservedLength)
     {
         Guard.NotNull(value, nameof(value));
@@ -115,8 +115,8 @@ public static class S7WString
         if (stringLength > reservedLength)
         {
             throw new ArgumentException(
-                $"The provided string length ({stringLength} is larger than the specified reserved length " +
-                $"({reservedLength}).");
+                $"The provided string length ({stringLength} is larger than the specified reserved length "
+                + $"({reservedLength}).");
         }
 
         return buffer;

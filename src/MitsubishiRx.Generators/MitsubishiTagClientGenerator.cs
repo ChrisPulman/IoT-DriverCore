@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -274,10 +275,10 @@ public sealed partial class MitsubishiTagClientGenerator : IIncrementalGenerator
     {
         foreach (var candidate in containingType.GetAttributes())
         {
-            if (!IsTagClientAttribute(candidate.AttributeClass) ||
-                candidate.ConstructorArguments.IsEmpty ||
-                candidate.ConstructorArguments[0].Value is not string configuredMemberName ||
-                string.IsNullOrWhiteSpace(configuredMemberName))
+            if (!IsTagClientAttribute(candidate.AttributeClass)
+                || candidate.ConstructorArguments.IsEmpty
+                || candidate.ConstructorArguments[0].Value is not string configuredMemberName
+                || string.IsNullOrWhiteSpace(configuredMemberName))
             {
                 continue;
             }
@@ -579,10 +580,10 @@ public sealed partial class MitsubishiTagClientGenerator : IIncrementalGenerator
     /// <returns>Schema JSON when one can be read.</returns>
     private static SchemaInput? ExtractSchemaLiteral(in GeneratorSyntaxContext syntaxContext)
     {
-        if (syntaxContext.Node is not AttributeSyntax attribute ||
-            attribute.ArgumentList is null ||
-            attribute.ArgumentList.Arguments.Count == 0 ||
-            !TryGetSchemaNamespace(attribute, syntaxContext.SemanticModel, out var namespaceName))
+        if (syntaxContext.Node is not AttributeSyntax attribute
+            || attribute.ArgumentList is null
+            || attribute.ArgumentList.Arguments.Count == 0
+            || !TryGetSchemaNamespace(attribute, syntaxContext.SemanticModel, out var namespaceName))
         {
             return null;
         }
@@ -602,8 +603,9 @@ public sealed partial class MitsubishiTagClientGenerator : IIncrementalGenerator
     /// <summary>Returns whether an attribute is a supported Mitsubishi client marker.</summary>
     /// <param name="attributeClass">Attribute type to inspect.</param>
     /// <returns><c>true</c> when the attribute is a supported client marker.</returns>
-    private static bool IsTagClientAttribute(INamedTypeSymbol? attributeClass)
-        => IsAttribute(attributeClass, "MitsubishiTagClientAttribute");
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsTagClientAttribute(INamedTypeSymbol? attributeClass) =>
+        IsAttribute(attributeClass, "MitsubishiTagClientAttribute");
 
     /// <summary>Gets the owning runtime namespace from a schema attribute.</summary>
     /// <param name="attribute">Schema attribute syntax.</param>
@@ -634,8 +636,8 @@ public sealed partial class MitsubishiTagClientGenerator : IIncrementalGenerator
     private static bool IsAttribute(INamedTypeSymbol? attributeClass, string attributeName)
     {
         var name = attributeClass?.ToDisplayString();
-        return string.Equals(name, $"{RuntimeNamespace}.{attributeName}", StringComparison.Ordinal) ||
-            string.Equals(name, $"{ReactiveRuntimeNamespace}.{attributeName}", StringComparison.Ordinal);
+        return string.Equals(name, $"{RuntimeNamespace}.{attributeName}", StringComparison.Ordinal)
+            || string.Equals(name, $"{ReactiveRuntimeNamespace}.{attributeName}", StringComparison.Ordinal);
     }
 
     /// <summary>Represents a schema and the runtime namespace that owns its marker attribute.</summary>

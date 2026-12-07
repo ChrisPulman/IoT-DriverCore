@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -104,6 +106,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="clearMode">The clearMode parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RemoteRunAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> RemoteRunAsync(
         bool force,
         bool clearMode,
@@ -113,24 +116,28 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the RemoteStopAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RemoteStopAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> RemoteStopAsync(CancellationToken cancellationToken) =>
         ExecuteControlAsync(MitsubishiCommandCodes.RemoteStop, cancellationToken);
 
     /// <summary>Executes the RemotePauseAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RemotePauseAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> RemotePauseAsync(CancellationToken cancellationToken) =>
         ExecuteControlAsync(MitsubishiCommandCodes.RemotePause, cancellationToken);
 
     /// <summary>Executes the RemoteLatchClearAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RemoteLatchClearAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> RemoteLatchClearAsync(CancellationToken cancellationToken) =>
         ExecuteControlAsync(MitsubishiCommandCodes.RemoteLatchClear, cancellationToken);
 
     /// <summary>Executes the RemoteResetAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RemoteResetAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> RemoteResetAsync(CancellationToken cancellationToken) =>
         ExecuteControlAsync(MitsubishiCommandCodes.RemoteReset, cancellationToken);
 
@@ -138,6 +145,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="password">The password parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The UnlockAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> UnlockAsync(
         string password,
         CancellationToken cancellationToken) =>
@@ -147,6 +155,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="password">The password parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The LockAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> LockAsync(
         string password,
         CancellationToken cancellationToken) =>
@@ -273,6 +282,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <param name="pollTimeout">The pollTimeout parameter.</param>
     /// <returns>The ObserveWords operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Responce<ushort[]>> ObserveWords(
         string address,
         int points,
@@ -301,6 +311,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="pollInterval">The pollInterval parameter.</param>
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <returns>The ObserveBits operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Responce<bool[]>> ObserveBits(
         string address,
         int points,
@@ -330,6 +341,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <param name="pollTimeout">The pollTimeout parameter.</param>
     /// <returns>The ObserveWordsHeartbeat operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Heartbeat<Responce<ushort[]>>> ObserveWordsHeartbeat(
         string address,
         int points,
@@ -347,6 +359,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="staleAfter">The staleAfter parameter.</param>
     /// <param name="minimumUpdateSpacing">The minimumUpdateSpacing parameter.</param>
     /// <returns>The ObserveWordsStale operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Stale<Responce<ushort[]>>> ObserveWordsStale(
         string address,
         int points,

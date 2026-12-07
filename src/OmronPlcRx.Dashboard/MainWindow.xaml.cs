@@ -7,6 +7,7 @@ using System.Windows;
 namespace IoT.Driver.OmronPlcRx.Dashboard;
 
 /// <summary>Main dashboard window.</summary>
+[System.Diagnostics.DebuggerDisplay("MainWindow: {ToString(),nq}")]
 public partial class MainWindow : Window
 {
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>

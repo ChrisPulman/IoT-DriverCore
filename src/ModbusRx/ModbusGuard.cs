@@ -16,6 +16,7 @@ internal static class ModbusGuard
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The validated value.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value</c> is <see langword="null"/>.</exception>
     internal static T NotNull<T>(T? value, string parameterName)
         where T : class => value ?? throw new ArgumentNullException(parameterName);
 
@@ -23,6 +24,7 @@ internal static class ModbusGuard
     /// <param name="isDisposed">Whether the instance has been disposed.</param>
     /// <param name="objectName">The disposed object name.</param>
     /// <returns><c>true</c> when the instance is available.</returns>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     internal static bool IsNotDisposed(bool isDisposed, string objectName)
     {
         _ = isDisposed switch

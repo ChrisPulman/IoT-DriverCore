@@ -11,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.Binding;
 #endif
 
 /// <summary>Describes a generated PLC tag/property binding.</summary>
+[System.Diagnostics.DebuggerDisplay("S7TagDefinition: {Name}")]
 public sealed class S7TagDefinition
 {
     /// <summary>Initializes a new instance of the <see cref="S7TagDefinition"/> class.</summary>
@@ -20,6 +21,7 @@ public sealed class S7TagDefinition
     /// <param name="pollIntervalMs">The read polling interval in milliseconds.</param>
     /// <param name="direction">The tag access direction.</param>
     /// <param name="arrayLength">The array/string element length.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public S7TagDefinition(
         string name,
         string address,

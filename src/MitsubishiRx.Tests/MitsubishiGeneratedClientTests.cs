@@ -100,13 +100,14 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
         await Assert.That(
             result.Generated.Contains(
-                "public static GeneratedMitsubishiTagClient Generated(this " +
-                "global::IoT.Driver.MitsubishiRx.MitsubishiRx owner) => new(owner);"))
+                "public static GeneratedMitsubishiTagClient Generated(this "
+                + "global::IoT.Driver.MitsubishiRx.MitsubishiRx owner) => new(owner);"))
             .IsTrue();
     }
 
     /// <summary>Verifies property declarations receive common typed logical-tag helpers.</summary>
     /// <returns>The IncrementalGeneratorEmitsPropertyBindingHelpers operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>errors.Length &gt; 0</c>.</exception>
     [Test]
     internal async Task IncrementalGeneratorEmitsPropertyBindingHelpersAsync()
     {
@@ -136,14 +137,14 @@ internal sealed partial class MitsubishiGeneratedClientTests
         await Assert.That(result.Generated.Contains("partial class Dashboard", StringComparison.Ordinal)).IsTrue();
         await Assert.That(
             result.Generated.Contains(
-                "MotorSpeedObservable => LogicalTags.Observe(" +
-                "new global::IoT.Driver.Core.LogicalTagKey<float>(\"Line1.MotorSpeed\"))",
+                "MotorSpeedObservable => LogicalTags.Observe("
+                + "new global::IoT.Driver.Core.LogicalTagKey<float>(\"Line1.MotorSpeed\"))",
                 StringComparison.Ordinal))
             .IsTrue();
         await Assert.That(
             result.Generated.Contains(
-                "MotorSpeedObservableAsync => LogicalTags.ObserveAsync(" +
-                "new global::IoT.Driver.Core.LogicalTagKey<float>(\"Line1.MotorSpeed\")",
+                "MotorSpeedObservableAsync => LogicalTags.ObserveAsync("
+                + "new global::IoT.Driver.Core.LogicalTagKey<float>(\"Line1.MotorSpeed\")",
                 StringComparison.Ordinal))
             .IsTrue();
         await Assert.That(result.Generated.Contains("ReadMotorSpeedAsync", StringComparison.Ordinal)).IsTrue();
@@ -156,22 +157,23 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// The
     /// ConsumerProjectReferencingPackedMitsubishiRxAndGeneratorPackagesBuildsGeneratedClientSurface operation result.
     /// </returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>restore.ExitCode != 0</c>.</exception>
     [Test]
     internal async Task
         ConsumerProjectReferencingPackedMitsubishiRxAndGeneratorPackagesBuildsGeneratedClientSurfaceAsync()
     {
-        string packagePath = await PackMitsubishiRxPackageAsync();
-        string version = Path.GetFileNameWithoutExtension(packagePath)[(RuntimePackageId.Length + 1)..];
-        string tempDirectory = CreateTemporaryDirectory();
+        var packagePath = await PackMitsubishiRxPackageAsync();
+        var version = Path.GetFileNameWithoutExtension(packagePath)[(RuntimePackageId.Length + 1)..];
+        var tempDirectory = CreateTemporaryDirectory();
 
         try
         {
-            string consumerDirectory = Path.Combine(tempDirectory, "consumer");
-            string packageCacheDirectory = Path.Combine(tempDirectory, "packages");
+            var consumerDirectory = Path.Combine(tempDirectory, "consumer");
+            var packageCacheDirectory = Path.Combine(tempDirectory, "packages");
             _ = Directory.CreateDirectory(consumerDirectory);
             _ = Directory.CreateDirectory(packageCacheDirectory);
-            string consumerProjectPath = Path.Combine(consumerDirectory, "Consumer.csproj");
-            string programPath = Path.Combine(consumerDirectory, "Program.cs");
+            var consumerProjectPath = Path.Combine(consumerDirectory, "Consumer.csproj");
+            var programPath = Path.Combine(consumerDirectory, "Program.cs");
 
             await WriteConsumerProjectFilesAsync(consumerProjectPath, programPath, version);
 
@@ -208,46 +210,53 @@ internal sealed partial class MitsubishiGeneratedClientTests
 #if NET10_0_OR_GREATER
     /// <summary>Verifies the standalone generator package owns the analyzer asset.</summary>
     /// <returns>A task that completes when the package layout has been verified.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_cachedPackedGeneratorPackagePath</c> is <see langword="null"/>.</exception>
     [Test]
     internal async Task StandaloneMitsubishiRxGeneratorPackageOwnsAnalyzerAssetAsync()
     {
-        string runtimePackagePath = await PackMitsubishiRxPackageAsync();
-        string generatorPackagePath = _cachedPackedGeneratorPackagePath
+        var runtimePackagePath = await PackMitsubishiRxPackageAsync();
+        var generatorPackagePath = _cachedPackedGeneratorPackagePath
             ?? throw new InvalidOperationException("Expected MitsubishiRx generator package was not created.");
 
         await using var runtimePackage = await ZipFile.OpenReadAsync(runtimePackagePath, CancellationToken.None);
         await using var generatorPackage = await ZipFile.OpenReadAsync(generatorPackagePath, CancellationToken.None);
         const string analyzerPath = "analyzers/dotnet/cs/MitsubishiRx.Generators.dll";
         var runtimeContainsAnalyzer = false;
-        foreach (ZipArchiveEntry entry in runtimePackage.Entries)
+        foreach (var entry in runtimePackage.Entries)
         {
-            if (entry.FullName.EndsWith(analyzerPath, StringComparison.OrdinalIgnoreCase))
+            if (!entry.FullName.EndsWith(analyzerPath, StringComparison.OrdinalIgnoreCase))
             {
-                runtimeContainsAnalyzer = true;
-                break;
+                continue;
             }
+
+            runtimeContainsAnalyzer = true;
+            break;
         }
 
         var generatorContainsAnalyzer = false;
-        foreach (ZipArchiveEntry entry in generatorPackage.Entries)
+        foreach (var entry in generatorPackage.Entries)
         {
-            if (entry.FullName.EndsWith(analyzerPath, StringComparison.OrdinalIgnoreCase))
+            if (!entry.FullName.EndsWith(analyzerPath, StringComparison.OrdinalIgnoreCase))
             {
-                generatorContainsAnalyzer = true;
-                break;
+                continue;
             }
+
+            generatorContainsAnalyzer = true;
+            break;
         }
 
         await Assert.That(runtimeContainsAnalyzer).IsFalse();
         await Assert.That(generatorContainsAnalyzer).IsTrue();
         var generatorContainsLibraryAsset = false;
-        foreach (ZipArchiveEntry entry in generatorPackage.Entries)
+        foreach (var entry in generatorPackage.Entries)
         {
-            if (entry.FullName.StartsWith("lib/", StringComparison.OrdinalIgnoreCase))
+            if (!entry.FullName.StartsWith("lib/", StringComparison.OrdinalIgnoreCase))
             {
-                generatorContainsLibraryAsset = true;
-                break;
+                continue;
             }
+
+            generatorContainsLibraryAsset = true;
+            break;
         }
 
         await Assert.That(generatorContainsLibraryAsset).IsFalse();

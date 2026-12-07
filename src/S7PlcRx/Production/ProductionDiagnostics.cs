@@ -22,6 +22,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// metrics at a specific point in time. It aggregates connection parameters, diagnostic results, and any errors or
 /// optimization suggestions identified during the diagnostic process. All properties are intended to be set and read by
 /// consumers managing or monitoring PLC diagnostics.</remarks>
+[System.Diagnostics.DebuggerDisplay("ProductionDiagnostics: {PLCType}")]
 public class ProductionDiagnostics
 {
     /// <summary>Gets or sets the PLC type.</summary>

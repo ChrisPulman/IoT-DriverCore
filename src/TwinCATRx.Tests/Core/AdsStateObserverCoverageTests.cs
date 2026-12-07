@@ -43,12 +43,14 @@ public class AdsStateObserverCoverageTests
     /// <summary>Verifies that the lean polling wrapper reports an invalid state while disconnected.</summary>
     /// <returns>The test task.</returns>
     [Test]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task Lean_AdsStateObserver_Reports_Invalid_While_DisconnectedAsync() =>
         AssertDisconnectedStateAsync(LeanCoreExtensions.AdsStateObserver);
 
     /// <summary>Verifies that the Reactive polling wrapper reports an invalid state while disconnected.</summary>
     /// <returns>The test task.</returns>
     [Test]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task Reactive_AdsStateObserver_Reports_Invalid_While_DisconnectedAsync() =>
         AssertDisconnectedStateAsync(ReactiveCoreExtensions.AdsStateObserver);
 

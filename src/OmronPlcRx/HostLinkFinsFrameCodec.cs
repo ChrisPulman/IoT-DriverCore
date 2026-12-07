@@ -4,6 +4,7 @@
 
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -13,6 +14,7 @@ namespace IoT.Driver.OmronPlcRx;
 #endif
 
 /// <summary>Encodes and decodes Omron FINS frames carried in Host Link serial frames.</summary>
+[System.Diagnostics.DebuggerDisplay("HostLinkFinsFrameCodec: {_options}")]
 public sealed class HostLinkFinsFrameCodec
 {
     /// <summary>Stores the h ea de rc od e value.</summary>
@@ -23,6 +25,7 @@ public sealed class HostLinkFinsFrameCodec
 
     /// <summary>Initializes a new instance of the <see cref="HostLinkFinsFrameCodec"/> class.</summary>
     /// <param name="options">Serial Host Link options.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>options</c> is <see langword="null"/>.</exception>
     public HostLinkFinsFrameCodec(OmronSerialOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -34,6 +37,7 @@ public sealed class HostLinkFinsFrameCodec
     /// Frame text from @ through the final text character, excluding FCS and terminator.
     /// </param>
     /// <returns>Two-character uppercase hexadecimal FCS.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="frameText"/> is null.</exception>
     public static string CalculateFcs(string frameText)
     {
 #if NET6_0_OR_GREATER
@@ -57,6 +61,7 @@ public sealed class HostLinkFinsFrameCodec
     /// <summary>Encodes a binary FINS request into an ASCII Host Link FINS frame.</summary>
     /// <param name="finsMessage">Binary FINS request message.</param>
     /// <returns>ASCII Host Link FINS frame including FCS and terminator.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>finsMessage.Length &lt; 12</c>.</exception>
     public string EncodeRequest(ReadOnlyMemory<byte> finsMessage)
     {
         if (finsMessage.Length < 12)
@@ -92,6 +97,8 @@ public sealed class HostLinkFinsFrameCodec
     /// <summary>Decodes an ASCII Host Link FINS response into a binary FINS response message.</summary>
     /// <param name="frame">ASCII Host Link FINS response frame including FCS and terminator.</param>
     /// <returns>Binary FINS response message.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="frame"/> is null.</exception>
+    /// <exception cref="OmronPLCException">Thrown when <c>!frame.EndsWith("*\r", StringComparison.Ordinal)</c>.</exception>
     public Memory<byte> DecodeResponse(string frame)
     {
 #if NET6_0_OR_GREATER
@@ -159,11 +166,13 @@ public sealed class HostLinkFinsFrameCodec
     /// <summary>Initializes a new instance of the <see cref="DecodeNetworkResponse"/> class.</summary>
     /// <param name="payload">The p ay lo ad value.</param>
     /// <returns>The result produced by the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Memory<byte> DecodeNetworkResponse(string payload) => FromHex(payload);
 
     /// <summary>Initializes a new instance of the <see cref="DecodeDirectResponse"/> class.</summary>
     /// <param name="payload">The p ay lo ad value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>payload.Length &lt; 16</c>.</exception>
     private static Memory<byte> DecodeDirectResponse(string payload)
     {
         if (payload.Length < 16)
@@ -210,6 +219,7 @@ public sealed class HostLinkFinsFrameCodec
     /// <summary>Initializes a new instance of the <see cref="FromHex"/> class.</summary>
     /// <param name="value">The v al ue value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>value.Length % ProtocolConstants.Two != 0</c>.</exception>
     private static Memory<byte> FromHex(string value)
     {
         if (value.Length % ProtocolConstants.Two != 0)
@@ -230,6 +240,7 @@ public sealed class HostLinkFinsFrameCodec
     /// <param name="value">The v al ue value.</param>
     /// <param name="startIndex">The s ta rt in de x value.</param>
     /// <returns>The result produced by the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte ParseByte(string value, int startIndex) =>
         byte.Parse(
             value[startIndex..(startIndex + ProtocolConstants.Two)],

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -19,6 +21,7 @@ public static class SerialPortRxMixins
         /// <returns>
         /// A string made up from the char values between the start and end chars.
         /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string> BufferUntil(
             IObservable<char> source,
             IObservable<char> startsWith,
@@ -32,6 +35,7 @@ public static class SerialPortRxMixins
         /// <param name="timeOut">The time out.</param>
         /// <param name="scheduler">The scheduler.</param>
         /// <returns>A string made up from the char values between the start and end chars.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string> BufferUntil(
             IObservable<char> source,
             IObservable<char> startsWith,
@@ -102,6 +106,7 @@ public static class SerialPortRxMixins
         /// <returns>
         /// A string made up from the char values between the start and end chars.
         /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string> BufferUntil(
             IObservable<char> source,
             IObservable<char> startsWith,
@@ -118,6 +123,7 @@ public static class SerialPortRxMixins
         /// <param name="timeOut">The time out.</param>
         /// <param name="scheduler">The scheduler.</param>
         /// <returns>A string made up from the char values between the start and end chars.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string> BufferUntil(
             IObservable<char> source,
             IObservable<char> startsWith,
@@ -189,6 +195,7 @@ public static class SerialPortRxMixins
         /// <returns>
         /// An async observable string made up from the char values between the start and end chars.
         /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string> BufferUntil(
             IObservableAsync<char> source,
             IObservableAsync<char> startsWith,
@@ -209,6 +216,7 @@ public static class SerialPortRxMixins
         /// <param name="timeOut">The time out.</param>
         /// <param name="scheduler">The scheduler.</param>
         /// <returns>An async observable string made up from the char values between the start and end chars.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string> BufferUntil(
             IObservableAsync<char> source,
             IObservableAsync<char> startsWith,
@@ -235,6 +243,7 @@ public static class SerialPortRxMixins
         /// <returns>
         /// An async observable string made up from the char values between the start and end chars.
         /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string> BufferUntil(
             IObservableAsync<char> source,
             IObservableAsync<char> startsWith,
@@ -259,6 +268,7 @@ public static class SerialPortRxMixins
         /// <param name="timeOut">The time out.</param>
         /// <param name="scheduler">The scheduler.</param>
         /// <returns>An async observable string made up from the char values between the start and end chars.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string> BufferUntil(
             IObservableAsync<char> source,
             IObservableAsync<char> startsWith,
@@ -350,6 +360,7 @@ public static class SerialPortRxMixins
     /// <summary>Monitors the received observer.</summary>
     /// <param name="serialPort">The source serial port.</param>
     /// <returns>Observable value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EventPattern<SerialDataReceivedEventArgs>> DataReceivedObserver(
         SerialPort serialPort) =>
         Observable.FromEventPattern<SerialDataReceivedEventHandler, SerialDataReceivedEventArgs>(
@@ -359,6 +370,7 @@ public static class SerialPortRxMixins
     /// <summary>Monitors the Errors observer.</summary>
     /// <param name="serialPort">The source serial port.</param>
     /// <returns>Observable value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EventPattern<SerialErrorReceivedEventArgs>> ErrorReceivedObserver(
         SerialPort serialPort) =>
         Observable.FromEventPattern<SerialErrorReceivedEventHandler, SerialErrorReceivedEventArgs>(
@@ -380,6 +392,7 @@ public static class SerialPortRxMixins
     /// <param name="serialPort">The source serial port.</param>
     /// <param name="timespan">The timespan at which to notify.</param>
     /// <returns>Observable value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<bool> WhileIsOpen(SerialPortRx serialPort, TimeSpan timespan) =>
         Observable.Defer(() => Observable.Create<bool>(obs =>
         {
@@ -393,6 +406,7 @@ public static class SerialPortRxMixins
     /// <param name="serialPort">The source serial port.</param>
     /// <param name="timespan">The timespan at which to notify.</param>
     /// <returns>Async observable value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<bool> WhileIsOpenAsyncObservable(
         SerialPortRx serialPort,
         TimeSpan timespan) =>
@@ -401,44 +415,52 @@ public static class SerialPortRxMixins
     /// <summary>Transforms a byte into a single value observable.</summary>
     /// <param name="value">The source byte.</param>
     /// <returns>An observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<char> AsObservable(byte value) => AsObservable((short)value);
 
     /// <summary>Transforms an int into a single value observable.</summary>
     /// <param name="value">The source integer.</param>
     /// <returns>An observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<char> AsObservable(int value) => Observable.Return(Convert.ToChar(value));
 
     /// <summary>Transforms a short into a single value observable.</summary>
     /// <param name="value">The source short.</param>
     /// <returns>An observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<char> AsObservable(short value) => AsObservable((int)value);
 
     /// <summary>Transforms a byte into a single value async observable.</summary>
     /// <param name="value">The source byte.</param>
     /// <returns>An async observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<char> AsAsyncObservable(byte value) =>
         AsAsyncObservable((short)value);
 
     /// <summary>Transforms an int into a single value async observable.</summary>
     /// <param name="value">The source integer.</param>
     /// <returns>An async observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<char> AsAsyncObservable(int value) =>
         ObservableAsync.Return(Convert.ToChar(value));
 
     /// <summary>Transforms a short into a single value async observable.</summary>
     /// <param name="value">The source short.</param>
     /// <returns>An async observable char.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<char> AsAsyncObservable(short value) =>
         AsAsyncObservable((int)value);
 
     /// <summary>Emits the list of available port names whenever it changes as an async observable.</summary>
     /// <returns>An async observable of port name arrays.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string[]> PortNamesAsyncObservable() =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(SerialPortRx.PortNames());
 
     /// <summary>Emits the list of available port names whenever it changes as an async observable.</summary>
     /// <param name="pollInterval">The poll interval.</param>
     /// <returns>An async observable of port name arrays.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string[]> PortNamesAsyncObservable(int pollInterval) =>
         PortNamesAsyncObservable(pollInterval, 0);
 
@@ -446,6 +468,7 @@ public static class SerialPortRxMixins
     /// <param name="pollInterval">The poll interval.</param>
     /// <param name="pollLimit">The poll limit.</param>
     /// <returns>An async observable of port name arrays.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<string[]> PortNamesAsyncObservable(int pollInterval, int pollLimit) =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(SerialPortRx.PortNames(pollInterval, pollLimit));
 }

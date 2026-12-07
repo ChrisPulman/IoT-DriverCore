@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -154,18 +155,18 @@ public sealed partial class ModbusReactiveStreamGenerator
             {
                 connectionMember = connectionMemberValue;
             }
-            else if (string.Equals(key, "SlaveAddress", StringComparison.Ordinal) &&
-                constant.Value is byte slaveAddressValue)
+            else if (string.Equals(key, "SlaveAddress", StringComparison.Ordinal)
+                && constant.Value is byte slaveAddressValue)
             {
                 slaveAddress = slaveAddressValue;
             }
-            else if (string.Equals(key, "DefaultInterval", StringComparison.Ordinal) &&
-                constant.Value is double defaultIntervalValue)
+            else if (string.Equals(key, "DefaultInterval", StringComparison.Ordinal)
+                && constant.Value is double defaultIntervalValue)
             {
                 defaultInterval = defaultIntervalValue;
             }
-            else if (string.Equals(key, "MasterKind", StringComparison.Ordinal) &&
-                constant.Value is int masterKindValue)
+            else if (string.Equals(key, "MasterKind", StringComparison.Ordinal)
+                && constant.Value is int masterKindValue)
             {
                 masterKind = ResolveMasterKind(masterKindValue);
             }
@@ -198,8 +199,8 @@ public sealed partial class ModbusReactiveStreamGenerator
             string expectedKey,
             out string value)
         {
-            if (string.Equals(key, expectedKey, StringComparison.Ordinal) &&
-                constant.Value is string stringValue)
+            if (string.Equals(key, expectedKey, StringComparison.Ordinal)
+                && constant.Value is string stringValue)
             {
                 value = stringValue;
                 return true;
@@ -236,18 +237,18 @@ public sealed partial class ModbusReactiveStreamGenerator
 
             foreach (var argument in attribute.NamedArguments)
             {
-                if (string.Equals(argument.Key, "Count", StringComparison.Ordinal) &&
-                    argument.Value.Value is ushort countValue)
+                if (string.Equals(argument.Key, "Count", StringComparison.Ordinal)
+                    && argument.Value.Value is ushort countValue)
                 {
                     count = countValue;
                 }
-                else if (string.Equals(argument.Key, "SwapWords", StringComparison.Ordinal) &&
-                    argument.Value.Value is bool swapWordsValue)
+                else if (string.Equals(argument.Key, "SwapWords", StringComparison.Ordinal)
+                    && argument.Value.Value is bool swapWordsValue)
                 {
                     swapWords = swapWordsValue;
                 }
-                else if (string.Equals(argument.Key, "TagName", StringComparison.Ordinal) &&
-                    argument.Value.Value is string tagNameValue)
+                else if (string.Equals(argument.Key, "TagName", StringComparison.Ordinal)
+                    && argument.Value.Value is string tagNameValue)
                 {
                     tagName = string.IsNullOrWhiteSpace(tagNameValue) ? null : tagNameValue;
                 }
@@ -329,6 +330,7 @@ public sealed partial class ModbusReactiveStreamGenerator
         /// <param name="dataName">The source data variable name.</param>
         /// <param name="swapWords">Whether multi-register words should be swapped.</param>
         /// <returns>The generated conversion expression.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetConversionExpression(string dataName, bool swapWords) =>
             conversionFactory(dataName, swapWords);
 

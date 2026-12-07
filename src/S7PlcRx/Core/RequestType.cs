@@ -12,14 +12,14 @@ namespace IoT.Driver.S7PlcRx.Core;
 internal enum RequestType
 {
     /// <summary>Read operation.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>Write operation.</summary>
-    Write,
+    Write = 1,
 
     /// <summary>Batch read operation.</summary>
-    BatchRead,
+    BatchRead = 2,
 
     /// <summary>Batch write operation.</summary>
-    BatchWrite,
+    BatchWrite = 3,
 }

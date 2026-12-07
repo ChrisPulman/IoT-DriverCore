@@ -152,18 +152,21 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <summary>Executes the FormatAsciiByte operation.</summary>
     /// <param name = "value">The value parameter.</param>
     /// <returns>The FormatAsciiByte operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static string FormatAsciiByte(byte value) =>
         value.ToString("X2", CultureInfo.InvariantCulture);
 
     /// <summary>Executes the FormatAsciiNibble operation.</summary>
     /// <param name = "value">The value parameter.</param>
     /// <returns>The FormatAsciiNibble operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static string FormatAsciiNibble(byte value) =>
         (value & 0x0F).ToString("X1", CultureInfo.InvariantCulture);
 
     /// <summary>Executes the FormatAsciiUInt16 operation.</summary>
     /// <param name = "value">The value parameter.</param>
     /// <returns>The FormatAsciiUInt16 operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static string FormatAsciiUInt16(ushort value) =>
         value.ToString("X4", CultureInfo.InvariantCulture);
 
@@ -171,6 +174,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "body">The body parameter.</param>
     /// <param name = "format">The format parameter.</param>
     /// <returns>The WrapAscii operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] WrapAscii(string body, MitsubishiSerialMessageFormat format)
     {
         var checksum = Encoding.ASCII.GetBytes(ComputeChecksum(Encoding.ASCII.GetBytes(body)));
@@ -278,8 +282,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
         }
 
         var byteCount = buffer[2] | (buffer[3] << 8);
-        var expectedLength = Four + byteCount + Two + Two;
-        return buffer.Length >= expectedLength;
+        return buffer.Length >= (Four + byteCount + Two + Two);
     }
 
     /// <summary>Executes the ComputeChecksum operation.</summary>

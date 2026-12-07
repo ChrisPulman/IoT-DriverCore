@@ -8,6 +8,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>A value change or access error reported by the PLC.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicChange: {Path}")]
 public sealed class S7SymbolicChange
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicChange"/> class.</summary>

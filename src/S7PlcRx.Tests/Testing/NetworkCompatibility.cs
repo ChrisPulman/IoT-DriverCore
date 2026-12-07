@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 
 namespace IoT.Driver.S7PlcRx.Tests.Testing;
 
@@ -68,6 +69,7 @@ internal static class NetworkCompatibility
         public ListenerLifetime(TcpListener listener) => _listener = listener;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Interlocked.Exchange(ref _listener, null)?.Stop();
     }
 }

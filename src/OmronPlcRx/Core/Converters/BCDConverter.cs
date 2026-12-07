@@ -19,11 +19,13 @@ public static class BCDConverter
     /// <summary>Converts to byte.</summary>
     /// <param name="bcdByte">The BCD byte.</param>
     /// <returns>A byte representing the converted value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte ToByte(byte bcdByte) => ConvertToBinaryBytes([bcdByte])[0];
 
     /// <summary>Converts to int16.</summary>
     /// <param name="bcdWord">The BCD word.</param>
     /// <returns>A short.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short ToInt16(short bcdWord) => ToInt16(BitConverter.GetBytes(bcdWord));
 
     /// <summary>Converts to int16.</summary>
@@ -32,6 +34,7 @@ public static class BCDConverter
     /// <exception cref="ArgumentOutOfRangeException">
     /// bcdBytes - The BCD Bytes Array Length must be '2' for conversion to Int16.
     /// </exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short ToInt16(byte[] bcdBytes)
     {
         OmronArgumentGuards.ThrowIfNull(bcdBytes, nameof(bcdBytes));
@@ -50,6 +53,7 @@ public static class BCDConverter
     /// <summary>Converts to uint16.</summary>
     /// <param name="bcdWord">The BCD word.</param>
     /// <returns>A ushort.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort ToUInt16(short bcdWord) => ToUInt16(BitConverter.GetBytes(bcdWord));
 
     /// <summary>Converts to uint16.</summary>
@@ -58,6 +62,7 @@ public static class BCDConverter
     /// <exception cref="ArgumentOutOfRangeException">
     /// bcdBytes - The BCD Bytes Array Length must be '2' for conversion to UInt16.
     /// </exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort ToUInt16(byte[] bcdBytes)
     {
         OmronArgumentGuards.ThrowIfNull(bcdBytes, nameof(bcdBytes));
@@ -144,23 +149,27 @@ public static class BCDConverter
     /// <summary>Gets the BCD byte.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded byte.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte GetBCDByte(byte binaryValue) => ConvertToBCDBytes(binaryValue, 1)[0];
 
     /// <summary>Gets the BCD word.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded word.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short GetBCDWord(short binaryValue) =>
         BitConverter.ToInt16(ConvertToBCDBytes(binaryValue, ProtocolConstants.Two), 0);
 
     /// <summary>Gets the BCD word.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded word.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short GetBCDWord(ushort binaryValue) =>
         GetBCDWord(unchecked((short)binaryValue));
 
     /// <summary>Gets the BCD words.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>An array of two BCD-encoded words.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short[] GetBCDWords(int binaryValue)
     {
         var bcdBytes = ConvertToBCDBytes(binaryValue, ProtocolConstants.Four);
@@ -170,33 +179,39 @@ public static class BCDConverter
     /// <summary>Gets the BCD words.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>An array of two BCD-encoded words.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short[] GetBCDWords(uint binaryValue) =>
         GetBCDWords(unchecked((int)binaryValue));
 
     /// <summary>Gets the BCD bytes.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte[] GetBCDBytes(short binaryValue) => ConvertToBCDBytes(binaryValue, ProtocolConstants.Two);
 
     /// <summary>Gets the BCD bytes.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte[] GetBCDBytes(ushort binaryValue) => GetBCDBytes(unchecked((short)binaryValue));
 
     /// <summary>Gets the BCD bytes.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte[] GetBCDBytes(int binaryValue) => ConvertToBCDBytes(binaryValue, ProtocolConstants.Four);
 
     /// <summary>Gets the BCD bytes.</summary>
     /// <param name="binaryValue">The binary value.</param>
     /// <returns>A BCD-encoded byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static byte[] GetBCDBytes(uint binaryValue) => GetBCDBytes(unchecked((int)binaryValue));
 
     /// <summary>Initializes a new instance of the <see cref="ConvertToBinaryBytes"/> class.</summary>
     /// <param name="bcdBytes">The b cd by te s value.</param>
     /// <returns>The result produced by the operation.</returns>
-    private static byte[] ConvertToBinaryBytes(byte[] bcdBytes)
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>bcdBytes.Length == 0</c>.</exception>
+    internal static byte[] ConvertToBinaryBytes(byte[] bcdBytes)
     {
         if (bcdBytes.Length == 0)
         {

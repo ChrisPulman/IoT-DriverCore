@@ -63,6 +63,8 @@ internal sealed partial class OmronPLCConnection
     /// <param name="address">Starting word address.</param>
     /// <param name="startBitIndex">Starting bit index.</param>
     /// <param name="dataType">Bit memory area.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>values.Length == 0</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>!ValidateBitDataType(dataType)</c>.</exception>
     private void ValidateBitWriteArguments(
         bool[] values,
         ushort address,
@@ -108,6 +110,7 @@ internal sealed partial class OmronPLCConnection
     }
 
     /// <summary>Throws when the PLC connection has not been initialized.</summary>
+    /// <exception cref="OmronPLCException">Thrown when <c>!_isInitialized</c>.</exception>
     private void ThrowIfNotInitialized()
     {
         lock (_isInitializedLock)

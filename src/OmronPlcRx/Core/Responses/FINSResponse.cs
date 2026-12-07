@@ -141,6 +141,7 @@ internal sealed class FINSResponse
     /// <param name="message">The m es sa ge value.</param>
     /// <param name="request">The r eq ue st value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="FINSException">Thrown when <c>message.Length &lt; HeaderLength + CommandLength + ResponseCodeLength</c>.</exception>
     internal static FINSResponse CreateNew(Memory<byte> message, FINSRequest request)
     {
         if (message.Length < HeaderLength + CommandLength + ResponseCodeLength)
@@ -213,6 +214,7 @@ internal sealed class FINSResponse
     /// <summary>Represents the v al id at ef un ct io nc od e enumeration.</summary>
     /// <param name="functionCode">The f un ct io nc od e value.</param>
     /// <returns>A value indicating whether the operation succeeded.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static bool ValidateFunctionCode(byte functionCode) =>
         Enum.IsDefined(typeof(FunctionCode), (int)functionCode);
 
@@ -242,26 +244,11 @@ internal sealed class FINSResponse
         _ => false,
     };
 
-    /// <summary>Validates that the response belongs to the request.</summary>
-    /// <param name="requestServiceId">Request service identifier.</param>
-    /// <param name="responseServiceId">Response service identifier.</param>
-    private static void ValidateServiceId(byte requestServiceId, byte responseServiceId)
-    {
-        if (requestServiceId == responseServiceId)
-        {
-            return;
-        }
-
-        const string prefix = "The Service ID for the FINS Request '";
-        throw new FINSException(
-            $"{prefix}{requestServiceId}' did not match the FINS Response '{responseServiceId}'");
-    }
-
     /// <summary>Initializes a new instance of the <see cref="GetSubFunctionCodeName"/> class.</summary>
     /// <param name="functionCode">The f un ct io nc od e value.</param>
     /// <param name="subFunctionCode">The s ub fu nc ti on co de value.</param>
     /// <returns>The result produced by the operation.</returns>
-    private static string? GetSubFunctionCodeName(byte functionCode, byte subFunctionCode) =>
+    internal static string? GetSubFunctionCodeName(byte functionCode, byte subFunctionCode) =>
         (FunctionCode)functionCode switch
     {
         Enums.FunctionCode.AccessRights => Enum.GetName(typeof(AccessRightsFunctionCode), (int)subFunctionCode),
@@ -283,6 +270,22 @@ internal sealed class FINSResponse
         Enums.FunctionCode.TimeData => Enum.GetName(typeof(TimeDataFunctionCode), (int)subFunctionCode),
         _ => "Unknown",
     };
+
+    /// <summary>Validates that the response belongs to the request.</summary>
+    /// <param name="requestServiceId">Request service identifier.</param>
+    /// <param name="responseServiceId">Response service identifier.</param>
+    /// <exception cref="FINSException">The FINS response fails protocol validation.</exception>
+    private static void ValidateServiceId(byte requestServiceId, byte responseServiceId)
+    {
+        if (requestServiceId == responseServiceId)
+        {
+            return;
+        }
+
+        const string prefix = "The Service ID for the FINS Request '";
+        throw new FINSException(
+            $"{prefix}{requestServiceId}' did not match the FINS Response '{responseServiceId}'");
+    }
 
     /// <summary>Initializes a new instance of the <see cref="HasNetworkRelayError"/> class.</summary>
     /// <param name="responseCode">The r es po ns ec od e value.</param>
@@ -312,6 +315,7 @@ internal sealed class FINSResponse
     /// <summary>Initializes a new instance of the <see cref="ThrowIfResponseError"/> class.</summary>
     /// <param name="mainCode">The m ai nc od e value.</param>
     /// <param name="subCode">The s ub co de value.</param>
+    /// <exception cref="FINSException">The FINS response fails protocol validation.</exception>
     private static void ThrowIfResponseError(byte mainCode, byte subCode)
     {
         if (!TryGetResponseErrorMessage(mainCode, subCode, out var message))

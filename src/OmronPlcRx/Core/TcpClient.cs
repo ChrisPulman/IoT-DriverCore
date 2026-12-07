@@ -5,6 +5,7 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,11 +34,13 @@ internal sealed class TcpClient : IDisposable
     private readonly int _remotePort;
 
     /// <summary>Stores the d is po se d value.</summary>
-    private bool _disposed;
+    private int _disposeState;
 
     /// <summary>Initializes a new instance of the <see cref="TcpClient"/> class.</summary>
     /// <param name="host">The h os t value.</param>
     /// <param name="port">The p or t value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>host</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>port is &lt; IPEndPoint.MinPort or &gt; IPEndPoint.MaxPort</c>.</exception>
     internal TcpClient(string host, int port)
     {
         _remoteHost = host ?? throw new ArgumentNullException(nameof(host));
@@ -51,15 +54,13 @@ internal sealed class TcpClient : IDisposable
 
         _remotePort = port;
 
-        _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
-        {
-            LingerState = new(true, 0),
-        };
+        _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { LingerState = new(true, 0), };
     }
 
     /// <summary>Initializes a new instance of the <see cref="TcpClient"/> class.</summary>
     /// <param name="address">The a dd re ss value.</param>
     /// <param name="port">The p or t value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>port is &lt; IPEndPoint.MinPort or &gt; IPEndPoint.MaxPort</c>.</exception>
     internal TcpClient(IPAddress address, int port)
     {
         OmronArgumentGuards.ThrowIfNull(address, nameof(address));
@@ -75,14 +76,12 @@ internal sealed class TcpClient : IDisposable
 
         _remotePort = port;
 
-        _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
-        {
-            LingerState = new(true, 0),
-        };
+        _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { LingerState = new(true, 0), };
     }
 
     /// <summary>Initializes a new instance of the <see cref="TcpClient"/> class.</summary>
     /// <param name="acceptedSocket">The a cc ep te ds oc ke t value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>acceptedSocket</c> is <see langword="null"/>.</exception>
     internal TcpClient(Socket acceptedSocket)
     {
         _socket = acceptedSocket ?? throw new ArgumentNullException(nameof(acceptedSocket));
@@ -91,22 +90,22 @@ internal sealed class TcpClient : IDisposable
     }
 
     /// <summary>Gets the available value.</summary>
-    internal int Available => _disposed ? 0 : _socket.Available;
+    internal int Available => (Volatile.Read(ref _disposeState) != 0) ? 0 : _socket.Available;
 
     /// <summary>Gets the connected value.</summary>
-    internal bool Connected => !_disposed && _socket.Connected;
+    internal bool Connected => Volatile.Read(ref _disposeState) == 0 && _socket.Connected;
 
     /// <summary>Gets the socket value.</summary>
-    internal Socket? Socket => _disposed ? null : _socket;
+    internal Socket? Socket => (Volatile.Read(ref _disposeState) != 0) ? null : _socket;
 
     /// <summary>Gets or sets the no delay value.</summary>
     internal bool NoDelay
     {
-        get => !_disposed && _socket.NoDelay;
+        get => Volatile.Read(ref _disposeState) == 0 && _socket.NoDelay;
 
         set
         {
-            if (_disposed)
+            if ((Volatile.Read(ref _disposeState) != 0))
             {
                 return;
             }
@@ -118,11 +117,11 @@ internal sealed class TcpClient : IDisposable
     /// <summary>Gets or sets the linger state value.</summary>
     internal LingerOption? LingerState
     {
-        get => _disposed ? null : _socket.LingerState;
+        get => (Volatile.Read(ref _disposeState) != 0) ? null : _socket.LingerState;
 
         set
         {
-            if (_disposed || value is null)
+            if ((Volatile.Read(ref _disposeState) != 0) || value is null)
             {
                 return;
             }
@@ -138,7 +137,7 @@ internal sealed class TcpClient : IDisposable
 
         set
         {
-            if (_disposed)
+            if ((Volatile.Read(ref _disposeState) != 0))
             {
                 return;
             }
@@ -155,7 +154,7 @@ internal sealed class TcpClient : IDisposable
 
         set
         {
-            if (_disposed)
+            if ((Volatile.Read(ref _disposeState) != 0))
             {
                 return;
             }
@@ -171,7 +170,7 @@ internal sealed class TcpClient : IDisposable
 
         set
         {
-            if (_disposed)
+            if ((Volatile.Read(ref _disposeState) != 0))
             {
                 return;
             }
@@ -187,7 +186,7 @@ internal sealed class TcpClient : IDisposable
 
         set
         {
-            if (_disposed)
+            if ((Volatile.Read(ref _disposeState) != 0))
             {
                 return;
             }
@@ -198,15 +197,14 @@ internal sealed class TcpClient : IDisposable
 #endif
 
     /// <summary>Disposes the TCP client and underlying socket.</summary>
-    public void Dispose()
-    {
-        Dispose(true);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Dispose(true);
 
     /// <summary>Connects to the remote endpoint with a timeout in milliseconds.</summary>
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task ConnectAsync(int timeout, CancellationToken cancellationToken) =>
         ConnectAsync(TimeSpan.FromMilliseconds(timeout), cancellationToken);
 
@@ -214,6 +212,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task ConnectAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -345,6 +344,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> SendAsync(
         ReadOnlyMemory<byte> buffer,
         TimeSpan timeout,
@@ -402,6 +402,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> SendAsync(byte[] buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -492,6 +493,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> ReceiveAsync(Memory<byte> buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -537,6 +539,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> ReceiveAsync(byte[] buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -584,7 +587,7 @@ internal sealed class TcpClient : IDisposable
     /// <returns>The socket option value.</returns>
     private bool GetBooleanSocketOption(SocketOptionLevel optionLevel, SocketOptionName optionName)
     {
-        if (_disposed)
+        if ((Volatile.Read(ref _disposeState) != 0))
         {
             return false;
         }
@@ -600,7 +603,7 @@ internal sealed class TcpClient : IDisposable
     /// <returns>The socket option value.</returns>
     private int GetIntegerSocketOption(SocketOptionLevel optionLevel, SocketOptionName optionName)
     {
-        if (_disposed)
+        if ((Volatile.Read(ref _disposeState) != 0))
         {
             return 0;
         }
@@ -623,7 +626,7 @@ internal sealed class TcpClient : IDisposable
     /// <param name="disposing">The d is po si ng value.</param>
     private void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
@@ -645,14 +648,13 @@ internal sealed class TcpClient : IDisposable
                 _socket.Dispose();
             }
         }
-
-        _disposed = true;
     }
 
     /// <summary>Throws if the TCP client has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
-        if (!_disposed)
+        if (Volatile.Read(ref _disposeState) == 0)
         {
             return;
         }

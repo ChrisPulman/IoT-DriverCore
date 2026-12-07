@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Binding;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.PlcTypes;
@@ -119,9 +120,9 @@ public sealed class S7TagRuntimeBindingTests
 
         using var binding = S7TagRuntimeBinding.Bind(plc, definitions, (name, value) => applied[name] = value);
 
-        await WaitUntilAsync(() => ContainsRead(plc.Reads, CoalescedRangeTagName) &&
-            applied.ContainsKey(TemperatureTagName) &&
-            applied.ContainsKey(PressureTagName));
+        await WaitUntilAsync(() => ContainsRead(plc.Reads, CoalescedRangeTagName)
+            && applied.ContainsKey(TemperatureTagName)
+            && applied.ContainsKey(PressureTagName));
 
         await TUnit.Assertions.Assert.That(plc.Reads).Contains(CoalescedRangeTagName);
         await TUnit.Assertions.Assert.That(applied[TemperatureTagName]).IsEqualTo(FirstValue);
@@ -249,12 +250,14 @@ public sealed class S7TagRuntimeBindingTests
         /// <typeparam name="T">The tag value type.</typeparam>
         /// <param name="tag">The tag to observe.</param>
         /// <returns>An empty observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => Observable.Empty<T?>();
 
         /// <summary>Reads the specified logical tag.</summary>
         /// <typeparam name="T">The tag value type.</typeparam>
         /// <param name="tag">The tag to read.</param>
         /// <returns>A task containing the recorded byte buffer when applicable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) => ReadAsync(tag, CancellationToken.None);
 
         /// <summary>Reads the specified logical tag with cancellation support.</summary>
@@ -292,6 +295,7 @@ public sealed class S7TagRuntimeBindingTests
 
         /// <summary>Gets an empty observable of CPU information.</summary>
         /// <returns>An empty observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => Observable.Empty<string[]>();
 
         /// <summary>Marks the fake PLC as disposed.</summary>

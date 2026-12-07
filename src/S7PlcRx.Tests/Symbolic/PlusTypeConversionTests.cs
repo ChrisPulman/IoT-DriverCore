@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Symbolic;
 using IoT.Driver.S7PlcRx.Symbolic.Protocol;
 using TUnitAssert = TUnit.Assertions.Assert;
@@ -152,6 +153,7 @@ public sealed class PlusTypeConversionTests
     /// <param name="value">The native CLR input.</param>
     /// <param name="softType">The PLC soft datatype.</param>
     /// <returns>The parsed wire value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static S7SymbolicValue Roundtrip(object value, uint softType) => Roundtrip(value, softType, 0);
 
     /// <summary>Serializes and parses a mapped value with an explicit string capacity.</summary>

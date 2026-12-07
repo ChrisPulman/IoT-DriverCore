@@ -42,6 +42,7 @@ internal static class S7PlusAuthentication
     /// <param name = "encodedCredential">The UTF-8 credential bytes.</param>
     /// <param name = "challenge">The controller challenge.</param>
     /// <returns>The twenty byte response.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>challenge.Length != ChallengeLength</c>.</exception>
     internal static byte[] Legacy(byte[] encodedCredential, byte[] challenge)
     {
         if (challenge.Length != ChallengeLength)
@@ -65,6 +66,7 @@ internal static class S7PlusAuthentication
     /// <param name = "username">The UTF-8 username.</param>
     /// <param name = "encodedCredential">The UTF-8 credential.</param>
     /// <returns>The encrypted payload.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>challenge.Length != ChallengeLength</c>.</exception>
     internal static byte[] Modern(byte[] exporter, byte[] challenge, byte[] username, byte[] encodedCredential)
     {
         if (challenge.Length != ChallengeLength)

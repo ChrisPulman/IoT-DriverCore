@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// <remarks>Use this class to track and analyze the status and distribution of tags within a production
 /// environment. The metrics provided can assist in monitoring tag activity and identifying trends or anomalies in tag
 /// usage.</remarks>
+[System.Diagnostics.DebuggerDisplay("ProductionTagMetrics: {TotalTags}")]
 public class ProductionTagMetrics
 {
     /// <summary>Gets or sets the total number of tags.</summary>

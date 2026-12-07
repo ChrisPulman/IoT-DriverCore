@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Provides a deterministic snapshot of native ADS operations issued to an in-memory client.</summary>
+[System.Diagnostics.DebuggerDisplay("InMemoryAdsOperationMetrics: {ReadOperations}")]
 public sealed class InMemoryAdsOperationMetrics
 {
     /// <summary>Initializes a new instance of the <see cref="InMemoryAdsOperationMetrics"/> class.</summary>

@@ -21,15 +21,15 @@ internal static class ReadMemoryAreaWordResponse
     /// <param name="request">The r eq ue st value.</param>
     /// <param name="response">The r es po ns e value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="FINSException">Thrown when <c>data is null || data.Length &lt; request.Length * ProtocolConstants.Two</c>.</exception>
     internal static short[] ExtractValues(ReadMemoryAreaWordRequest request, FINSResponse response)
     {
         var data = response.Data;
         if (data is null || data.Length < request.Length * ProtocolConstants.Two)
         {
             var actual = data?.Length ?? 0;
-            var expected = request.Length * ProtocolConstants.Two;
             throw new FINSException(
-                $"The Response Data Length of '{actual}' was too short - Expecting a Length of '{expected}'");
+                $"The Response Data Length of '{actual}' was too short - Expecting a Length of '{(request.Length * ProtocolConstants.Two)}'");
         }
 
         var values = new short[request.Length];

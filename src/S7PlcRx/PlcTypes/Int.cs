@@ -35,11 +35,11 @@ public static class Int
     /// Converts a 32-bit signed integer to a 16-bit signed integer, applying a custom transformation for values greater
     /// than 32,767.
     /// </summary>
+    /// <param name="value">The 32-bit signed integer to convert.</param>
+    /// <returns>A 16-bit signed integer representing the converted value.</returns>
     /// <remarks>If the input value is greater than 32,767, a specific transformation is applied before
     /// conversion. This method does not throw an exception for values outside the range of a 16-bit signed integer;
     /// instead, it applies the custom logic to produce a result within the range.</remarks>
-    /// <param name="value">The 32-bit signed integer to convert.</param>
-    /// <returns>A 16-bit signed integer representing the converted value.</returns>
     public static short CWord(int value)
     {
         if (value > short.MaxValue)
@@ -56,6 +56,7 @@ public static class Int
     /// <param name="bytes">The byte array containing the bytes to convert. Must contain at least two bytes
     /// starting at index zero.</param>
     /// <returns>A 16-bit signed integer represented by the first two bytes of the array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Reads a signed 16-bit value from bytes at an index.</summary>
@@ -63,15 +64,13 @@ public static class Int
     /// <param name="start">The zero-based index in the array at which to begin reading the bytes.</param>
     /// <returns>A 16-bit signed integer represented by the two bytes starting at the specified index in the
     /// array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>
     /// Creates a 16-bit signed integer from the first two bytes of the specified read-only byte span, interpreting the
     /// bytes as big-endian.
     /// </summary>
-    /// <remarks>This method interprets the input bytes using big-endian byte order, regardless of the
-    /// system's endianness. This is commonly used for protocols or file formats that specify big-endian
-    /// encoding.</remarks>
     /// <param name="bytes">A read-only span of bytes containing at least two bytes. The first two bytes are
     /// used to construct the 16-bit
     /// signed integer.</param>
@@ -79,6 +78,9 @@ public static class Int
     /// big-endian.</returns>
     /// <exception cref="ArgumentException">Thrown when the length of <paramref name="bytes"/> is less than
     /// 2.</exception>
+    /// <remarks>This method interprets the input bytes using big-endian byte order, regardless of the
+    /// system's endianness. This is commonly used for protocols or file formats that specify big-endian
+    /// encoding.</remarks>
     public static short FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < TypeLengthInBytes)
@@ -99,28 +101,29 @@ public static class Int
     }
 
     /// <summary>Creates a 16-bit signed integer from two bytes, using the specified low and high byte values.</summary>
-    /// <remarks>The bytes are combined in little-endian order, with lowValue as the least significant byte and
-    /// highValue as the most significant byte.</remarks>
     /// <param name="lowValue">The low-order byte of the 16-bit value.</param>
     /// <param name="highValue">The high-order byte of the 16-bit value.</param>
     /// <returns>A 16-bit signed integer formed by combining the specified low and high bytes.</returns>
+    /// <remarks>The bytes are combined in little-endian order, with lowValue as the least significant byte and
+    /// highValue as the most significant byte.</remarks>
     public static short FromBytes(byte lowValue, byte highValue) => (short)((highValue << 8) | lowValue);
 
     /// <summary>Converts the specified byte array to an array of 16-bit signed integers.</summary>
-    /// <remarks>The conversion interprets each consecutive pair of bytes as a single 16-bit signed integer.
-    /// The byte order used for conversion is platform-dependent. If the length of the input array is not a multiple of
-    /// 2, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of 2.</param>
     /// <returns>An array of 16-bit signed integers representing the converted values from the input byte
     /// array.</returns>
+    /// <remarks>The conversion interprets each consecutive pair of bytes as a single 16-bit signed integer.
+    /// The byte order used for conversion is platform-dependent. If the length of the input array is not a multiple of
+    /// 2, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static short[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts a read-only span of bytes to an array of 16-bit signed integers.</summary>
+    /// <param name="bytes">The read-only span of bytes to convert. The length must be a multiple of 2.</param>
+    /// <returns>An array of 16-bit signed integers representing the converted values from the input span.</returns>
     /// <remarks>Each pair of bytes in the input span is interpreted as a single 16-bit signed integer. The
     /// conversion uses the byte order expected by the FromSpan method. If the length of the span is not a multiple of
     /// 2, any remaining bytes are ignored.</remarks>
-    /// <param name="bytes">The read-only span of bytes to convert. The length must be a multiple of 2.</param>
-    /// <returns>An array of 16-bit signed integers representing the converted values from the input span.</returns>
     public static short[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 2;
@@ -136,12 +139,12 @@ public static class Int
     }
 
     /// <summary>Writes a signed 16-bit value in big-endian order.</summary>
-    /// <remarks>This method writes the value in big-endian format, regardless of the system's native
-    /// endianness. The caller is responsible for ensuring that the destination span has sufficient space.</remarks>
     /// <param name="value">The 16-bit signed integer value to write to the span.</param>
     /// <param name="destination">The span of bytes that receives the big-endian representation of the value.
     /// Must be at least 2 bytes in length.</param>
     /// <exception cref="ArgumentException">Thrown if the length of destination is less than 2 bytes.</exception>
+    /// <remarks>This method writes the value in big-endian format, regardless of the system's native
+    /// endianness. The caller is responsible for ensuring that the destination span has sufficient space.</remarks>
     public static void ToSpan(short value, Span<byte> destination)
     {
         if (destination.Length < 2)

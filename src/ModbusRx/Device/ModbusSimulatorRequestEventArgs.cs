@@ -15,6 +15,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Provides details about a request processed by a <see cref="ModbusSimulator"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSimulatorRequestEventArgs: {Request}")]
 public sealed class ModbusSimulatorRequestEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the <see cref="ModbusSimulatorRequestEventArgs"/> class.</summary>

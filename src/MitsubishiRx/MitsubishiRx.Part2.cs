@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -48,6 +50,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="tagName">The tagName parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReadStringByTagAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>tag.Length</c> is <see langword="null"/>.</exception>
     public Task<Responce<string>> ReadStringByTagAsync(
         string tagName,
         CancellationToken cancellationToken)
@@ -83,6 +86,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteStringByTagAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>tag.Length</c> is <see langword="null"/>.</exception>
     public Task<Responce> WriteStringByTagAsync(
         string tagName,
         string value,
@@ -122,6 +126,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="tagName">The logical tag name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The untyped tag value response.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<object?>> ReadTagAsync(
         string tagName,
         CancellationToken cancellationToken) => ReadTagValueAsync(tagName, cancellationToken);
@@ -131,6 +136,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The write response.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteTagAsync(
         string tagName,
         object? value,
@@ -138,11 +144,13 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
 
     /// <summary>Executes the ValidateTagDatabase operation.</summary>
     /// <returns>The ValidateTagDatabase operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Responce ValidateTagDatabase() => ValidateTagDatabase(TagDatabase);
 
     /// <summary>Executes the LoadAndValidateTagDatabase operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <returns>The LoadAndValidateTagDatabase operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Responce<MitsubishiTagDatabase> LoadAndValidateTagDatabase(string path) =>
         LoadAndValidateTagDatabase(path, MitsubishiTagRolloutPolicy.AllowAll);
 
@@ -183,6 +191,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the PreviewTagDatabaseDiff operation.</summary>
     /// <param name="path">The path parameter.</param>
     /// <returns>The PreviewTagDatabaseDiff operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Responce<MitsubishiTagDatabaseDiff> PreviewTagDatabaseDiff(string path) =>
         PreviewTagDatabaseDiff(path, MitsubishiTagRolloutPolicy.AllowAll);
 
@@ -219,6 +228,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="pollInterval">The pollInterval parameter.</param>
     /// <param name="emitInitial">The emitInitial parameter.</param>
     /// <returns>The ObserveTagDatabaseDiff operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Responce<MitsubishiTagDatabaseDiff>> ObserveTagDatabaseDiff(
         string path,
         TimeSpan pollInterval,
@@ -242,10 +252,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         MitsubishiTagRolloutPolicy policy)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        if (pollInterval <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(pollInterval));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(pollInterval, TimeSpan.Zero);
 
         var ticks = Observable.Interval(pollInterval, _scheduler);
         var trigger = emitInitial ? ticks.StartWith(0L) : ticks;
@@ -287,6 +294,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="pollInterval">The pollInterval parameter.</param>
     /// <param name="emitInitial">The emitInitial parameter.</param>
     /// <returns>The ObserveTagDatabaseReload operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<Responce<MitsubishiTagDatabase>> ObserveTagDatabaseReload(
         string path,
         TimeSpan pollInterval,
@@ -310,10 +318,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
         MitsubishiTagRolloutPolicy policy)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        if (pollInterval <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(pollInterval));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(pollInterval, TimeSpan.Zero);
 
         var ticks = Observable.Interval(pollInterval, _scheduler);
         var trigger = emitInitial ? ticks.StartWith(0L) : ticks;
@@ -342,6 +347,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="groupName">The groupName parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReadTagGroupSnapshotAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>TagDatabase</c> is <see langword="null"/>.</exception>
     public async Task<Responce<MitsubishiTagGroupSnapshot>> ReadTagGroupSnapshotAsync(
         string groupName,
         CancellationToken cancellationToken)

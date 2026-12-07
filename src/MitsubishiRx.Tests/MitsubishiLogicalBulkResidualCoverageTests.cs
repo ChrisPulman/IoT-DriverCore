@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -82,31 +83,37 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         var readsSucceeded = true;
         foreach (var result in reads)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                readsSucceeded = false;
-                break;
+                continue;
             }
+
+            readsSucceeded = false;
+            break;
         }
 
         var writesSucceeded = true;
         foreach (var result in writes)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                writesSucceeded = false;
-                break;
+                continue;
             }
+
+            writesSucceeded = false;
+            break;
         }
 
         var containsReadWordsRequest = false;
         foreach (var request in simulator.Requests)
         {
-            if (request.Description == "Read words D10")
+            if (request.Description != "Read words D10")
             {
-                containsReadWordsRequest = true;
-                break;
+                continue;
             }
+
+            containsReadWordsRequest = true;
+            break;
         }
 
         await Assert.That(readsSucceeded).IsTrue();
@@ -141,21 +148,25 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         var shortReadsFailed = true;
         foreach (var result in shortReads)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                shortReadsFailed = false;
-                break;
+                continue;
             }
+
+            shortReadsFailed = false;
+            break;
         }
 
         var failedWritesFailed = true;
         foreach (var result in failedWrites)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                failedWritesFailed = false;
-                break;
+                continue;
             }
+
+            failedWritesFailed = false;
+            break;
         }
 
         await Assert.That(shortReadsFailed).IsTrue();
@@ -195,31 +206,37 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         var shortReadsFailed = true;
         foreach (var result in shortReads)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                shortReadsFailed = false;
-                break;
+                continue;
             }
+
+            shortReadsFailed = false;
+            break;
         }
 
         var failedWritesFailed = true;
         foreach (var result in failedWrites)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                failedWritesFailed = false;
-                break;
+                continue;
             }
+
+            failedWritesFailed = false;
+            break;
         }
 
         var containsRandomWriteRequest = false;
         foreach (var request in simulator.Requests)
         {
-            if (request.Description == "Random write words")
+            if (request.Description != "Random write words")
             {
-                containsRandomWriteRequest = true;
-                break;
+                continue;
             }
+
+            containsRandomWriteRequest = true;
+            break;
         }
 
         await Assert.That(shortReadsFailed).IsTrue();
@@ -278,11 +295,13 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         var bulkReadsFailed = true;
         foreach (var result in bulkReads)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                bulkReadsFailed = false;
-                break;
+                continue;
             }
+
+            bulkReadsFailed = false;
+            break;
         }
 
         await Assert.That(bulkReadsFailed).IsTrue();
@@ -302,10 +321,7 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
             new("NonSingle", "D10", FloatDataType),
         ];
         await using var simulator = new MitsubishiSimulatorTransport();
-        await using var owner = new MitsubishiRx(CreateOptions(), simulator, Scheduler.Immediate)
-        {
-            TagDatabase = new(definitions),
-        };
+        await using var owner = new MitsubishiRx(CreateOptions(), simulator, Scheduler.Immediate) { TagDatabase = new(definitions), };
         using var logical = owner.CreateLogicalTagClient(null, null, null);
         var logicalTags = new LogicalTag[definitions.Length];
         for (var index = 0; index < definitions.Length; index++)
@@ -316,19 +332,13 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
 
         logical.RegisterRange(logicalTags);
 
-        var method = typeof(MitsubishiLogicalTagClient).GetMethod(
-            "TryCreateBulkWordRequest",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(
-                typeof(MitsubishiLogicalTagClient).FullName,
-                "TryCreateBulkWordRequest");
         for (var index = 0; index < definitions.Length; index++)
         {
-            object? value = definitions[index].Name == BadValueTagName
+            var value = definitions[index].Name == BadValueTagName
                 ? new LogicalTagValue(BadValueTagName, new object(), DateTimeOffset.UnixEpoch)
                 : null;
-            object?[] arguments = [index, logicalTags[index], value, null];
-            await Assert.That((bool)method.Invoke(logical, arguments)!).IsFalse();
+
+            await Assert.That(logical.TryCreateBulkWordRequest(index, logicalTags[index], value, out _)).IsFalse();
         }
 
         await VerifyBulkWordEncodingGuardsAsync();
@@ -339,12 +349,6 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
     [Test]
     internal async Task RandomWordCommandSupportCoversEveryTransportFrameDecisionAsync()
     {
-        var method = typeof(MitsubishiLogicalTagClient).GetMethod(
-            "SupportsRandomWordCommands",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(
-                typeof(MitsubishiLogicalTagClient).FullName,
-                "SupportsRandomWordCommands");
         (MitsubishiTransportKind Transport, MitsubishiFrameType Frame, bool Expected)[] cases =
         [
             (MitsubishiTransportKind.Tcp, MitsubishiFrameType.OneE, false),
@@ -365,7 +369,7 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
             await using var simulator = new MitsubishiSimulatorTransport();
             await using var owner = new MitsubishiRx(options, simulator, Scheduler.Immediate);
             using var logical = owner.CreateLogicalTagClient(null, null, null);
-            await Assert.That((bool)method.Invoke(logical, null)!).IsEqualTo(item.Expected);
+            await Assert.That(logical.SupportsRandomWordCommands()).IsEqualTo(item.Expected);
         }
     }
 
@@ -393,10 +397,7 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
                 "D2",
                 "D2",
                 UInt16DataType,
-                new LogicalTagOptions
-                {
-                    ScanInterval = TimeSpan.FromMilliseconds(CustomScanIntervalMilliseconds),
-                }),
+                new LogicalTagOptions { ScanInterval = TimeSpan.FromMilliseconds(CustomScanIntervalMilliseconds), }),
         ]);
 
         var successful = await WriteLegacyValuesAsync(logical);
@@ -406,19 +407,20 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         simulator.EnqueueResponse(MitsubishiSimulatorTransport.CreateErrorResponse(options, 0xC052));
         var typedFailure = await logical.WriteAsync("D0", FirstWordValue, CancellationToken.None);
 
-        _ = logical.Observe("D0");
-        _ = logical.Observe("D2");
+        ExerciseObservationRegistration(logical);
         _ = Assert.Throws<InvalidOperationException>(() => logical.Observe(MissingTagName));
 
-        bool rejectedNullEntry = await RejectNullBulkEntryAsync(logical);
+        var rejectedNullEntry = await RejectNullBulkEntryAsync(logical);
         var successfulResults = true;
         foreach (var result in successful)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                successfulResults = false;
-                break;
+                continue;
             }
+
+            successfulResults = false;
+            break;
         }
 
         await Assert.That(successfulResults).IsTrue();
@@ -429,11 +431,20 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         await Assert.That(rejectedNullEntry).IsTrue();
     }
 
+    /// <summary>Exercises synchronous observation registration.</summary>
+    /// <param name="logical">The logical client.</param>
+    private static void ExerciseObservationRegistration(MitsubishiLogicalTagClient logical)
+    {
+        _ = logical.Observe("D0");
+        _ = logical.Observe("D2");
+    }
+
     /// <summary>Writes the legacy values used by fallback assertions.</summary>
     /// <param name="logical">The logical client.</param>
     /// <returns>The individual write results.</returns>
-    private static Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteLegacyValuesAsync(MitsubishiLogicalTagClient logical)
-        => logical.WriteManyAsync(
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteLegacyValuesAsync(MitsubishiLogicalTagClient logical) =>
+        logical.WriteManyAsync(
         [
             new LogicalTagValue("D0", FirstWordValue, DateTimeOffset.UnixEpoch),
             new LogicalTagValue("D2", GappedWordValue, DateTimeOffset.UnixEpoch),
@@ -463,12 +474,6 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
     /// <returns>A task that completes after the encoding guards have been verified.</returns>
     private static async Task VerifyBulkWordEncodingGuardsAsync()
     {
-        var method = typeof(MitsubishiLogicalTagClient).GetMethod(
-            "TryEncodeBulkWord",
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(
-                typeof(MitsubishiLogicalTagClient).FullName,
-                "TryEncodeBulkWord");
         (MitsubishiTagDefinition Definition, object Value, bool Expected)[] cases =
         [
             (new("Signed", "D0", "Int16"), (short)-1, true),
@@ -479,8 +484,7 @@ internal sealed class MitsubishiLogicalBulkResidualCoverageTests
         ];
         foreach (var item in cases)
         {
-            object?[] arguments = [item.Definition, item.Value, null];
-            await Assert.That((bool)method.Invoke(null, arguments)!).IsEqualTo(item.Expected);
+            await Assert.That(MitsubishiLogicalTagClient.TryEncodeBulkWord(item.Definition, item.Value, out _)).IsEqualTo(item.Expected);
         }
     }
 

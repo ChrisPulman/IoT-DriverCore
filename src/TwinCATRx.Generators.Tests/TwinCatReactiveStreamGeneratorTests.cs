@@ -383,6 +383,7 @@ public class TwinCatReactiveStreamGeneratorTests
     /// <summary>Runs the incremental generator against one deterministic source document.</summary>
     /// <param name="source">The source document.</param>
     /// <returns>The single generator result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!diagnostics.IsEmpty</c>.</exception>
     private static GeneratorRunResult RunGenerator(string source)
     {
         var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
@@ -411,9 +412,9 @@ public class TwinCatReactiveStreamGeneratorTests
     /// <returns>The assertion task.</returns>
     private static async Task AssertStructuredObserveConverterAsync(string generated)
     {
-        const string expected = "TwinCatRxHashTableExtensions.Observe<int>(structure0, \"Nested.Value\", " +
-            "static value => value is int typedValue ? typedValue : throw new InvalidCastException(" +
-            "\"Nested.Value produced an incompatible value.\"))";
+        const string expected = "TwinCatRxHashTableExtensions.Observe<int>(structure0, \"Nested.Value\", "
+            + "static value => value is int typedValue ? typedValue : throw new InvalidCastException("
+            + "\"Nested.Value produced an incompatible value.\"))";
         await TUnitAssert.That(generated).Contains(expected);
     }
 
@@ -439,6 +440,7 @@ public class TwinCatReactiveStreamGeneratorTests
 
     /// <summary>Gets the current runtime reference assemblies for an in-memory compilation.</summary>
     /// <returns>The metadata references.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>(string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")</c> is <see langword="null"/>.</exception>
     private static ImmutableArray<MetadataReference> GetPlatformReferences()
     {
         var trustedAssemblies = (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")
@@ -461,6 +463,7 @@ public class TwinCatReactiveStreamGeneratorTests
     /// <param name="result">The generator result.</param>
     /// <param name="hintNamePart">The source hint-name fragment.</param>
     /// <returns>The generated source text.</returns>
+    /// <exception cref="InvalidOperationException">No generated source matches the requested hint name.</exception>
     private static string GetGeneratedSource(in GeneratorRunResult result, string hintNamePart)
     {
         foreach (var source in result.GeneratedSources)

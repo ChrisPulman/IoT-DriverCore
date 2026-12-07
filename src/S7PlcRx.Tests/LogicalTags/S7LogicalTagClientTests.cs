@@ -32,8 +32,8 @@ public sealed class S7LogicalTagClientTests
         using var catalog = new LogicalTagCatalog();
         using var client = new S7LogicalTagClient(plc, catalog, (LogicalTagSqliteStore?)null);
         using var reader = new StringReader(
-            "Name,Address,DataType,GroupName,Description,Metadata,AccessMode,ScanIntervalMilliseconds\r\n" +
-            "Temperature,DB1.DBD0,REAL,Process,\"Line 1, vessel\",unit=C,Read,250\r\n");
+            "Name,Address,DataType,GroupName,Description,Metadata,AccessMode,ScanIntervalMilliseconds\r\n"
+            + "Temperature,DB1.DBD0,REAL,Process,\"Line 1, vessel\",unit=C,Read,250\r\n");
 
         var imported = await client.ImportCsvAsync(reader, ',', CancellationToken.None);
 

@@ -19,6 +19,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Represents a running IPv4 Modbus TCP loopback endpoint.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTcpLoopbackEndpoint: {EndPoint}")]
 public sealed class ModbusTcpLoopbackEndpoint : IDisposable
 {
     /// <summary>Stores the TCP slave that owns the listener.</summary>
@@ -74,6 +75,7 @@ public sealed class ModbusTcpLoopbackEndpoint : IDisposable
     }
 
     /// <summary>Throws when this endpoint is disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfDisposed() =>
         _ = Volatile.Read(ref _disposed) != 0
             ? throw new ObjectDisposedException(nameof(ModbusTcpLoopbackEndpoint))

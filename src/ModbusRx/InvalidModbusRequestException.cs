@@ -9,6 +9,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 
 /// <summary>An exception that provides the exception code sent in response to an invalid Modbus request.</summary>
+[System.Diagnostics.DebuggerDisplay("InvalidModbusRequestException: {ExceptionCode}")]
 public class InvalidModbusRequestException : Exception
 {
     /// <summary>Initializes a new instance of the <see cref="InvalidModbusRequestException"/> class.</summary>

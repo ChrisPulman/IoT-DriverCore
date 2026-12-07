@@ -16,11 +16,11 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiSerialMessageFormat
 {
     /// <summary>Represents the Format1 option.</summary>
-    Format1,
+    Format1 = 0,
 
     /// <summary>Represents the Format4 option.</summary>
-    Format4,
+    Format4 = 1,
 
     /// <summary>Represents the Format5 option.</summary>
-    Format5,
+    Format5 = 2,
 }

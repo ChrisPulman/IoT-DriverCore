@@ -136,9 +136,9 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var result = await master.ReadHoldingRegistersAsync(1, 0, ShortReadRegisterCount);
 
         // Assert
-        Assert.Equal(ShortReadRegisterCount, result.Length);
-        Assert.Equal(FirstStandardSimulationValue, result[FirstRegisterIndex]);
-        Assert.Equal(FinalStandardSimulationValue, result[FinalShortReadRegisterIndex]);
+        await TUnit.Assertions.Assert.That(result.Length).IsEqualTo(ShortReadRegisterCount);
+        await TUnit.Assertions.Assert.That(result[FirstRegisterIndex]).IsEqualTo(FirstStandardSimulationValue);
+        await TUnit.Assertions.Assert.That(result[FinalShortReadRegisterIndex]).IsEqualTo(FinalStandardSimulationValue);
     }
 
     /// <summary>Tests that the ModbusServer can serve data over UDP.</summary>
@@ -150,7 +150,7 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var server = new ModbusServer();
         RegisterDisposable(server);
 
-        var testCoils = new bool[] { true, false, true, false, true };
+        var testCoils = new[] { true, false, true, false, true };
         server.LoadSimulationData(null, null, testCoils, null);
 
         var udpPort = await GetAvailablePortAsync();
@@ -171,10 +171,10 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var result = await master.ReadCoilsAsync(1, 0, ShortReadRegisterCount);
 
         // Assert
-        Assert.Equal(ShortReadRegisterCount, result.Length);
-        Assert.True(result[FirstRegisterIndex]);
-        Assert.False(result[SecondRegisterIndex]);
-        Assert.True(result[FinalShortReadRegisterIndex]);
+        await TUnit.Assertions.Assert.That(result.Length).IsEqualTo(ShortReadRegisterCount);
+        await TUnit.Assertions.Assert.That(result[FirstRegisterIndex]).IsTrue();
+        await TUnit.Assertions.Assert.That(result[SecondRegisterIndex]).IsFalse();
+        await TUnit.Assertions.Assert.That(result[FinalShortReadRegisterIndex]).IsTrue();
     }
 
     /// <summary>Tests that simulation mode generates changing data.</summary>
@@ -198,11 +198,12 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var data2 = server.GetCurrentData();
 
         // Assert - data should have changed
-        Assert.True(HasAnyChange(data1.HoldingRegisters, data2.HoldingRegisters));
+        await TUnit.Assertions.Assert.That(HasAnyChange(data1.HoldingRegisters, data2.HoldingRegisters)).IsTrue();
     }
 
     /// <summary>Tests reactive data observation.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>server.DataStore</c> is <see langword="null"/>.</exception>
     [TUnit.Core.Test]
     public async Task ModbusServer_ReactiveObservation_ShouldEmitDataAsync()
     {
@@ -225,7 +226,7 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
             startAddress: 0);
 
         // Assert: the event-driven observable is independent of timer scheduling.
-        Assert.True(await observed.Task.WaitAsync(CancellationToken));
+        await TUnit.Assertions.Assert.That(await observed.Task.WaitAsync(CancellationToken)).IsTrue();
     }
 
     /// <summary>Tests that multiple clients can connect to the same server.</summary>
@@ -260,14 +261,15 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var result2 = await master2.ReadHoldingRegistersAsync(1, 0, MultiClientRegisterCount);
 
         // Assert
-        Assert.Equal(result1, result2);
-        Assert.Equal(FirstMultiClientValue, result1[FirstRegisterIndex]);
-        Assert.Equal(ThirdMultiClientValue, result1[ThirdRegisterIndex]);
+        await TUnit.Assertions.Assert.That(result1.SequenceEqual(result2)).IsTrue();
+        await TUnit.Assertions.Assert.That(result1[FirstRegisterIndex]).IsEqualTo(FirstMultiClientValue);
+        await TUnit.Assertions.Assert.That(result1[ThirdRegisterIndex]).IsEqualTo(ThirdMultiClientValue);
     }
 
     /// <summary>Tests different simulation patterns.</summary>
     /// <param name="pattern">The test pattern to verify.</param>
     /// <returns>A task representing the pattern assertions.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The pattern is not supported.</exception>
     [TUnit.Core.Test]
     [TUnit.Core.Arguments(TestPattern.CountingUp)]
     [TUnit.Core.Arguments(TestPattern.CountingDown)]
@@ -337,7 +339,7 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var readResult = await master.ReadHoldingRegistersAsync(1, 0, 1);
 
         // Assert
-        Assert.Equal(WrittenRegisterValue, readResult[0]);
+        await TUnit.Assertions.Assert.That(readResult[0]).IsEqualTo(WrittenRegisterValue);
 
         // Act - Write multiple registers
         var writeData = new ushort[]
@@ -353,7 +355,7 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
             MultiClientRegisterCount);
 
         // Assert
-        Assert.Equal(writeData, multiReadResult);
+        await TUnit.Assertions.Assert.That(writeData.SequenceEqual(multiReadResult)).IsTrue();
     }
 
     /// <summary>Tests server start/stop functionality.</summary>
@@ -366,20 +368,21 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         RegisterDisposable(server);
 
         // Act & Assert - Initially not running
-        Assert.False(await server.IsRunning.FirstAsync());
+        await TUnit.Assertions.Assert.That(await server.IsRunning.FirstAsync()).IsFalse();
 
         // Start server
         server.Start();
-        Assert.True(await server.IsRunning.FirstAsync());
+        await TUnit.Assertions.Assert.That(await server.IsRunning.FirstAsync()).IsTrue();
 
         // Stop server
         server.Stop();
-        Assert.False(await server.IsRunning.FirstAsync());
+        await TUnit.Assertions.Assert.That(await server.IsRunning.FirstAsync()).IsFalse();
     }
 
     /// <summary>Tests that server properly handles client aggregation.</summary>
+    /// <returns>A task representing the asynchronous unit test.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_ClientAggregation_ShouldWork()
+    public async Task ModbusServer_ClientAggregation_ShouldWorkAsync()
     {
         // Arrange
         var server = new ModbusServer();
@@ -389,8 +392,8 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         // but the actual connection will fail since no server is running on that port
         // which is expected behavior in a test environment
         // Act & Assert - Should throw SocketException since no server is running
-        _ = Assert.Throws<System.Net.Sockets.SocketException>(() =>
-            server.AddTcpClient("test-client", LoopbackAddress, UnavailableTcpPort, 1));
+        await TUnit.Assertions.Assert.That(() =>
+            server.AddTcpClient("test-client", LoopbackAddress, UnavailableTcpPort, 1)).Throws<System.Net.Sockets.SocketException>();
     }
 
     /// <summary>Tests performance under load.</summary>
@@ -425,10 +428,10 @@ public sealed class ModbusServerIntegrationTests : NetworkTestBase
         var results = await Task.WhenAll(tasks);
 
         // Assert
-        Assert.Equal(ConcurrentRequestCount, results.Length);
+        await TUnit.Assertions.Assert.That(results.Length).IsEqualTo(ConcurrentRequestCount);
         foreach (var result in results)
         {
-            Assert.Equal(RegistersPerPerformanceRequest, result.Length);
+            await TUnit.Assertions.Assert.That(result.Length).IsEqualTo(RegistersPerPerformanceRequest);
         }
     }
 

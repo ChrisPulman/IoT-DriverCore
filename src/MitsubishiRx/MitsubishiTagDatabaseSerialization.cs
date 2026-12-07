@@ -101,11 +101,7 @@ internal static class MitsubishiTagDatabaseSerialization
             groups.Add(MitsubishiTagGroupDefinitionDocument.FromModel(group));
         }
 
-        return new MitsubishiTagDatabaseDocument
-        {
-            Tags = tags,
-            Groups = groups,
-        };
+        return new MitsubishiTagDatabaseDocument { Tags = tags, Groups = groups, };
     }
 
     /// <summary>Executes the FromDocument operation.</summary>

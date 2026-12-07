@@ -24,9 +24,6 @@ namespace IoT.Driver.S7PlcRx;
 public partial class RxS7
 {
     /// <summary>Asynchronously retrieves a variable value while pausing polling operations.</summary>
-    /// <remarks>Polling is temporarily paused while the value is being read to ensure consistency. If no
-    /// polling is active, the method may wait briefly before proceeding. The method is cancellation-friendly and will
-    /// respond promptly to cancellation requests.</remarks>
     /// <typeparam name="T">The expected type of the variable's value to retrieve.</typeparam>
     /// <param name="tag">The typed logical tag key to read.</param>
     /// <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
@@ -38,6 +35,9 @@ public partial class RxS7
     /// <exception cref="OperationCanceledException">
     /// Thrown if the operation is canceled via the cancellation token.
     /// </exception>
+    /// <remarks>Polling is temporarily paused while the value is being read to ensure consistency. If no
+    /// polling is active, the method may wait briefly before proceeding. The method is cancellation-friendly and will
+    /// respond promptly to cancellation requests.</remarks>
     public async Task<T?> ReadAsync<T>(LogicalTagKey<T> tag, CancellationToken cancellationToken)
     {
         Guard.NotNull(tag, nameof(tag));
@@ -53,7 +53,7 @@ public partial class RxS7
             {
                 var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 #if NET8_0_OR_GREATER
-                await using var reg = cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), tcs);
+                await using var reg = cancellationToken.UnsafeRegister(static state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), tcs);
 #else
                 using var reg = cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), tcs);
 #endif
@@ -121,14 +121,15 @@ public partial class RxS7
     }
 
     /// <summary>Retrieves detailed information about the connected CPU as an observable sequence.</summary>
+    /// <returns>An observable sequence that emits CPU information fields, such as the AS name, module
+    /// name, copyright, serial number, module type name, order code, and version numbers. The sequence completes after
+    /// emitting the data.</returns>
     /// <remarks>The method waits until a connection is established before retrieving CPU information. If the
     /// required data is not immediately available, the method will retry until successful or until the subscription is
     /// disposed. The order and content of the returned string array correspond to specific CPU information fields. This
     /// method is intended for use in reactive programming scenarios where CPU information is needed
     /// asynchronously.</remarks>
-    /// <returns>An observable sequence that emits CPU information fields, such as the AS name, module
-    /// name, copyright, serial number, module type name, order code, and version numbers. The sequence completes after
-    /// emitting the data.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<string[]> GetCpuInfo() =>
         Observable.Create<string[]>(obs =>
         {
@@ -164,6 +165,7 @@ public partial class RxS7
     /// <exception cref="TagAddressOutOfRangeException">
     /// Thrown if the tag's Address property is null, empty, or consists only of white-space characters.
     /// </exception>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null || string.IsNullOrWhiteSpace(tag.Name)</c>.</exception>
     internal void AddUpdateTagItemInternal(Tag tag)
     {
         if (tag is null || string.IsNullOrWhiteSpace(tag.Name))
@@ -226,14 +228,14 @@ public partial class RxS7
     }
 
     /// <summary>Reads multiple PLC variables in one operation and returns their values as a dictionary.</summary>
-    /// <remarks>The returned dictionary uses case-insensitive keys based on the tag names. If a variable
-    /// cannot be read, its value in the dictionary will be <see langword="null"/>. The method returns <see
-    /// langword="null"/> if the input list is null, empty, or contains invalid tags. This method is not thread-safe and
-    /// should be called with appropriate synchronization if used concurrently.</remarks>
     /// <param name="tags">Tags specifying the variables to read. Each must have a valid name, address,
     /// and array length.</param>
     /// <returns>A dictionary mapping tag names to corresponding values, or <see langword="null"/> if the read operation
     /// fails or if the input is invalid.</returns>
+    /// <remarks>The returned dictionary uses case-insensitive keys based on the tag names. If a variable
+    /// cannot be read, its value in the dictionary will be <see langword="null"/>. The method returns <see
+    /// langword="null"/> if the input list is null, empty, or contains invalid tags. This method is not thread-safe and
+    /// should be called with appropriate synchronization if used concurrently.</remarks>
     internal Dictionary<string, object?>? ReadMultiVar(IReadOnlyList<Tag> tags)
     {
         if (tags is null || tags.Count == 0)
@@ -286,13 +288,13 @@ public partial class RxS7
     }
 
     /// <summary>Writes the specified tags to the connected device in a multi-variable operation.</summary>
-    /// <remarks>This method performs a batch write operation, sending all tag values in a single request. If
-    /// any tag is invalid or the write operation fails for any tag, the method returns false. The operation is not
-    /// atomic; partial writes may occur if an error is encountered during the process.</remarks>
     /// <param name="tags">A read-only list of <see cref="Tag"/> objects representing the variables to write.
     /// Each tag must have a valid
     /// name, address, and new value. The list cannot be null or empty.</param>
     /// <returns>true if all tags are written successfully; otherwise, false.</returns>
+    /// <remarks>This method performs a batch write operation, sending all tag values in a single request. If
+    /// any tag is invalid or the write operation fails for any tag, the method returns false. The operation is not
+    /// atomic; partial writes may occur if an error is encountered during the process.</remarks>
     internal bool WriteMultiVar(IReadOnlyList<Tag> tags)
     {
         if (tags is null || tags.Count == 0)
@@ -311,8 +313,8 @@ public partial class RxS7
                 }
 
                 var request = S7MultiVar.BuildWriteVarRequest(items);
-                return TrySendMultiVarRequest(_socketRx, tags[0], request, receiveBuffer) &&
-                    AreMultiVarWriteResultsSuccessful(receiveBuffer, items.Count);
+                return TrySendMultiVarRequest(_socketRx, tags[0], request, receiveBuffer)
+                    && AreMultiVarWriteResultsSuccessful(receiveBuffer, items.Count);
             }
             catch (Exception ex)
             {

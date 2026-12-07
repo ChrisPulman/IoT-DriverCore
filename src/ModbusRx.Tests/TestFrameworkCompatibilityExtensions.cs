@@ -29,6 +29,7 @@ internal static class TestFrameworkCompatibilityExtensions
     /// <param name="task">The task to await.</param>
     /// <param name="timeout">The maximum wait duration.</param>
     /// <returns>A task representing the bounded wait.</returns>
+    /// <exception cref="TimeoutException">The task did not complete before the timeout.</exception>
     private static async Task WaitCoreAsync(Task task, TimeSpan timeout)
     {
         var timeoutTask = Task.Delay(timeout);

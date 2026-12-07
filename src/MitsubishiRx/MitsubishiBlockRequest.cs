@@ -15,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiBlockRequest record.</summary>
 /// <param name="WordBlocks">The WordBlocks parameter.</param>
 /// <param name="BitBlocks">The BitBlocks parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiBlockRequest: {ResolvedWordBlocks}")]
 public sealed record MitsubishiBlockRequest(
     IReadOnlyList<MitsubishiWordBlock>? WordBlocks = null,
     IReadOnlyList<MitsubishiBitBlock>? BitBlocks = null)

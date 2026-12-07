@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Serial.Tests;
 
 /// <summary>Tests for command/response message handling.</summary>
@@ -267,38 +269,22 @@ public sealed class SerialPortRxMessageHandlerTests
     /// <summary>Enqueues a pending request into the handler's private queue.</summary>
     /// <param name="handler">The message handler.</param>
     /// <param name="request">The pending request to enqueue.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void Enqueue(SerialPortRxMessageHandler handler, PendingRequest request) =>
-        PendingQueue(handler).Enqueue(request);
+        handler.RegisterPendingRequest(request);
 
     /// <summary>Returns the number of pending requests in the handler.</summary>
     /// <param name="handler">The message handler.</param>
     /// <returns>The number of pending requests.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static int PendingCount(SerialPortRxMessageHandler handler) =>
-        PendingQueue(handler).Count;
+        handler.PendingRequestCount;
 
-    /// <summary>Returns the handler's private pending request queue.</summary>
-    /// <param name="handler">The message handler.</param>
-    /// <returns>The pending request queue.</returns>
-    private static ConcurrentQueue<PendingRequest> PendingQueue(SerialPortRxMessageHandler handler)
-    {
-        var field = typeof(SerialPortRxMessageHandler).GetField(
-            "_pending",
-            BindingFlags.NonPublic | BindingFlags.Instance) ??
-            throw new InvalidOperationException("The pending request queue field was not found.");
-        return field.GetValue(handler) as ConcurrentQueue<PendingRequest> ??
-            throw new InvalidOperationException("The pending request queue has an unexpected type.");
-    }
-
-    /// <summary>Invokes the private line-processing method.</summary>
+    /// <summary>Invokes the internal line-processing method.</summary>
     /// <param name="handler">The message handler.</param>
     /// <param name="line">The line to process.</param>
     /// <param name="errorLines">The configured error prefixes.</param>
-    private static void InvokeLine(SerialPortRxMessageHandler handler, string line, params string[] errorLines)
-    {
-        var method = typeof(SerialPortRxMessageHandler).GetMethod(
-            "OnLineReceived",
-            BindingFlags.NonPublic | BindingFlags.Instance) ??
-            throw new InvalidOperationException("The line-processing method was not found.");
-        _ = method.Invoke(handler, [line, errorLines]);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InvokeLine(SerialPortRxMessageHandler handler, string line, params string[] errorLines) =>
+        handler.OnLineReceived(line, errorLines);
 }

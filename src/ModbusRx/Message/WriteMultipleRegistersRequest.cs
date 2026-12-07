@@ -17,6 +17,7 @@ namespace IoT.Driver.ModbusRx.Message;
 
 /// <summary>Provides WriteMultipleRegistersRequest functionality.</summary>
 /// <seealso cref="IModbusRequest" />
+[System.Diagnostics.DebuggerDisplay("WriteMultipleRegistersRequest: {ByteCount}")]
 public class WriteMultipleRegistersRequest : AbstractModbusMessageWithData<RegisterCollection>, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="WriteMultipleRegistersRequest"/> class.</summary>
@@ -78,10 +79,7 @@ public class WriteMultipleRegistersRequest : AbstractModbusMessageWithData<Regis
     public override int MinimumFrameSize => Seven;
 
     /// <inheritdoc/>
-    public override string ToString()
-    {
-        return $"Write {NumberOfPoints} holding registers starting at address {StartAddress}.";
-    }
+    public override string ToString() => $"Write {NumberOfPoints} holding registers starting at address {StartAddress}.";
 
     /// <inheritdoc/>
     public void ValidateResponse(IModbusMessage response)
@@ -90,15 +88,15 @@ public class WriteMultipleRegistersRequest : AbstractModbusMessageWithData<Regis
 
         if (StartAddress != typedResponse?.StartAddress)
         {
-            var msg = $"Unexpected start address in response. Expected {StartAddress}, " +
-                $"received {typedResponse?.StartAddress}.";
+            var msg = $"Unexpected start address in response. Expected {StartAddress}, "
+                + $"received {typedResponse?.StartAddress}.";
             throw new IOException(msg);
         }
 
         if (NumberOfPoints != typedResponse.NumberOfPoints)
         {
-            var msg = $"Unexpected number of points in response. Expected {NumberOfPoints}, " +
-                $"received {typedResponse.NumberOfPoints}.";
+            var msg = $"Unexpected number of points in response. Expected {NumberOfPoints}, "
+                + $"received {typedResponse.NumberOfPoints}.";
             throw new IOException(msg);
         }
     }

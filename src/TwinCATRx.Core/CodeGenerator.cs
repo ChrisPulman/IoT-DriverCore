@@ -16,6 +16,7 @@ namespace IoT.Driver.TwinCATRx.Core;
 #endif
 /// <summary>Code Generator.</summary>
 /// <seealso cref="ICodeGenerator"/>
+[System.Diagnostics.DebuggerDisplay("Symbols = {SymbolList.Count}")]
 public partial class CodeGenerator : ICodeGenerator
 {
     /// <summary>Stores the PLC array declaration prefix.</summary>
@@ -138,6 +139,7 @@ public partial class CodeGenerator : ICodeGenerator
     /// <summary>Initializes a new instance of the <see cref="CodeGenerator"/> class.</summary>
     /// <param name="errorHandler">An optional composable error sink for caught generation failures.</param>
     /// <param name="runtime">The replaceable native symbol operations.</param>
+    /// <exception cref="ArgumentNullException">The runtime is null.</exception>
     internal CodeGenerator(Action<Exception>? errorHandler, ICodeGeneratorRuntime runtime)
     {
         _errorHandler = errorHandler;
@@ -152,7 +154,7 @@ public partial class CodeGenerator : ICodeGenerator
     /// <summary>Converts a supported PLC scalar, string, or array type name to its CLR representation.</summary>
     /// <param name="plcType">Type of the PLC.</param>
     /// <returns>A Value.</returns>
-    /// <exception cref="Exception">
+    /// <exception cref="UnsuportedTypeException">
     /// This Type (" + PLCType + ")is not supported in this version, Please contact us for details of next version.
     /// </exception>
     public static string PLCToCSharpTypeConverter(string? plcType)
@@ -184,6 +186,7 @@ public partial class CodeGenerator : ICodeGenerator
     /// <summary>Creates a C# code file using the default TwinCAT version.</summary>
     /// <param name="selectedTN">The selected node.</param>
     /// <returns><c>true</c> when code was created.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateCSharpCode(INodeEmulator selectedTN) => CreateCSharpCode(selectedTN, false);
 
     /// <summary>Creates a C# code file based on the selected node structure.</summary>
@@ -192,16 +195,19 @@ public partial class CodeGenerator : ICodeGenerator
     /// <returns>
     /// Result as a Boolean.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateCSharpCode(INodeEmulator selectedTN, bool isTwinCat3) =>
         CreateCSharpCode(selectedTN, string.Empty, isTwinCat3);
 
     /// <summary>Creates a C# code file using default generation settings.</summary>
     /// <inheritdoc cref="CreateCSharpCode(INodeEmulator, string, bool, string)"/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateCSharpCode(INodeEmulator selectedTN, string fileName) =>
         CreateCSharpCode(selectedTN, fileName, false, CodeGeneratorDefaults.Namespace);
 
     /// <summary>Creates a C# code file using the default namespace.</summary>
     /// <inheritdoc cref="CreateCSharpCode(INodeEmulator, string, bool, string)"/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateCSharpCode(INodeEmulator selectedTN, string fileName, bool isTwinCat3) =>
         CreateCSharpCode(selectedTN, fileName, isTwinCat3, CodeGeneratorDefaults.Namespace);
 
@@ -239,11 +245,7 @@ public partial class CodeGenerator : ICodeGenerator
             using var writer = new StreamWriter(stream);
             using var codeProvider = new CSharpCodeProvider();
             var compileUnit = new CodeSnippetCompileUnit(sourceCode);
-            var options = new CodeGeneratorOptions
-            {
-                BracingStyle = "C",
-                IndentString = "   ",
-            };
+            var options = new CodeGeneratorOptions { BracingStyle = "C", IndentString = "   " };
             codeProvider.CreateGenerator(writer).GenerateCodeFromCompileUnit(compileUnit, writer, options);
             return true;
         }
@@ -257,11 +259,13 @@ public partial class CodeGenerator : ICodeGenerator
     /// <summary>Creates a C# code string using default generation settings.</summary>
     /// <param name="selectedTN">The selected node.</param>
     /// <returns>The generated code.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public string CreateCSharpCodeString(INodeEmulator? selectedTN) =>
         CreateCSharpCodeString(selectedTN, false, CodeGeneratorDefaults.Namespace);
 
     /// <summary>Creates a C# code string using the default namespace.</summary>
     /// <inheritdoc cref="CreateCSharpCodeString(INodeEmulator, bool, string)"/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public string CreateCSharpCodeString(INodeEmulator? selectedTN, bool isTwinCat3) =>
         CreateCSharpCodeString(selectedTN, isTwinCat3, CodeGeneratorDefaults.Namespace);
 
@@ -295,6 +299,7 @@ public partial class CodeGenerator : ICodeGenerator
     [RequiresDynamicCode("Emits and loads assemblies dynamically via Roslyn/Mono.Cecil.")]
     [RequiresUnreferencedCode("Dynamic compilation may access trimmed members.")]
 #endif
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateDll(INodeEmulator selectedTN) => CreateDll(selectedTN, false);
 
     /// <summary>Creates a DLL based on the selected node structure.</summary>
@@ -305,6 +310,7 @@ public partial class CodeGenerator : ICodeGenerator
     [RequiresDynamicCode("Emits and loads assemblies dynamically via Roslyn/Mono.Cecil.")]
     [RequiresUnreferencedCode("Dynamic compilation may access trimmed members.")]
 #endif
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateDll(INodeEmulator selectedTN, bool isTwinCat3) =>
         CreateDll(selectedTN, string.Empty, isTwinCat3);
 
@@ -314,6 +320,7 @@ public partial class CodeGenerator : ICodeGenerator
     [RequiresDynamicCode("Emits and loads assemblies dynamically via Roslyn/Mono.Cecil.")]
     [RequiresUnreferencedCode("Dynamic compilation may access trimmed members.")]
 #endif
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateDll(INodeEmulator? selectedTN, string fileName) =>
         CreateDll(selectedTN, fileName, false, CodeGeneratorDefaults.Namespace);
 
@@ -323,6 +330,7 @@ public partial class CodeGenerator : ICodeGenerator
     [RequiresDynamicCode("Emits and loads assemblies dynamically via Roslyn/Mono.Cecil.")]
     [RequiresUnreferencedCode("Dynamic compilation may access trimmed members.")]
 #endif
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool CreateDll(INodeEmulator? selectedTN, string fileName, bool isTwinCat3) =>
         CreateDll(selectedTN, fileName, isTwinCat3, CodeGeneratorDefaults.Namespace);
 
@@ -409,6 +417,7 @@ public partial class CodeGenerator : ICodeGenerator
     /// <returns>
     /// HashSet(Of NodeEmulator).
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public HashSet<INodeEmulator> LoadSymbols(string adsAddress) =>
         LoadSymbols(adsAddress, CodeGeneratorDefaults.AdsPort);
 
@@ -439,6 +448,7 @@ public partial class CodeGenerator : ICodeGenerator
     /// <param name="variable">The variable.</param>
     /// <param name="variableType">Type of the variable.</param>
     /// <returns>A Value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public object ReadSymbol(string adsAddress, int port, string variable, Type variableType) =>
         _runtime.ReadSymbol(adsAddress, port, variable, variableType);
 
@@ -470,27 +480,11 @@ public partial class CodeGenerator : ICodeGenerator
         return ret ?? new NodeEmulator();
     }
 
-    /// <summary>Releases unmanaged and optionally managed resources.</summary>
-    /// <param name="disposing">
-    /// <c>true</c> to release both managed and unmanaged resources; <c>false</c> to release only
-    /// unmanaged resources.
-    /// </param>
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!_disposedValue && disposing)
-        {
-            _runtime.Dispose();
-            SymbolList.Clear();
-        }
-
-        _disposedValue = true;
-    }
-
     /// <summary>Finds a child node by text.</summary>
     /// <param name="nodes">The nodes to search.</param>
     /// <param name="text">The text to match.</param>
     /// <returns>The matching node.</returns>
-    private static INodeEmulator? FindNode(IEnumerable<INodeEmulator>? nodes, string text)
+    internal static INodeEmulator? FindNode(IEnumerable<INodeEmulator>? nodes, string text)
     {
         if (nodes is null)
         {
@@ -506,5 +500,21 @@ public partial class CodeGenerator : ICodeGenerator
         }
 
         return null;
+    }
+
+    /// <summary>Releases unmanaged and optionally managed resources.</summary>
+    /// <param name="disposing">
+    /// <c>true</c> to release both managed and unmanaged resources; <c>false</c> to release only
+    /// unmanaged resources.
+    /// </param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!_disposedValue && disposing)
+        {
+            _runtime.Dispose();
+            SymbolList.Clear();
+        }
+
+        _disposedValue = true;
     }
 }

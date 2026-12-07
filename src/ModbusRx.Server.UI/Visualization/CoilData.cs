@@ -7,6 +7,7 @@ using ReactiveUI;
 namespace IoT.Driver.ModbusRx.Server.UI.Visualization;
 
 /// <summary>Data model for coil display using ReactiveUI.</summary>
+[System.Diagnostics.DebuggerDisplay("CoilData: {Address}")]
 public partial class CoilData : ReactiveObject
 {
     /// <summary>The current coil value.</summary>

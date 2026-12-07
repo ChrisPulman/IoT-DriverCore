@@ -95,6 +95,83 @@ internal sealed class TCPChannel : BaseChannel
         }
     }
 
+    /// <summary>Validates the fixed TCP header.</summary>
+    /// <param name="receivedData">The received bytes.</param>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
+    internal void ValidateTcpHeader(List<byte> receivedData)
+    {
+        var error = receivedData.Count switch
+        {
+            0 => $"{FailedToReceiveFinsMessagePrefix}{RemoteEndpoint}' - No Data was Received",
+            < TcpHeaderLength => $"{FailedToReceiveFinsTimeoutMessagePrefix}{RemoteEndpoint}'",
+            _ when receivedData[0] != 'F' || receivedData[1] != 'I'
+                   || receivedData[2] != 'N' || receivedData[3] != 'S' =>
+                $"{FailedToReceiveFinsMessagePrefix}{RemoteEndpoint}' - The TCP Header was Invalid",
+            _ => null,
+        };
+
+        _ = error is null ? 0 : throw new OmronPLCException(error);
+    }
+
+    /// <summary>Creates an Omron TCP error exception.</summary>
+    /// <param name="errorCode">The Omron TCP error code.</param>
+    /// <returns>The exception for the TCP error.</returns>
+    internal OmronPLCException CreateTcpErrorException(byte errorCode) => errorCode switch
+    {
+        1 => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The FINS Identifier (ASCII Code) was Invalid.")),
+        ProtocolConstants.Two => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The Data Length is too Long.")),
+        ProtocolConstants.Three => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The Command is not Supported.")),
+        ProtocolConstants.Twenty => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: All Connections are in Use.")),
+        ProtocolConstants.TwentyOne => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The Specified Node is already Connected.")),
+        ProtocolConstants.TwentyTwo => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: Attempt to Access a Protected Node from an Unspecified IP Address.")),
+        ProtocolConstants.TwentyThree => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The Client FINS Node Address is out of Range.")),
+        ProtocolConstants.TwentyFour => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: The same FINS Node Address is being used by the Client and Server.")),
+        ProtocolConstants.TwentyFive => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            " - Omron TCP Error: All the Node Addresses Available for Allocation have been Used.")),
+        _ => new OmronPLCException(BuildEndpointMessage(
+            FailedToReceiveFinsMessagePrefix,
+            $" - Omron TCP Error: Unknown Code '{errorCode}'")),
+    };
+
+    /// <summary>Validates the TCP payload.</summary>
+    /// <param name="receivedData">The received bytes.</param>
+    /// <param name="command">The TCP command.</param>
+    /// <param name="tcpMessageDataLength">The TCP message data length.</param>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
+    internal void ValidateTcpPayload(List<byte> receivedData, TcpCommandCode command, int tcpMessageDataLength)
+    {
+        var error = receivedData.Count switch
+        {
+            0 => BuildEndpointMessage(
+                FailedToReceiveFinsMessagePrefix,
+                " - No Data was Received after TCP Header"),
+            var count when count < tcpMessageDataLength =>
+                BuildEndpointMessage(FailedToReceiveFinsTimeoutMessagePrefix, string.Empty),
+            _ when command == TcpCommandCode.FINSFrame && receivedData[0] is not (0xC0 or 0xC1) =>
+                BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - The FINS Header was Invalid"),
+            _ => null,
+        };
+
+        _ = error is null ? 0 : throw new OmronPLCException(error);
+    }
+
     protected override async Task DestroyAndInitializeClientAsync(
         int timeout,
         CancellationToken cancellationToken)
@@ -152,8 +229,8 @@ internal sealed class TCPChannel : BaseChannel
             var startTimestamp = TimeProvider.GetUtcNow().UtcDateTime;
             var buffer = new byte[2000];
 
-            while (client.Connected && client.Available > 0 &&
-                   TimeProvider.GetUtcNow().UtcDateTime.Subtract(startTimestamp).TotalMilliseconds < timeout)
+            while (client.Connected && client.Available > 0
+                   && TimeProvider.GetUtcNow().UtcDateTime.Subtract(startTimestamp).TotalMilliseconds < timeout)
             {
                 try
                 {
@@ -209,13 +286,7 @@ internal sealed class TCPChannel : BaseChannel
     private static ReadOnlyMemory<byte> BuildFinsTcpMessage(TcpCommandCode command, ReadOnlyMemory<byte> message)
     {
         // FINS Message Identifier
-        var tcpMessage = new List<byte>
-        {
-            (byte)'F',
-            (byte)'I',
-            (byte)'N',
-            (byte)'S',
-        };
+        var tcpMessage = new List<byte> { (byte)'F', (byte)'I', (byte)'N', (byte)'S', };
 
         // Length of Message
         var length = BitConverter.GetBytes(
@@ -271,6 +342,7 @@ internal sealed class TCPChannel : BaseChannel
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>receiveResult.Message.Length &lt; 8</c>.</exception>
     private async Task InitializeClientAsync(int timeout, CancellationToken cancellationToken)
     {
         _client = new(RemoteHost, Port);
@@ -344,6 +416,7 @@ internal sealed class TCPChannel : BaseChannel
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>_client</c> is <see langword="null"/>.</exception>
     private async Task<SendMessageResult> SendTcpCommandAsync(
         TcpCommandCode command,
         ReadOnlyMemory<byte> message,
@@ -377,11 +450,7 @@ internal sealed class TCPChannel : BaseChannel
             throw new OmronPLCException($"{FailedToSendFinsMessagePrefix}{RemoteEndpoint}'", e);
         }
 
-        return new SendMessageResult
-        {
-            Bytes = bytes,
-            Packets = packets,
-        };
+        return new SendMessageResult { Bytes = bytes, Packets = packets, };
     }
 
     /// <summary>Initializes a new instance of the <see cref="ReceiveTcpCommandAsync"/> class.</summary>
@@ -389,6 +458,7 @@ internal sealed class TCPChannel : BaseChannel
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>_client</c> is <see langword="null"/>.</exception>
     private async Task<ReceiveMessageResult> ReceiveTcpCommandAsync(
         TcpCommandCode command,
         int timeout,
@@ -439,34 +509,13 @@ internal sealed class TCPChannel : BaseChannel
         await ReadUntilCountAsync(client, state, tcpMessageDataLength, timeout, cancellationToken);
         ValidateTcpPayload(state.Data, command, tcpMessageDataLength);
 
-        return new ReceiveMessageResult
-        {
-            Bytes = state.Bytes,
-            Packets = state.Packets,
-            Message = state.Data.ToArray(),
-        };
-    }
-
-    /// <summary>Validates the fixed TCP header.</summary>
-    /// <param name="receivedData">The received bytes.</param>
-    private void ValidateTcpHeader(List<byte> receivedData)
-    {
-        var error = receivedData.Count switch
-        {
-            0 => $"{FailedToReceiveFinsMessagePrefix}{RemoteEndpoint}' - No Data was Received",
-            < TcpHeaderLength => $"{FailedToReceiveFinsTimeoutMessagePrefix}{RemoteEndpoint}'",
-            _ when receivedData[0] != 'F' || receivedData[1] != 'I' ||
-                   receivedData[2] != 'N' || receivedData[3] != 'S' =>
-                $"{FailedToReceiveFinsMessagePrefix}{RemoteEndpoint}' - The TCP Header was Invalid",
-            _ => null,
-        };
-
-        _ = error is null ? 0 : throw new OmronPLCException(error);
+        return new ReceiveMessageResult { Bytes = state.Bytes, Packets = state.Packets, Message = state.Data.ToArray(), };
     }
 
     /// <summary>Gets the TCP message data length from the header.</summary>
     /// <param name="receivedData">The received bytes.</param>
     /// <returns>The TCP message data length.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>tcpMessageDataLength is &lt;= 0 or &gt; short.MaxValue</c>.</exception>
     private int GetTcpMessageDataLength(List<byte> receivedData)
     {
         var lengthBytes = new byte[] { receivedData[7], receivedData[6], receivedData[5], receivedData[4] };
@@ -492,46 +541,10 @@ internal sealed class TCPChannel : BaseChannel
         throw CreateTcpErrorException(receivedData[15]);
     }
 
-    /// <summary>Creates an Omron TCP error exception.</summary>
-    /// <param name="errorCode">The Omron TCP error code.</param>
-    /// <returns>The exception for the TCP error.</returns>
-    private OmronPLCException CreateTcpErrorException(byte errorCode) => errorCode switch
-    {
-        1 => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The FINS Identifier (ASCII Code) was Invalid.")),
-        ProtocolConstants.Two => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The Data Length is too Long.")),
-        ProtocolConstants.Three => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The Command is not Supported.")),
-        ProtocolConstants.Twenty => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: All Connections are in Use.")),
-        ProtocolConstants.TwentyOne => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The Specified Node is already Connected.")),
-        ProtocolConstants.TwentyTwo => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: Attempt to Access a Protected Node from an Unspecified IP Address.")),
-        ProtocolConstants.TwentyThree => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The Client FINS Node Address is out of Range.")),
-        ProtocolConstants.TwentyFour => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: The same FINS Node Address is being used by the Client and Server.")),
-        ProtocolConstants.TwentyFive => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            " - Omron TCP Error: All the Node Addresses Available for Allocation have been Used.")),
-        _ => new OmronPLCException(BuildEndpointMessage(
-            FailedToReceiveFinsMessagePrefix,
-            $" - Omron TCP Error: Unknown Code '{errorCode}'")),
-    };
-
     /// <summary>Validates the TCP command bytes.</summary>
     /// <param name="receivedData">The received bytes.</param>
     /// <param name="command">The expected command.</param>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
     private void ValidateTcpCommand(List<byte> receivedData, TcpCommandCode command)
     {
         if (receivedData[8] == 0 && receivedData[9] == 0 && receivedData[10] == 0 && receivedData[11] == (byte)command)
@@ -547,11 +560,12 @@ internal sealed class TCPChannel : BaseChannel
     /// <summary>Validates the minimum FINS frame length.</summary>
     /// <param name="command">The TCP command.</param>
     /// <param name="tcpMessageDataLength">The TCP message data length.</param>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
     private void ValidateFinsFrameLength(TcpCommandCode command, int tcpMessageDataLength)
     {
-        if (command != TcpCommandCode.FINSFrame ||
-            tcpMessageDataLength >= FINSResponse.HeaderLength + FINSResponse.CommandLength +
-                FINSResponse.ResponseCodeLength)
+        if (command != TcpCommandCode.FINSFrame
+            || tcpMessageDataLength >= FINSResponse.HeaderLength + FINSResponse.CommandLength
+                + FINSResponse.ResponseCodeLength)
         {
             return;
         }
@@ -559,27 +573,6 @@ internal sealed class TCPChannel : BaseChannel
         throw new OmronPLCException(BuildEndpointMessage(
             FailedToReceiveFinsMessagePrefix,
             " - The TCP Message Length was too short for a FINS Frame"));
-    }
-
-    /// <summary>Validates the TCP payload.</summary>
-    /// <param name="receivedData">The received bytes.</param>
-    /// <param name="command">The TCP command.</param>
-    /// <param name="tcpMessageDataLength">The TCP message data length.</param>
-    private void ValidateTcpPayload(List<byte> receivedData, TcpCommandCode command, int tcpMessageDataLength)
-    {
-        var error = receivedData.Count switch
-        {
-            0 => BuildEndpointMessage(
-                FailedToReceiveFinsMessagePrefix,
-                " - No Data was Received after TCP Header"),
-            var count when count < tcpMessageDataLength =>
-                BuildEndpointMessage(FailedToReceiveFinsTimeoutMessagePrefix, string.Empty),
-            _ when command == TcpCommandCode.FINSFrame && receivedData[0] is not (0xC0 or 0xC1) =>
-                BuildEndpointMessage(FailedToReceiveFinsMessagePrefix, " - The FINS Header was Invalid"),
-            _ => null,
-        };
-
-        _ = error is null ? 0 : throw new OmronPLCException(error);
     }
 
     /// <summary>Creates a PLC endpoint-specific error message.</summary>

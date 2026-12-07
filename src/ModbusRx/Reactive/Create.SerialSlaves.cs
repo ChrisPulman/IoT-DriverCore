@@ -24,6 +24,7 @@ public static partial class Create
     /// <param name="settings">The serial slave settings.</param>
     /// <param name="slaveFactory">Creates the protocol-specific slave.</param>
     /// <returns>An observable sequence of serial slaves.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<ModbusSerialSlave> SerialSlave(
         SerialSlaveSettings settings,
         Func<byte, SerialPortRx, ModbusSerialSlave> slaveFactory) =>
@@ -112,21 +113,17 @@ public static partial class Create
 
     /// <summary>Validates a serial port name.</summary>
     /// <param name="port">The COM port.</param>
-    private static void ValidateSerialPort(string port)
-    {
-        _ = string.IsNullOrWhiteSpace(port)
-            ? throw new ArgumentOutOfRangeException(nameof(port))
-            : port;
-    }
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="port"/> is outside the supported range.</exception>
+    private static void ValidateSerialPort(string port) => _ = string.IsNullOrWhiteSpace(port)
+        ? throw new ArgumentOutOfRangeException(nameof(port))
+        : port;
 
     /// <summary>Validates a Modbus unit identifier.</summary>
     /// <param name="unitId">The Modbus unit identifier.</param>
-    private static void ValidateUnitId(byte unitId)
-    {
-        _ = unitId is < 1 or > TwoHundredFortySeven
-            ? throw new ArgumentOutOfRangeException(nameof(unitId))
-            : unitId;
-    }
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="unitId"/> is outside the supported range.</exception>
+    private static void ValidateUnitId(byte unitId) => _ = unitId is < 1 or > TwoHundredFortySeven
+        ? throw new ArgumentOutOfRangeException(nameof(unitId))
+        : unitId;
 
     /// <summary>Stores immutable serial slave settings.</summary>
     /// <param name="port">The COM port.</param>

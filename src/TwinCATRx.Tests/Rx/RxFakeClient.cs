@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using IoT.Driver.TwinCATRx;
 using IoT.Driver.TwinCATRx.Core;
 
@@ -103,21 +104,23 @@ internal sealed class RxFakeClient : IRxTcAdsClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable) => Read(variable, null, null);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, string? id) => Read(variable, null, id);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, int? arrayLength) => Read(variable, arrayLength, null);
 
     /// <inheritdoc/>
-    public void Read(string variable, int? arrayLength, string? id)
-    {
-        ReadCalls.Add((variable, arrayLength, id));
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Read(string variable, int? arrayLength, string? id) => ReadCalls.Add((variable, arrayLength, id));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(string variable, object value) => Write(variable, value, null);
 
     /// <inheritdoc/>

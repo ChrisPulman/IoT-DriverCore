@@ -13,6 +13,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides WriteMultipleRegistersResponse functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("WriteMultipleRegistersResponse: {NumberOfPoints}")]
 public class WriteMultipleRegistersResponse : AbstractModbusMessage, IModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="WriteMultipleRegistersResponse"/> class.</summary>

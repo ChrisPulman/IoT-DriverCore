@@ -28,6 +28,9 @@ public sealed class RxS7ProtocolPathDeterministicCoverageTests
     /// <summary>Defines the fixed array length used by the protocol tests.</summary>
     private const int ArrayLength = 2;
 
+    /// <summary>Defines the number of successive connection subscriptions exercised by the regression test.</summary>
+    private const int ConnectionObservationCount = 32;
+
     /// <summary>Defines the byte width of a counter value.</summary>
     private const int CounterByteLength = 2;
 
@@ -211,6 +214,30 @@ public sealed class RxS7ProtocolPathDeterministicCoverageTests
         await VerifyDbTypedReadsAsync(plc, cancellation.Token);
         await VerifyAreaTypedReadsAsync(plc, cancellation.Token);
         await VerifySpecialTypedReadsAsync(plc, cancellation.Token);
+    }
+
+    /// <summary>Verifies additional connection observers do not disrupt an established PLC session.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task ConnectionObserversDoNotDisruptEstablishedReadsAsync()
+    {
+        using var server = new MockServer { DefaultDb1Size = DatabaseSize };
+        await TUnitAssert.That(server.Start()).IsEqualTo(0);
+        byte[] expected = [0x12, 0x34];
+        server.Memory!.Write(S7MemoryArea.DataBlock, 1, 0, expected);
+        using var plc = CreatePlc();
+        await WaitUntilConnectedAsync(plc);
+        using var cancellation = new CancellationTokenSource(OperationTimeout);
+
+        for (var iteration = 0; iteration < ConnectionObservationCount; iteration++)
+        {
+            var name = $"ObservedBytes{iteration}";
+            RegisterTag<byte[]>(plc, name, FirstDataBlockByteAddress, ArrayLength);
+            bool? observedConnection = null;
+            using var subscription = plc.IsConnected.Subscribe(connected => observedConnection = connected);
+            await TUnitAssert.That(observedConnection).IsTrue();
+            await VerifyReadValueAsync(plc, name, expected, cancellation.Token);
+        }
     }
 
     /// <summary>Verifies signed counter arrays retain their declared signed element type.</summary>
@@ -469,13 +496,13 @@ public sealed class RxS7ProtocolPathDeterministicCoverageTests
     private static bool AllMemoryWritesCompleted(MockServer server)
     {
         var memory = server.Memory!;
-        return memory.Read(S7MemoryArea.Input, 0, 0, 1)[0] == InputByteValue &&
-            memory.Read(S7MemoryArea.Output, 0, 0, 1)[0] == OutputByteValue &&
-            memory.Read(S7MemoryArea.Memory, 0, 0, 1)[0] == MarkerByteValue &&
-            (memory.Read(S7MemoryArea.Input, 0, 1, 1)[0] & InputBitMask) != 0 &&
-            (memory.Read(S7MemoryArea.Output, 0, 1, 1)[0] & OutputBitMask) != 0 &&
-            (memory.Read(S7MemoryArea.Memory, 0, 1, 1)[0] & MarkerBitMask) != 0 &&
-            (memory.Read(S7MemoryArea.DataBlock, 1, 0, 1)[0] & DatabaseBitMask) != 0;
+        return memory.Read(S7MemoryArea.Input, 0, 0, 1)[0] == InputByteValue
+            && memory.Read(S7MemoryArea.Output, 0, 0, 1)[0] == OutputByteValue
+            && memory.Read(S7MemoryArea.Memory, 0, 0, 1)[0] == MarkerByteValue
+            && (memory.Read(S7MemoryArea.Input, 0, 1, 1)[0] & InputBitMask) != 0
+            && (memory.Read(S7MemoryArea.Output, 0, 1, 1)[0] & OutputBitMask) != 0
+            && (memory.Read(S7MemoryArea.Memory, 0, 1, 1)[0] & MarkerBitMask) != 0
+            && (memory.Read(S7MemoryArea.DataBlock, 1, 0, 1)[0] & DatabaseBitMask) != 0;
     }
 
     /// <summary>Registers tags covering every typed read branch.</summary>
@@ -635,7 +662,7 @@ public sealed class RxS7ProtocolPathDeterministicCoverageTests
     private static async Task VerifyReadAsync<T>(RxS7 plc, string name, CancellationToken cancellationToken)
     {
         var value = await plc.ReadAsync(new LogicalTagKey<T>(name), cancellationToken);
-        await TUnitAssert.That(value is not null).IsTrue();
+        await TUnitAssert.That(value is not null).IsTrue().Because($"read {name}");
     }
 
     /// <summary>Reads and verifies one registered tag equals an expected value.</summary>

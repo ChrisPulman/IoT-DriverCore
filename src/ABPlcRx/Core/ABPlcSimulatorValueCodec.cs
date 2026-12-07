@@ -31,12 +31,11 @@ internal static class ABPlcSimulatorValueCodec
     /// <typeparam name="T">The scalar type.</typeparam>
     /// <param name="value">The value.</param>
     /// <returns>The encoded bytes.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value is null</c>.</exception>
+    /// <exception cref="NotSupportedException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static byte[] Encode<T>(T value)
     {
-        if (value is null)
-        {
-            throw new ArgumentNullException(nameof(value));
-        }
+        ArgumentExceptionHelper.ThrowIfNull<object>(value, nameof(value));
 
         return value switch
         {
@@ -65,6 +64,7 @@ internal static class ABPlcSimulatorValueCodec
     /// <typeparam name="T">The scalar type.</typeparam>
     /// <param name="bytes">The encoded bytes.</param>
     /// <returns>The decoded value.</returns>
+    /// <exception cref="NotSupportedException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static T Decode<T>(byte[] bytes)
     {
         ArgumentExceptionHelper.ThrowIfNull(bytes, nameof(bytes));
@@ -108,6 +108,7 @@ internal static class ABPlcSimulatorValueCodec
     /// <param name="minimumLength">The required byte count.</param>
     /// <param name="reader">The reader.</param>
     /// <returns>The decoded value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>bytes.Length &lt; minimumLength</c>.</exception>
     private static T Read<T>(byte[] bytes, int minimumLength, SpanReader<T> reader)
     {
         if (bytes.Length < minimumLength)
@@ -122,6 +123,7 @@ internal static class ABPlcSimulatorValueCodec
     /// <summary>Encodes a Logix string.</summary>
     /// <param name="value">The string.</param>
     /// <returns>The fixed-size string buffer.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>payload.Length &gt; MaximumStringLength</c>.</exception>
     private static byte[] EncodeString(string value)
     {
         var payload = Encoding.UTF8.GetBytes(value);
@@ -141,6 +143,7 @@ internal static class ABPlcSimulatorValueCodec
     /// <summary>Decodes a Logix string.</summary>
     /// <param name="bytes">The string buffer.</param>
     /// <returns>The string.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>length is &lt; 0 or &gt; MaximumStringLength || bytes.Length &lt; sizeof(int) + length</c>.</exception>
     private static string DecodeString(byte[] bytes)
     {
         var length = Read(bytes, sizeof(int), BinaryPrimitives.ReadInt32LittleEndian);

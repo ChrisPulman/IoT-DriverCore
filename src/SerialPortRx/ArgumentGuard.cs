@@ -13,8 +13,5 @@ internal static class ArgumentGuard
     /// <exception cref="ArgumentNullException"><paramref name="value"/> is null.</exception>
     internal static void ThrowIfNull(
         [System.Diagnostics.CodeAnalysis.NotNull] object? value,
-        string parameterName)
-    {
-        _ = value ?? throw new ArgumentNullException(parameterName);
-    }
+        string parameterName) => _ = value ?? throw new ArgumentNullException(parameterName);
 }

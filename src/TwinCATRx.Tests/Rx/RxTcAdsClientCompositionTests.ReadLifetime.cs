@@ -38,14 +38,18 @@ public sealed partial class RxTcAdsClientCompositionTests
 #endif
     public async Task Retry_Resets_Pause_And_Honors_Observer_ReentrancyAsync(string reaction, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         const int resetPublicationCount = 2;
         const int reentrantPausePublicationCount = 3;
         var original = new FakeAdsClient { Port = TwinCat3Port };
         var replacement = new FakeAdsClient { Port = TwinCat3Port };
         using var platform = new FakePlatform(original);
         using var client = new RxTcAdsClient(TimeProvider.System, platform);
-        client.Connect(new Settings { Port = TwinCat3Port });
-        await DriveInitializationWithoutDelaysAsync(client, platform.Ticks, cancellationToken);
+        client.Settings = new Settings { Port = TwinCat3Port };
+        client.ActivateLocalConnection();
+        using var subscription = new CompositeDisposable();
+        client.InitializationSubscription = subscription;
+        _ = original.DisposeWith(client.ConnectionResources!);
         client.Pause(TimeSpan.FromHours(1));
         var states = new List<bool>();
         using var pauses = LeanBridge.SubscribeTo(client.IsPausedObservable, paused =>
@@ -78,8 +82,7 @@ public sealed partial class RxTcAdsClientCompositionTests
             return replacement;
         };
         using var observer = new Signal<Unit>();
-        var subscription = ClientConnectionTestState.Get<IDisposable>(client, "_plcCleanup");
-        using var retry = (IDisposable)ClientConnectionTestState.Invoke(client, "InitializeConnection", observer, subscription)!;
+        using var retry = client.ExecuteInConnectionContext(() => client.InitializeConnection(observer, subscription));
 
         await TUnitAssert.That(client.IsPaused).IsEqualTo(reaction is PauseReaction or RetirementPauseReaction);
         await TUnitAssert.That(states.Count).IsEqualTo(reaction == PauseReaction ? reentrantPausePublicationCount : resetPublicationCount);
@@ -87,6 +90,68 @@ public sealed partial class RxTcAdsClientCompositionTests
         await TUnitAssert.That(states[1]).IsEqualTo(reaction == RetirementPauseReaction);
         await TUnitAssert.That(created).IsEqualTo(reaction == "disconnect" ? 0 : 1);
         await TUnitAssert.That(original.Disposed.Task.IsCompleted).IsTrue();
+    }
+
+    /// <summary>Verifies retirement can pause the replacement after an old operation finishes.</summary>
+    /// <param name="cancellationToken">The test timeout token.</param>
+    /// <returns>The test task.</returns>
+    [Test]
+    [Timeout(60_000)]
+#if NET9_0_OR_GREATER
+    [RequiresDynamicCode("Exercises composed PLC initialization.")]
+    [RequiresUnreferencedCode("Exercises composed PLC initialization.")]
+#endif
+    public async Task Retry_Honors_Pause_From_Deferred_RetirementAsync(CancellationToken cancellationToken)
+    {
+        var original = new FakeAdsClient { Port = TwinCat3Port };
+        var replacement = new FakeAdsClient { Port = TwinCat3Port };
+        using var platform = new FakePlatform(original);
+        using var client = new RxTcAdsClient(TimeProvider.System, platform);
+        client.Settings = new Settings { Port = TwinCat3Port };
+        client.ActivateLocalConnection();
+        using var subscription = new CompositeDisposable();
+        client.InitializationSubscription = subscription;
+        _ = original.DisposeWith(client.ConnectionResources!);
+        _ = new RetirementPause(client).DisposeWith(client.ConnectionResources!);
+        client.Pause(TimeSpan.FromHours(1));
+
+        var states = new ConcurrentQueue<bool>();
+        var entered = CreatePublicationSource();
+        using var release = new ManualResetEventSlim();
+        var blockNext = 0;
+        using var pauses = LeanBridge.SubscribeTo(client.IsPausedObservable, paused =>
+        {
+            states.Enqueue(paused);
+            if (paused && Interlocked.Exchange(ref blockNext, 0) == 1)
+            {
+                _ = entered.TrySetResult(true);
+                if (!release.Wait(PublicationTimeout, cancellationToken))
+                {
+                    throw new TimeoutException("The controlled pause observer was not released.");
+                }
+            }
+        });
+        platform.AdsClientFactory = () => replacement;
+        _ = Interlocked.Exchange(ref blockNext, 1);
+        var pauseTask = Task.Run(() => client.Pause(TimeSpan.FromHours(1)), cancellationToken);
+        try
+        {
+            await TUnitAssert.That(await WaitForReadPublicationAsync(entered.Task, cancellationToken)).IsTrue();
+            using var observer = new Signal<Unit>();
+            using var retry = client.ExecuteInConnectionContext(() => client.InitializeConnection(observer, subscription));
+            await TUnitAssert.That(original.Disposed.Task.IsCompleted).IsFalse();
+            await TUnitAssert.That(client.IsPaused).IsFalse();
+            release.Set();
+            await AwaitReadLifecycleOperationAsync(pauseTask, cancellationToken);
+            await TUnitAssert.That(original.Disposed.Task.IsCompleted).IsTrue();
+            await TUnitAssert.That(client.IsPaused).IsTrue();
+            await AssertDeferredRetirementPublicationsAsync(states);
+        }
+        finally
+        {
+            release.Set();
+            await AwaitReadLifecycleOperationAsync(pauseTask, CancellationToken.None);
+        }
     }
 
     /// <summary>Verifies an observer continuation uses the replacement connection for public requests.</summary>
@@ -113,7 +178,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         var releaseContinuation = CreatePublicationSource();
         var freshPublication = CreatePublicationSource();
         var freshWrite = CreatePublicationSource();
-        Task continuation = Task.CompletedTask;
+        var continuation = Task.CompletedTask;
         using var writeSubscription = LeanBridge.SubscribeTo(client.OnWrite, id =>
         {
             if (id != "Success,continued-write")
@@ -174,7 +239,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         platform.AddSymbol(ValueSymbolName, "DINT", DataTypeCategory.Primitive);
         var settings = new Settings { Port = TwinCat3Port };
         settings.WriteVariables.Add(new WriteVariable(ValueVariable));
-        using var client = new RxTcAdsClient(TimeProvider.System, platform);
+        var client = new RxTcAdsClient(TimeProvider.System, platform);
         var observerReturned = CreatePublicationSource();
         var errors = new ConcurrentQueue<Exception>();
         using var errorSubscription = LeanBridge.SubscribeTo(client.ErrorReceived, errors.Enqueue);
@@ -202,6 +267,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         await TUnitAssert.That(client.Connected).IsFalse();
         await TUnitAssert.That(client.IsDisposed).IsEqualTo(dispose);
         await TUnitAssert.That(errors).IsEmpty();
+        client.Dispose();
     }
 
     /// <summary>Verifies late native reads cannot outlive their connection's publication rights.</summary>
@@ -272,6 +338,20 @@ public sealed partial class RxTcAdsClientCompositionTests
         await TUnitAssert.That(errors).IsEmpty();
     }
 
+    /// <summary>Checks the pause and reset notifications around deferred retirement.</summary>
+    /// <param name="states">The observed pause states.</param>
+    /// <returns>The assertion task.</returns>
+    private static async Task AssertDeferredRetirementPublicationsAsync(ConcurrentQueue<bool> states)
+    {
+        const int expectedPublicationCount = 4;
+        var publications = states.ToArray();
+        await TUnitAssert.That(publications.Length).IsEqualTo(expectedPublicationCount);
+        await TUnitAssert.That(publications[0]).IsTrue();
+        await TUnitAssert.That(publications[1]).IsTrue();
+        await TUnitAssert.That(publications[2]).IsFalse();
+        await TUnitAssert.That(publications[3]).IsTrue();
+    }
+
     /// <summary>Issues public requests after the replacement connection is ready.</summary>
     /// <param name="requests">The public requests to issue.</param>
     /// <param name="release">The replacement connection signal.</param>
@@ -297,6 +377,8 @@ public sealed partial class RxTcAdsClientCompositionTests
     /// <param name="failRead">Whether the read fails after release.</param>
     /// <param name="cancellationToken">The test timeout token.</param>
     /// <returns>The read payload.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>!releaseRead.Wait(PublicationTimeout, cancellationToken)</c>.</exception>
+    /// <exception cref="IOException">Thrown when <c>failRead</c>.</exception>
     private static int PerformBlockedRead(
         ManualResetEventSlim releaseRead,
         TaskCompletionSource<bool> enteredRead,
@@ -464,6 +546,7 @@ public sealed partial class RxTcAdsClientCompositionTests
     private sealed class RetirementPause(RxTcAdsClient client) : IDisposable
     {
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => client.Pause(TimeSpan.FromHours(1));
     }
 }

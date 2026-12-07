@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace IoT.Driver.Core;
 
 /// <summary>Describes an immutable logical PLC tag.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTag: {Name}")]
 public sealed class LogicalTag
 {
     /// <summary>Initializes a new instance of the <see cref="LogicalTag"/> class with required fields only.</summary>
@@ -23,6 +24,8 @@ public sealed class LogicalTag
     /// <param name="address">The protocol-specific PLC address; whitespace is trimmed.</param>
     /// <param name="dataType">The logical data type; whitespace is trimmed.</param>
     /// <param name="options">The optional tag settings.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>options is null</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>!Enum.IsDefined(typeof(LogicalTagAccessMode), options.AccessMode)</c>.</exception>
     public LogicalTag(string name, string address, string dataType, LogicalTagOptions options)
     {
         if (options is null)
@@ -86,14 +89,7 @@ public sealed class LogicalTag
         var accessMode = AccessMode;
         var scanInterval = ScanInterval;
 
-        return new()
-        {
-            GroupName = groupName,
-            Description = description,
-            Metadata = metadata,
-            AccessMode = accessMode,
-            ScanInterval = scanInterval,
-        };
+        return new() { GroupName = groupName, Description = description, Metadata = metadata, AccessMode = accessMode, ScanInterval = scanInterval, };
     }
 
     /// <summary>Returns a copy of this tag with a different address.</summary>
@@ -118,6 +114,7 @@ public sealed class LogicalTag
     /// <param name="value">The string to validate.</param>
     /// <param name="parameterName">The name of the source parameter, used in the exception message.</param>
     /// <returns>The trimmed, non-empty string.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(value)</c>.</exception>
     internal static string Required(string value, string parameterName)
     {
         if (string.IsNullOrWhiteSpace(value))

@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Describes a PLC symbol and its native symbolic access path.</summary>
+[System.Diagnostics.DebuggerDisplay("S7Symbol: {Path}")]
 public sealed class S7Symbol
 {
     /// <summary>The array lower bounds.</summary>

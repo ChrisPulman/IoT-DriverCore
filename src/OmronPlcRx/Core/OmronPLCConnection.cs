@@ -94,6 +94,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="controllerModel">The controller model.</param>
     /// <param name="controllerVersion">The controller version.</param>
     /// <param name="isInitialized">A value indicating whether the connection starts initialized.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>options.Timeout &lt;= 0</c>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <c>channel</c> is <see langword="null"/>.</exception>
     internal OmronPLCConnection(
         OmronConnectionOptions options,
         BaseChannel channel,
@@ -140,10 +142,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     }
 
     /// <inheritdoc />
-    void IDisposable.Dispose()
-    {
-        Dispose();
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    void IDisposable.Dispose() => Dispose();
 
     /// <summary>Gets the local node id value.</summary>
     internal byte LocalNodeID { get; }
@@ -225,6 +225,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <summary>Initializes the communication channel and queries controller information.</summary>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
+    /// <exception cref="System.Net.Sockets.SocketException">The operation reports System.Net.Sockets.SocketException.</exception>
     internal async Task InitializeAsync(CancellationToken cancellationToken)
     {
         lock (_isInitializedLock)
@@ -267,6 +269,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     }
 
     /// <summary>Releases the connection and its transport resources.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void Dispose()
     {
         Channel.Dispose();
@@ -282,6 +285,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The bit memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The read bit result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<ReadBitsResult> ReadBitAsync(
         ushort address,
         byte bitIndex,
@@ -296,6 +300,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The bit memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The read bits result including values and transmission metrics.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>startBitIndex + length &gt; ProtocolConstants.Sixteen</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>!ValidateBitDataType(dataType)</c>.</exception>
     internal async Task<ReadBitsResult> ReadBitsAsync(
         ushort address,
         byte startBitIndex,
@@ -351,6 +357,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The word memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The read words result including values and transmission metrics.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<ReadWordsResult> ReadWordAsync(
         ushort address,
         MemoryWordDataType dataType,
@@ -363,6 +370,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The word memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The read words result including values and transmission metrics.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>!ValidateWordDataType(dataType)</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>!ValidateWordStartAddress(startAddress, length, dataType)</c>.</exception>
     internal async Task<ReadWordsResult> ReadWordsAsync(
         ushort startAddress,
         ushort length,
@@ -412,6 +421,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The bit memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The write bits result containing transmission metrics.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<WriteBitsResult> WriteBitAsync(
         bool value,
         ushort address,
@@ -458,6 +468,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The word memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The write words result containing transmission metrics.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<WriteWordsResult> WriteWordAsync(
         short value,
         ushort address,
@@ -471,6 +482,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="dataType">The word memory area.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The write words result containing transmission metrics.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>values.Length == 0</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>!ValidateWordDataType(dataType)</c>.</exception>
     internal async Task<WriteWordsResult> WriteWordsAsync(
         short[] values,
         ushort startAddress,
@@ -554,6 +567,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="newDateTime">The new date and time.</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The write clock result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         CancellationToken cancellationToken) =>
@@ -564,6 +578,8 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <param name="newDayOfWeek">The day of week (0-6).</param>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The write clock result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>newDateTime &lt; minDateTime</c>.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal async Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         int newDayOfWeek,
@@ -611,6 +627,7 @@ internal sealed partial class OmronPLCConnection : IDisposable
     /// <summary>Read the PLC scan cycle time statistics.</summary>
     /// <param name="cancellationToken">A token to cancel the request.</param>
     /// <returns>The read cycle time result with minimum/maximum/average values.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>IsNSeries &amp;&amp; PlcType != PlcType.NJ101 &amp;&amp; PlcType != PlcType.NJ301 &amp;&amp; PlcType != PlcType.NJ501</c>.</exception>
     internal async Task<ReadCycleTimeResult> ReadCycleTimeAsync(CancellationToken cancellationToken)
     {
         ThrowIfNotInitialized();

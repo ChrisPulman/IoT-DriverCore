@@ -163,11 +163,7 @@ public class S7PlcRxBasicTests
         using var timeoutCancellation = new CancellationTokenSource();
         var timeoutTask = Task.Delay(TagMutationTimeoutMilliseconds, timeoutCancellation.Token);
         var completedTask = await Task.WhenAny(addTask, timeoutTask);
-#if NETFRAMEWORK
-        timeoutCancellation.Cancel();
-#else
         await timeoutCancellation.CancelAsync();
-#endif
 
         // Assert
         await Assert.That(completedTask, Is.SameAs(addTask));

@@ -138,11 +138,7 @@ internal sealed class S7SymbolicSubscriptionStream<T> : IAsyncDisposable
         {
             try
             {
-#if NET8_0_OR_GREATER
                 await _lifetime.CancelAsync().ConfigureAwait(false);
-#else
-                _lifetime.Cancel();
-#endif
                 _ = _activation.TrySetResult(0);
                 await _pump.ConfigureAwait(false);
                 _lifetime.Dispose();
@@ -175,6 +171,7 @@ internal sealed class S7SymbolicSubscriptionStream<T> : IAsyncDisposable
     /// <summary>Handles the read all.</summary>
     /// <param name="ct">The ct.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>Interlocked.Exchange(ref _enumerated, 1) != 0</c>.</exception>
     internal async IAsyncEnumerable<T> ReadAll([EnumeratorCancellation] CancellationToken ct = default)
     {
         if (Interlocked.Exchange(ref _enumerated, 1) != 0)
@@ -216,6 +213,7 @@ internal sealed class S7SymbolicSubscriptionStream<T> : IAsyncDisposable
     /// <summary>Observes the session terminal receive error.</summary>
     /// <param name="sender">The failed session.</param>
     /// <param name="args">The terminal connection error.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void OnConnectionClosed(object? sender, S7PlusSessionClosedEventArgs args) => Fail(args.Exception);
 
     /// <summary>Handles the on notification.</summary>
@@ -240,6 +238,7 @@ internal sealed class S7SymbolicSubscriptionStream<T> : IAsyncDisposable
 
     /// <summary>Handles the pump async.</summary>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>!_output.Publish(item)</c>.</exception>
     private async Task PumpAsync()
     {
         uint id = 0;
@@ -266,13 +265,15 @@ internal sealed class S7SymbolicSubscriptionStream<T> : IAsyncDisposable
                     }
                 }
 
-                if ((nextCredit - notification.CreditTick + CreditModulus) % CreditModulus <= 1)
+                if ((nextCredit - notification.CreditTick + CreditModulus) % CreditModulus > 1)
                 {
-                    nextCredit = (nextCredit + CreditStep) % CreditModulus;
-
-                    // Disposal drains this bounded session exchange before deleting the subscription.
-                    await _setCredit(id, (short)nextCredit, CancellationToken.None).ConfigureAwait(false);
+                    continue;
                 }
+
+                nextCredit = (nextCredit + CreditStep) % CreditModulus;
+
+                // Disposal drains this bounded session exchange before deleting the subscription.
+                await _setCredit(id, (short)nextCredit, CancellationToken.None).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested || _session is { IsConnected: false })

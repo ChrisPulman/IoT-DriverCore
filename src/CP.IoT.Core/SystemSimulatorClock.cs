@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Uses the system clock for simulator operations that do not require manual time control.</summary>
+[System.Diagnostics.DebuggerDisplay("SystemSimulatorClock: {UtcNow}")]
 public sealed class SystemSimulatorClock : ISimulatorClock
 {
     /// <summary>Gets the shared system-clock instance.</summary>

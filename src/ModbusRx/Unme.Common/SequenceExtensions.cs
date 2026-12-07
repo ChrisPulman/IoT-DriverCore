@@ -23,6 +23,7 @@ internal static class SequenceExtensions
     /// <param name="startIndex">The zero-based index where the slice starts.</param>
     /// <param name="size">The number of items to include.</param>
     /// <returns>The sliced items.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>startIndex &lt; 0 || num &lt; startIndex</c>.</exception>
     internal static IEnumerable<T> Slice<T>(IEnumerable<T> source, int startIndex, int size)
     {
         source = ModbusGuard.NotNull(source, nameof(source));
@@ -49,8 +50,6 @@ internal static class SequenceExtensions
     /// <typeparam name="T">The sequence item type.</typeparam>
     /// <param name="source">The source sequence.</param>
     /// <returns>The materialized items.</returns>
-    private static T[] Materialize<T>(IEnumerable<T> source)
-    {
-        return new List<T>(source).ToArray();
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static T[] Materialize<T>(IEnumerable<T> source) => new List<T>(source).ToArray();
 }

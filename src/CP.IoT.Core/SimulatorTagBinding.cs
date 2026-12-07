@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Core;
 
 /// <summary>Composes a logical tag, byte address, and typed codec for a simulator client.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulatorTagBinding: {Tag}")]
 public sealed class SimulatorTagBinding
 {
     /// <summary>Decodes bytes to the logical value.</summary>
@@ -43,6 +46,7 @@ public sealed class SimulatorTagBinding
     /// <param name="decoder">The function that converts an exact byte snapshot to a logical value.</param>
     /// <param name="encoder">The function that converts a logical value to an exact byte snapshot.</param>
     /// <returns>The composed simulator binding.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public static SimulatorTagBinding Create<T>(
         LogicalTag tag,
         TagTransportAddress address,
@@ -93,11 +97,13 @@ public sealed class SimulatorTagBinding
     /// <summary>Decodes a byte snapshot to a logical value.</summary>
     /// <param name="bytes">The byte snapshot.</param>
     /// <returns>The logical value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal object? Decode(IReadOnlyList<byte> bytes) => _decoder(bytes);
 
     /// <summary>Encodes a logical value to a byte snapshot.</summary>
     /// <param name="value">The logical value.</param>
     /// <returns>The encoded byte snapshot.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IReadOnlyList<byte> Encode(object? value) => _encoder(value);
 
     /// <summary>Copies the binding address with the requested operation access.</summary>

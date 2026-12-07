@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains an S7Plus datatype, its payload, and wire flags.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicValue: {DataType}")]
 public sealed class S7SymbolicValue
 {
     /// <summary>Provides maximum count.</summary>
@@ -62,9 +63,9 @@ public sealed class S7SymbolicValue
     public byte Flags { get; }
 
     /// <summary>Reads from.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
     internal static S7SymbolicValue ReadFrom(PlusReader reader, int depth = 0)
     {
         CheckDepth(depth);
@@ -81,8 +82,9 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads length.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>count &gt; MaximumLength || count &gt; reader.Remaining</c>.</exception>
     internal static int ReadLength(PlusReader reader)
     {
         var count = reader.VarUInt32();
@@ -96,6 +98,7 @@ public sealed class S7SymbolicValue
 
     /// <summary>Validates depth.</summary>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     internal static void CheckDepth(int depth)
     {
         if (depth <= MaximumDepth)
@@ -108,6 +111,7 @@ public sealed class S7SymbolicValue
 
     /// <summary>Validates count.</summary>
     /// <param name="count">The count.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     internal static void CheckCount(int count)
     {
         if (count is >= 0 and <= MaximumCount)
@@ -120,11 +124,13 @@ public sealed class S7SymbolicValue
 
     /// <summary>Writes to.</summary>
     /// <param name="writer">The writer.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void WriteTo(PlusWriter writer) => WriteTo(writer, 0);
 
     /// <summary>Writes to.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>entry.Key == 0</c>.</exception>
     internal void WriteTo(PlusWriter writer, int depth)
     {
         CheckDepth(depth);
@@ -164,8 +170,9 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads count.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>count &gt; MaximumCount</c>.</exception>
     private static int ReadCount(PlusReader reader)
     {
         var count = reader.VarUInt32();
@@ -180,6 +187,8 @@ public sealed class S7SymbolicValue
     /// <summary>Provides validate header.</summary>
     /// <param name="type">The type.</param>
     /// <param name="flags">The flags.</param>
+    /// <exception cref="NotSupportedException">Thrown when <c>type is S7SymbolicDataType.Variant or S7SymbolicDataType.S7String</c>.</exception>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static void ValidateHeader(S7SymbolicDataType type, byte flags)
     {
         ValidateType(type);
@@ -198,10 +207,12 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads scalar.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="type">The type.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="NotSupportedException">The requested representation is unsupported.</exception>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static object? ReadScalar(PlusReader reader, S7SymbolicDataType type, int depth)
     {
         CheckDepth(depth);
@@ -230,14 +241,15 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Provides is packed.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="typeId">The type id.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static bool IsPacked(uint typeId) => (typeId & 0xf0000000) == 0x90000000 || (typeId & 0xff000000) == 0x02000000;
 
     /// <summary>Validates the CLR representation of a value.</summary>
     /// <typeparam name="T">The expected CLR type.</typeparam>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="value">The value.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static T Require<T>(object? value)
     {
         if (value is T typed)
@@ -251,6 +263,7 @@ public sealed class S7SymbolicValue
     /// <summary>Writes payload.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="bytes">The bytes.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>bytes.Length &gt; MaximumLength</c>.</exception>
     private static void WritePayload(PlusWriter writer, byte[] bytes)
     {
         if (bytes.Length > MaximumLength)
@@ -267,6 +280,8 @@ public sealed class S7SymbolicValue
     /// <param name="type">The type.</param>
     /// <param name="value">The value.</param>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>value is not null</c>.</exception>
+    /// <exception cref="NotSupportedException">The requested representation is unsupported.</exception>
     private static void WriteScalar(PlusWriter writer, S7SymbolicDataType type, object? value, int depth)
     {
         CheckDepth(depth);
@@ -328,10 +343,10 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads array.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="type">The type.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static object?[] ReadArray(PlusReader reader, S7SymbolicDataType type, int depth)
     {
         var entries = new object?[ReadCount(reader)];
@@ -344,10 +359,11 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads sparse.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="type">The type.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>entries.ContainsKey(id)</c>.</exception>
     private static Dictionary<uint, object?> ReadSparse(PlusReader reader, S7SymbolicDataType type, int depth)
     {
         var entries = new Dictionary<uint, object?>();
@@ -367,8 +383,9 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads boolean.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value &gt; 1</c>.</exception>
     private static bool ReadBoolean(PlusReader reader)
     {
         var value = reader.Byte();
@@ -381,8 +398,8 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads blob.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static S7SymbolicBlob ReadBlob(PlusReader reader)
     {
         var root = reader.VarUInt32();
@@ -390,9 +407,10 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads structure.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>fields.ContainsKey(id)</c>.</exception>
     private static object ReadStructure(PlusReader reader, int depth)
     {
         var typeId = reader.UInt32();
@@ -418,9 +436,10 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Reads packed structure.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="typeId">The type id.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>firstLength &gt; MaximumLength || length &gt; MaximumLength || length &gt; reader.Remaining</c>.</exception>
     private static S7SymbolicPackedStruct ReadPackedStructure(PlusReader reader, uint typeId)
     {
         var timestamp = reader.UInt64();
@@ -439,6 +458,7 @@ public sealed class S7SymbolicValue
     /// <param name="writer">The writer.</param>
     /// <param name="type">The type.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static void WriteSmallInteger(PlusWriter writer, S7SymbolicDataType type, object? value)
     {
         if (type == S7SymbolicDataType.Bool)
@@ -493,6 +513,7 @@ public sealed class S7SymbolicValue
     /// <param name="writer">The writer.</param>
     /// <param name="value">The value.</param>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>IsPacked(structure.TypeId)</c>.</exception>
     private static void WriteStructure(PlusWriter writer, object? value, int depth)
     {
         if (value is S7SymbolicPackedStruct packed)
@@ -526,6 +547,7 @@ public sealed class S7SymbolicValue
     /// <summary>Writes packed structure.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="packed">The packed.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>!IsPacked(packed.TypeId) || packed.Data.Length &gt; MaximumLength || packed.FirstLength &gt; MaximumLength</c>.</exception>
     private static void WritePackedStructure(PlusWriter writer, S7SymbolicPackedStruct packed)
     {
         if (!IsPacked(packed.TypeId) || packed.Data.Length > MaximumLength || packed.FirstLength > MaximumLength)
@@ -546,6 +568,7 @@ public sealed class S7SymbolicValue
 
     /// <summary>Provides validate type.</summary>
     /// <param name="type">The type.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static void ValidateType(S7SymbolicDataType type)
     {
         if ((int)type is >= 0 and <= 0x19 and not 0x18)
@@ -558,6 +581,7 @@ public sealed class S7SymbolicValue
 
     /// <summary>Provides validate flags.</summary>
     /// <param name="flags">The flags.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static void ValidateFlags(byte flags)
     {
         if (flags is 0 or 0x10 or 0x20 or 0x40)
@@ -569,8 +593,8 @@ public sealed class S7SymbolicValue
     }
 
     /// <summary>Provides is small integer.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="type">The type.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static bool IsSmallInteger(S7SymbolicDataType type) => type is S7SymbolicDataType.Bool or
             S7SymbolicDataType.USInt or
             S7SymbolicDataType.Byte or
@@ -580,8 +604,8 @@ public sealed class S7SymbolicValue
             S7SymbolicDataType.Int;
 
     /// <summary>Provides is large integer.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="type">The type.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static bool IsLargeInteger(S7SymbolicDataType type) => type is S7SymbolicDataType.UDInt or
             S7SymbolicDataType.AID or
             S7SymbolicDataType.ULInt or
@@ -597,6 +621,7 @@ public sealed class S7SymbolicValue
     /// <param name="writer">The writer.</param>
     /// <param name="type">The type.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static void WriteFixedInteger(PlusWriter writer, S7SymbolicDataType type, object? value)
     {
         if (type is S7SymbolicDataType.DWord or S7SymbolicDataType.RID)
@@ -618,6 +643,7 @@ public sealed class S7SymbolicValue
     /// <param name="writer">The writer.</param>
     /// <param name="type">The type.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static void WriteVariableInteger(PlusWriter writer, S7SymbolicDataType type, object? value)
     {
         if (type is S7SymbolicDataType.UDInt or S7SymbolicDataType.AID)

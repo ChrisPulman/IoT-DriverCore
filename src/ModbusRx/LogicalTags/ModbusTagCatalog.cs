@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -11,6 +12,7 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 #endif
 
 /// <summary>Provides strongly typed Modbus access over a common logical-tag catalog.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTagCatalog: {CoreCatalog}")]
 public sealed class ModbusTagCatalog : IDisposable
 {
     /// <summary>Indicates whether this wrapper owns the common catalog.</summary>
@@ -32,6 +34,7 @@ public sealed class ModbusTagCatalog : IDisposable
     /// <summary>Initializes a new instance of the <see cref="ModbusTagCatalog"/> class.</summary>
     /// <param name="catalog">The common catalog.</param>
     /// <param name="ownsCatalog">Whether this wrapper owns the catalog.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="catalog"/> is null.</exception>
     private ModbusTagCatalog(ILogicalTagCatalog catalog, bool ownsCatalog)
     {
 #if NET8_0_OR_GREATER
@@ -58,6 +61,7 @@ public sealed class ModbusTagCatalog : IDisposable
     /// <summary>Adds a definition when its logical name is unused.</summary>
     /// <param name="tag">The definition to add.</param>
     /// <returns>True when the definition was added.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is null.</exception>
     public bool TryAdd(ModbusLogicalTag tag)
     {
 #if NET8_0_OR_GREATER
@@ -74,6 +78,7 @@ public sealed class ModbusTagCatalog : IDisposable
 
     /// <summary>Adds or replaces a definition.</summary>
     /// <param name="tag">The definition to add or replace.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is null.</exception>
     public void Upsert(ModbusLogicalTag tag)
     {
 #if NET8_0_OR_GREATER
@@ -153,6 +158,7 @@ public sealed class ModbusTagCatalog : IDisposable
     /// <param name="writer">The CSV writer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer, CancellationToken cancellationToken) =>
         LogicalTagCsv.ExportAsync(CoreCatalog.List(), writer, cancellationToken: cancellationToken);
 
@@ -160,6 +166,7 @@ public sealed class ModbusTagCatalog : IDisposable
     /// <param name="store">The common SQLite store.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of loaded definitions.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="store"/> is null.</exception>
     public async Task<int> LoadFromSqliteAsync(
         LogicalTagSqliteStore store,
         CancellationToken cancellationToken)

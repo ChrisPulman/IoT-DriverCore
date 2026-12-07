@@ -16,8 +16,8 @@ namespace IoT.Driver.MitsubishiRx;
 public enum CommunicationDataCode
 {
     /// <summary>Represents the Binary option.</summary>
-    Binary,
+    Binary = 0,
 
     /// <summary>Represents the Ascii option.</summary>
-    Ascii,
+    Ascii = 1,
 }

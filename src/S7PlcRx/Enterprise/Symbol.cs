@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 /// <remarks>Use the Symbol class to define and manage metadata for PLC variables, such as their symbolic name,
 /// address, and data type. This class is typically used in applications that interact with PLCs for automation or
 /// monitoring purposes.</remarks>
+[System.Diagnostics.DebuggerDisplay("Symbol: {Name}")]
 public sealed class Symbol
 {
     /// <summary>Gets or sets the symbol name.</summary>

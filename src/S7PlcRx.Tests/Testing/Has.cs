@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.S7PlcRx.Tests.Testing;
 
 /// <summary>Creates count constraints.</summary>
@@ -19,8 +21,9 @@ public static class Has
     public static class Count
     {
         /// <summary>Gets a constraint for an exact count.</summary>
-        /// <returns>The result.</returns>
         /// <param name="expected">Describes parameter expected for helper member 56.</param>
+        /// <returns>The result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IConstraint EqualTo(int expected) => CreateConstraint(expected);
     }
 
@@ -28,8 +31,9 @@ public static class Has
     public static class Length
     {
         /// <summary>Gets a constraint for an exact length.</summary>
-        /// <returns>The result.</returns>
         /// <param name="expected">Describes parameter expected for helper member 57.</param>
+        /// <returns>The result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IConstraint EqualTo(int expected) => CreateConstraint(expected);
     }
 }

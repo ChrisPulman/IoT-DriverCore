@@ -16,20 +16,20 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiFrameType
 {
     /// <summary>Represents the OneE option.</summary>
-    OneE,
+    OneE = 0,
 
     /// <summary>Represents the ThreeE option.</summary>
-    ThreeE,
+    ThreeE = 1,
 
     /// <summary>Represents the FourE option.</summary>
-    FourE,
+    FourE = 2,
 
     /// <summary>Represents the OneC option.</summary>
-    OneC,
+    OneC = 3,
 
     /// <summary>Represents the ThreeC option.</summary>
-    ThreeC,
+    ThreeC = 4,
 
     /// <summary>Represents the FourC option.</summary>
-    FourC,
+    FourC = 5,
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -183,6 +184,7 @@ internal static class PlusLoopbackWire
     /// <param name="data">The incoming packet.</param>
     /// <param name="position">The advancing cursor.</param>
     /// <returns>The decoded integer.</returns>
+    /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     internal static uint Read(byte[] data, ref int position)
     {
         uint result = 0;
@@ -257,6 +259,7 @@ internal static class PlusLoopbackWire
     /// <param name="bytes">The source packet.</param>
     /// <param name="offset">The first byte.</param>
     /// <returns>The remaining packet bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Slice(byte[] bytes, int offset) => Slice(bytes, offset, bytes.Length - offset);
 
     /// <summary>Compares independent wire fixtures element by element.</summary>
@@ -288,7 +291,7 @@ internal static class PlusLoopbackWire
     /// <returns>The wire digest.</returns>
     internal static byte[] Digest(byte[] bytes, bool legacy)
     {
-        IDigest digest = DigestUtilities.GetDigest(legacy ? "SHA-1" : "SHA-256");
+        var digest = DigestUtilities.GetDigest(legacy ? "SHA-1" : "SHA-256");
         digest.BlockUpdate(bytes, 0, bytes.Length);
         var result = new byte[digest.GetDigestSize()];
         _ = digest.DoFinal(result, 0);
@@ -324,6 +327,7 @@ internal static class PlusLoopbackWire
     /// <summary>Encodes a scalar UDInt value with flags and datatype.</summary>
     /// <param name="value">The scalar.</param>
     /// <returns>The typed wire value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Number(uint value) => Join(WireFixture1, Unsigned(value));
 
     /// <summary>Encodes a UTF-8 WString value.</summary>
@@ -338,6 +342,7 @@ internal static class PlusLoopbackWire
     /// <summary>Encodes a root-zero blob value.</summary>
     /// <param name="value">The bytes.</param>
     /// <returns>The typed blob.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Blob(byte[] value) => Join(WireFixture3, Unsigned((uint)value.Length), value);
 
     /// <summary>Encodes an object with caller-supplied attributes and metadata.</summary>
@@ -345,12 +350,14 @@ internal static class PlusLoopbackWire
     /// <param name="classId">The object class.</param>
     /// <param name="contents">The already encoded entries.</param>
     /// <returns>The complete object.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Object(uint id, uint classId, byte[] contents) => Join(WireFixture4, Identifier(id), Unsigned(classId), WireFixture5, contents, WireFixture6);
 
     /// <summary>Encodes an object attribute.</summary>
     /// <param name="id">The attribute identifier.</param>
     /// <param name="value">The typed value.</param>
     /// <returns>The complete attribute entry.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Attribute(uint id, byte[] value) => Join(WireFixture7, Unsigned(id), value);
 
     /// <summary>Returns the protocol qualifier fixture, including reserved zero values.</summary>
@@ -385,6 +392,7 @@ internal static class PlusLoopbackWire
     /// <summary>Encodes the server's firmware version structure.</summary>
     /// <param name="modern">Whether the model advertises modern authentication.</param>
     /// <returns>The typed version.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Version(bool modern) => Join(
         WireFixture8,
         Identifier(WireValue256),
@@ -396,6 +404,7 @@ internal static class PlusLoopbackWire
     /// <param name="username">The username.</param>
     /// <param name="password">The clear password.</param>
     /// <returns>The pre-encryption authentication payload.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static byte[] Authentication(string username, byte[] password) => Join(
         WireFixture10,
         Identifier(WireValue40400),
@@ -465,6 +474,7 @@ internal static class PlusLoopbackWire
     /// <summary>Encodes one length-prefixed metadata chunk.</summary>
     /// <param name="bytes">The chunk payload.</param>
     /// <returns>The chunk.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] Chunk(byte[] bytes) => Join([(byte)(bytes.Length >> WireValue8), (byte)bytes.Length], bytes);
 
     /// <summary>Encodes a native little-endian 32-bit value.</summary>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -21,7 +23,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The CreateWriteTagValueTask operation result.</returns>
-    private Task<Responce>? CreateWriteTagValueTask(
+    internal Task<Responce>? CreateWriteTagValueTask(
         string tagName,
         MitsubishiTagDefinition tag,
         object? value,
@@ -147,6 +149,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the ResolveTagAddress operation.</summary>
     /// <param name="tagName">The tagName parameter.</param>
     /// <returns>The ResolveTagAddress operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>TagDatabase</c> is <see langword="null"/>.</exception>
     private string ResolveTagAddress(string tagName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
@@ -195,14 +198,13 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="request">The request parameter.</param>
     /// <param name="response">The response parameter.</param>
     /// <param name="exception">The exception parameter.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void PublishOperation(
         string description,
         bool success,
         ReadOnlyMemory<byte> request,
         ReadOnlyMemory<byte> response,
-        Exception? exception = null)
-    {
-        _operationLogs.OnNext(
+        Exception? exception = null) => _operationLogs.OnNext(
             new(
                 _timeProvider.GetUtcNow(),
                 _connectionStates.Value,
@@ -211,7 +213,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
                 request,
                 response,
                 exception));
-    }
 
     /// <summary>Executes the PublishState operation.</summary>
     /// <param name="state">The state parameter.</param>
@@ -226,8 +227,6 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Executes the ThrowIfDisposed operation.</summary>
-    private void ThrowIfDisposed()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 }

@@ -13,6 +13,7 @@ internal sealed class TcpConnectionEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the Tcp Connection Event Args class.</summary>
     /// <param name="endPoint">The end Point value.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>endPoint.Length == 0</c>.</exception>
     public TcpConnectionEventArgs(string endPoint)
     {
         endPoint = ArgumentGuard.NotNull(endPoint, nameof(endPoint));

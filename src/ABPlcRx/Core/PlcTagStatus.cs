@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using libplctag.NativeImport;
 
 #if REACTIVELIST_REACTIVE
@@ -143,5 +144,6 @@ public static class PlcTagStatus
     /// <summary>Decode error.</summary>
     /// <param name="code">Error code.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string DecodeError(int code) => plctag.plc_tag_decode_error(code);
 }

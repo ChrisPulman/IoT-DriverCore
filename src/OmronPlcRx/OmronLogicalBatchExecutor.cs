@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using IoT.Driver.Core;
@@ -87,6 +88,7 @@ internal sealed class OmronLogicalBatchExecutor(IOmronMemoryAreaOperations memor
     /// <param name="item">Prepared source item.</param>
     /// <param name="value">Decoded value.</param>
     /// <param name="results">Result accumulator.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void AddDecodedResult(
         OmronPreparedBatchItem item,
         object? value,
@@ -184,6 +186,7 @@ internal sealed class OmronLogicalBatchExecutor(IOmronMemoryAreaOperations memor
     /// <typeparam name="T">Reference argument type.</typeparam>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value"/> is null.</exception>
     private static void ThrowIfNull<T>(T? value, string paramName)
         where T : class
     {
@@ -198,6 +201,7 @@ internal sealed class OmronLogicalBatchExecutor(IOmronMemoryAreaOperations memor
     /// <param name="items">Source items.</param>
     /// <param name="results">Result accumulator.</param>
     /// <returns>Items suitable for transfer planning.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>candidate.WordCount &gt; _memory.MaximumReadWordCount</c>.</exception>
     private List<OmronPreparedBatchItem> PrepareReadItems(
         IReadOnlyList<OmronLogicalBatchItem> items,
         List<OmronLogicalBatchResult> results)
@@ -230,6 +234,7 @@ internal sealed class OmronLogicalBatchExecutor(IOmronMemoryAreaOperations memor
     /// <param name="items">Source items.</param>
     /// <param name="results">Result accumulator.</param>
     /// <returns>Items suitable for transfer planning.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>candidate.WordCount &gt; _memory.MaximumWriteWordCount</c>.</exception>
     private List<OmronPreparedBatchItem> PrepareWriteItems(
         IReadOnlyList<OmronLogicalBatchItem> items,
         List<OmronLogicalBatchResult> results)

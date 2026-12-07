@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -12,6 +13,7 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 #endif
 
 /// <summary>Maps a logical name to a strongly typed Modbus address.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusLogicalTag: {Name}")]
 public sealed class ModbusLogicalTag
 {
     /// <summary>Gets the reserved unit-id metadata key.</summary>
@@ -56,6 +58,7 @@ public sealed class ModbusLogicalTag
 
     /// <summary>Initializes a new instance of the <see cref="ModbusLogicalTag"/> class.</summary>
     /// <param name="configuration">The address and behavior configuration.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>configuration.ClrDataType</c> is <see langword="null"/>.</exception>
     public ModbusLogicalTag(ModbusTagConfiguration configuration)
     {
 #if NET8_0_OR_GREATER
@@ -128,6 +131,7 @@ public sealed class ModbusLogicalTag
     /// <summary>Converts a common logical tag to a validated Modbus definition.</summary>
     /// <param name="tag">The common logical-tag definition.</param>
     /// <returns>The validated Modbus definition.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="tag"/> is null.</exception>
     public static ModbusLogicalTag FromLogicalTag(LogicalTag tag)
     {
 #if NET8_0_OR_GREATER
@@ -180,19 +184,13 @@ public sealed class ModbusLogicalTag
             Name,
             Address.ToString(CultureInfo.InvariantCulture),
             GetDataTypeName(ClrDataType),
-            new LogicalTagOptions
-            {
-                GroupName = groupName,
-                Description = description,
-                Metadata = metadata,
-                AccessMode = accessMode,
-                ScanInterval = scanInterval,
-            });
+            new LogicalTagOptions { GroupName = groupName, Description = description, Metadata = metadata, AccessMode = accessMode, ScanInterval = scanInterval, });
     }
 
     /// <summary>Copies caller metadata after checking reserved keys.</summary>
     /// <param name="metadata">The caller metadata.</param>
     /// <returns>The validated copy.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>pair.Key is UnitIdMetadata or DataAreaMetadata or CountMetadata or ByteOrderMetadata</c>.</exception>
     private static Dictionary<string, string> CopyMetadata(IReadOnlyDictionary<string, string>? metadata)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -236,6 +234,7 @@ public sealed class ModbusLogicalTag
     /// <param name="metadata">The common metadata.</param>
     /// <param name="key">The metadata key.</param>
     /// <returns>The parsed value.</returns>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static byte ParseByte(IReadOnlyDictionary<string, string> metadata, string key)
     {
         var value = GetMetadata(metadata, key);
@@ -248,6 +247,7 @@ public sealed class ModbusLogicalTag
     /// <param name="metadata">The common metadata.</param>
     /// <param name="key">The metadata key.</param>
     /// <returns>The parsed value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort ParseUShort(IReadOnlyDictionary<string, string> metadata, string key) =>
         ParseUShort(GetMetadata(metadata, key), key);
 
@@ -255,6 +255,7 @@ public sealed class ModbusLogicalTag
     /// <param name="value">The serialized value.</param>
     /// <param name="fieldName">The field name.</param>
     /// <returns>The parsed value.</returns>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static ushort ParseUShort(string value, string fieldName) =>
         ushort.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
@@ -265,6 +266,7 @@ public sealed class ModbusLogicalTag
     /// <param name="metadata">The common metadata.</param>
     /// <param name="key">The metadata key.</param>
     /// <returns>The parsed value.</returns>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static T ParseEnum<T>(IReadOnlyDictionary<string, string> metadata, string key)
         where T : struct
     {
@@ -278,6 +280,7 @@ public sealed class ModbusLogicalTag
     /// <param name="metadata">The common metadata.</param>
     /// <param name="key">The metadata key.</param>
     /// <returns>The serialized value.</returns>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static string GetMetadata(IReadOnlyDictionary<string, string> metadata, string key) =>
         metadata.TryGetValue(key, out var value)
             ? value
@@ -286,6 +289,7 @@ public sealed class ModbusLogicalTag
     /// <summary>Gets a stable common-catalog type name.</summary>
     /// <param name="type">The CLR type.</param>
     /// <returns>The stable name.</returns>
+    /// <exception cref="NotSupportedException">The requested operation or value type is unsupported.</exception>
     private static string GetDataTypeName(Type type) =>
         DataTypeNames.TryGetValue(type, out var value)
             ? value
@@ -294,6 +298,7 @@ public sealed class ModbusLogicalTag
     /// <summary>Resolves a stable common-catalog type name.</summary>
     /// <param name="dataType">The stable name or C# alias.</param>
     /// <returns>The CLR type.</returns>
+    /// <exception cref="FormatException">The supplied value does not have a supported format.</exception>
     private static Type ResolveDataType(string dataType) =>
         DataTypes.TryGetValue(dataType, out var value)
             ? value
@@ -329,19 +334,18 @@ public sealed class ModbusLogicalTag
 
     /// <summary>Validates the logical name.</summary>
     /// <param name="name">The logical name.</param>
-    private static void ValidateName(string name)
-    {
-        _ = string.IsNullOrWhiteSpace(name) switch
+    /// <exception cref="ArgumentException"><paramref name="name"/> is invalid.</exception>
+    private static void ValidateName(string name) => _ = string.IsNullOrWhiteSpace(name) switch
         {
             true => throw new ArgumentException("A non-empty value is required.", nameof(name)),
             false => name,
         };
-    }
 
     /// <summary>Validates the selected data-area range.</summary>
     /// <param name="dataArea">The data area.</param>
     /// <param name="address">The starting address.</param>
     /// <param name="count">The point count.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>dataArea is &lt; ModbusDataArea.Coil or &gt; ModbusDataArea.InputRegister</c>.</exception>
     private static void ValidateRange(ModbusDataArea dataArea, ushort address, ushort count)
     {
         if (dataArea is < ModbusDataArea.Coil or > ModbusDataArea.InputRegister)
@@ -366,6 +370,8 @@ public sealed class ModbusLogicalTag
     /// <param name="byteOrder">The byte order.</param>
     /// <param name="accessMode">The access mode.</param>
     /// <param name="scanInterval">The optional scan interval.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>byteOrder is &lt; ModbusByteOrder.BigEndian or &gt; ModbusByteOrder.LittleEndianWordSwap</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>dataArea is ModbusDataArea.DiscreteInput or ModbusDataArea.InputRegister &amp;&amp; accessMode != LogicalTagAccessMode.Read</c>.</exception>
     private static void ValidateOptions(
         ModbusDataArea dataArea,
         ModbusByteOrder byteOrder,
@@ -377,8 +383,8 @@ public sealed class ModbusLogicalTag
             throw new ArgumentOutOfRangeException(nameof(byteOrder));
         }
 
-        if (dataArea is ModbusDataArea.DiscreteInput or ModbusDataArea.InputRegister &&
-            accessMode != LogicalTagAccessMode.Read)
+        if (dataArea is ModbusDataArea.DiscreteInput or ModbusDataArea.InputRegister
+            && accessMode != LogicalTagAccessMode.Read)
         {
             throw new ArgumentException("Modbus input areas are read-only.", nameof(accessMode));
         }
@@ -393,12 +399,10 @@ public sealed class ModbusLogicalTag
     /// <summary>Validates a caller metadata key.</summary>
     /// <param name="key">The metadata key.</param>
     /// <param name="metadata">The metadata dictionary used for the parameter name.</param>
-    private static void ValidateMetadataKey(string key, IReadOnlyDictionary<string, string>? metadata)
-    {
-        _ = string.IsNullOrWhiteSpace(key) switch
+    /// <exception cref="ArgumentException"><paramref name="metadata"/> is invalid.</exception>
+    private static void ValidateMetadataKey(string key, IReadOnlyDictionary<string, string>? metadata) => _ = string.IsNullOrWhiteSpace(key) switch
         {
             true => throw new ArgumentException("Metadata keys cannot be empty.", nameof(metadata)),
             false => metadata,
         };
-    }
 }

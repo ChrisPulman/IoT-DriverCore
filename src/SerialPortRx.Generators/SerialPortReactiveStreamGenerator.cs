@@ -69,52 +69,13 @@ public sealed partial class SerialPortReactiveStreamGenerator : IIncrementalGene
                 source.Right));
     }
 
-    /// <summary>Gets all stream declarations from matching attributes on a target type.</summary>
-    /// <param name="context">The attribute syntax context.</param>
-    /// <param name="cancellationToken">The cancellation token supplied by Roslyn.</param>
-    /// <returns>The stream declarations found on the target type.</returns>
-    private static ImmutableArray<StreamInfo> GetStreamInfos(
-        in GeneratorAttributeSyntaxContext context,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (context.TargetSymbol is not INamedTypeSymbol targetType)
-        {
-            return ImmutableArray<StreamInfo>.Empty;
-        }
-
-        var builder = ImmutableArray.CreateBuilder<StreamInfo>();
-        foreach (var attribute in context.Attributes)
-        {
-            if (IsMarkerAttribute(attribute.AttributeClass) &&
-                TryCreateStreamInfo(targetType, attribute, cancellationToken, out var streamInfo) &&
-                streamInfo is not null)
-            {
-                builder.Add(streamInfo);
-            }
-        }
-
-        return builder.ToImmutable();
-    }
-
-    /// <summary>Determines whether an attribute is a marker owned by either SerialPortRx runtime package.</summary>
-    /// <param name="attributeType">The attribute type to inspect.</param>
-    /// <returns><see langword="true"/> when the attribute is a supported marker type.</returns>
-    private static bool IsMarkerAttribute(INamedTypeSymbol? attributeType)
-    {
-        var metadataName = attributeType?.ToDisplayString();
-        return string.Equals(metadataName, StandardAttributeMetadataName, StringComparison.Ordinal) ||
-            string.Equals(metadataName, ReactiveAttributeMetadataName, StringComparison.Ordinal);
-    }
-
     /// <summary>Creates a stream declaration from a single attribute instance.</summary>
     /// <param name="targetType">The target class symbol.</param>
     /// <param name="attribute">The attribute data.</param>
     /// <param name="cancellationToken">The cancellation token supplied by Roslyn.</param>
     /// <param name="streamInfo">The created stream declaration.</param>
     /// <returns><see langword="true"/> when the attribute contains the required constructor data.</returns>
-    private static bool TryCreateStreamInfo(
+    internal static bool TryCreateStreamInfo(
         INamedTypeSymbol targetType,
         AttributeData attribute,
         CancellationToken cancellationToken,
@@ -154,6 +115,145 @@ public sealed partial class SerialPortReactiveStreamGenerator : IIncrementalGene
         return true;
     }
 
+    /// <summary>Gets the generated observable expression for a generated attribute source value.</summary>
+    /// <param name="source">The numeric value of the generated source enum.</param>
+    /// <returns>The generated observable expression.</returns>
+    internal static string GetSourceExpression(int source) =>
+        source switch
+        {
+            1 => "serialPort.DataReceived",
+            DataReceivedBytesSource => "serialPort.DataReceivedBytes",
+            BytesReceivedSource => "serialPort.BytesReceived",
+            IsOpenObservableSource => "serialPort.IsOpenObservable",
+            _ => "serialPort.Lines",
+        };
+
+    /// <summary>Appends generated fields, properties, and observables for one stream.</summary>
+    /// <param name="builder">The source builder.</param>
+    /// <param name="stream">The stream declaration.</param>
+    /// <param name="serialPortNamespace">The namespace root to use for SerialPortRx references.</param>
+    /// <exception cref="InvalidOperationException">The validated stream has no property type.</exception>
+    internal static void AppendStreamMembers(StringBuilder builder, StreamInfo stream, string serialPortNamespace)
+    {
+        var propertyType = stream.PropertyType
+            ?? throw new InvalidOperationException("A validated stream must have a property type.");
+        var typeName = propertyType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fieldName = GetSubjectFieldName(stream.PropertyName);
+
+        _ = builder.AppendLine("#if REACTIVE_SHIM");
+        _ = builder.Append("    private readonly global::ReactiveUI.Primitives.Reactive.Signals.ReplaySignal<")
+            .Append(typeName)
+            .Append("> ")
+            .Append(fieldName)
+            .AppendLine(" = new(0);");
+        _ = builder.AppendLine("#else");
+        _ = builder.Append("    private readonly global::ReactiveUI.Primitives.Signals.ReplaySignal<")
+            .Append(typeName)
+            .Append("> ")
+            .Append(fieldName)
+            .AppendLine(" = new(0);");
+        _ = builder.AppendLine("#endif");
+        AppendGeneratedValueProperty(builder, stream.PropertyName, typeName, fieldName);
+        _ = builder.AppendLine();
+        _ = builder.Append("    public global::System.IObservable<")
+            .Append(typeName)
+            .Append("> ")
+            .Append(stream.PropertyName)
+            .Append("Observable => ")
+            .Append(fieldName)
+            .AppendLine(";");
+        _ = builder.AppendLine();
+        _ = builder.Append("    public global::ReactiveUI.Primitives.Async.IObservableAsync<")
+            .Append(typeName)
+            .Append("> ")
+            .Append(stream.PropertyName)
+            .Append("ObservableAsync => global::")
+            .Append(serialPortNamespace)
+            .Append(".ObservableAsyncBridgeExtensions.ToAsyncObservable(")
+            .Append(stream.PropertyName)
+            .AppendLine("Observable);");
+        _ = builder.AppendLine();
+    }
+
+    /// <summary>Appends a generated subscription for one stream.</summary>
+    /// <param name="builder">The source builder.</param>
+    /// <param name="stream">The stream declaration.</param>
+    /// <param name="serialPortNamespace">The namespace root to use for SerialPortRx references.</param>
+    /// <exception cref="InvalidOperationException">The validated stream has no property type.</exception>
+    internal static void AppendSubscription(StringBuilder builder, StreamInfo stream, string serialPortNamespace)
+    {
+        var propertyType = stream.PropertyType
+            ?? throw new InvalidOperationException("A validated stream must have a property type.");
+        var typeName = propertyType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fieldName = GetSubjectFieldName(stream.PropertyName);
+
+        _ = builder.AppendLine("#if REACTIVE_SHIM");
+        AppendSubscriptionCore(
+            builder,
+            stream,
+            typeName,
+            fieldName,
+            "global::ReactiveUI.Primitives.SubscribeExtensions",
+            serialPortNamespace);
+        _ = builder.AppendLine("#else");
+        AppendSubscriptionCore(
+            builder,
+            stream,
+            typeName,
+            fieldName,
+            "global::ReactiveUI.Primitives.SubscribeExtensions",
+            serialPortNamespace);
+        _ = builder.AppendLine("#endif");
+    }
+
+    /// <summary>Gets the first known source location for a symbol.</summary>
+    /// <param name="symbol">The symbol to inspect.</param>
+    /// <returns>The first source location when available; otherwise, <see langword="null"/>.</returns>
+    internal static Location? GetFirstLocation(ISymbol symbol)
+    {
+        var locations = symbol.Locations;
+        return !locations.IsEmpty ? locations[0] : null;
+    }
+
+    /// <summary>Gets all stream declarations from matching attributes on a target type.</summary>
+    /// <param name="context">The attribute syntax context.</param>
+    /// <param name="cancellationToken">The cancellation token supplied by Roslyn.</param>
+    /// <returns>The stream declarations found on the target type.</returns>
+    private static ImmutableArray<StreamInfo> GetStreamInfos(
+        in GeneratorAttributeSyntaxContext context,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (context.TargetSymbol is not INamedTypeSymbol targetType)
+        {
+            return ImmutableArray<StreamInfo>.Empty;
+        }
+
+        var builder = ImmutableArray.CreateBuilder<StreamInfo>();
+        foreach (var attribute in context.Attributes)
+        {
+            if (IsMarkerAttribute(attribute.AttributeClass)
+                && TryCreateStreamInfo(targetType, attribute, cancellationToken, out var streamInfo)
+                && streamInfo is not null)
+            {
+                builder.Add(streamInfo);
+            }
+        }
+
+        return builder.ToImmutable();
+    }
+
+    /// <summary>Determines whether an attribute is a marker owned by either SerialPortRx runtime package.</summary>
+    /// <param name="attributeType">The attribute type to inspect.</param>
+    /// <returns><see langword="true"/> when the attribute is a supported marker type.</returns>
+    private static bool IsMarkerAttribute(INamedTypeSymbol? attributeType)
+    {
+        var metadataName = attributeType?.ToDisplayString();
+        return string.Equals(metadataName, StandardAttributeMetadataName, StringComparison.Ordinal)
+            || string.Equals(metadataName, ReactiveAttributeMetadataName, StringComparison.Ordinal);
+    }
+
     /// <summary>Applies a supported named attribute argument to the pending stream declaration.</summary>
     /// <param name="argument">The named argument to apply.</param>
     /// <param name="sourceExpression">The generated observable expression.</param>
@@ -184,19 +284,6 @@ public sealed partial class SerialPortReactiveStreamGenerator : IIncrementalGene
             ignoreCase = (argument.Value.Value as bool?) ?? false;
         }
     }
-
-    /// <summary>Gets the generated observable expression for a generated attribute source value.</summary>
-    /// <param name="source">The numeric value of the generated source enum.</param>
-    /// <returns>The generated observable expression.</returns>
-    private static string GetSourceExpression(int source) =>
-        source switch
-        {
-            1 => "serialPort.DataReceived",
-            DataReceivedBytesSource => "serialPort.DataReceivedBytes",
-            BytesReceivedSource => "serialPort.BytesReceived",
-            IsOpenObservableSource => "serialPort.IsOpenObservable",
-            _ => "serialPort.Lines",
-        };
 
     /// <summary>Executes source generation for the collected stream declarations.</summary>
     /// <param name="context">The source production context.</param>
@@ -399,82 +486,6 @@ public sealed partial class SerialPortReactiveStreamGenerator : IIncrementalGene
         return builder.ToString();
     }
 
-    /// <summary>Appends generated fields, properties, and observables for one stream.</summary>
-    /// <param name="builder">The source builder.</param>
-    /// <param name="stream">The stream declaration.</param>
-    /// <param name="serialPortNamespace">The namespace root to use for SerialPortRx references.</param>
-    private static void AppendStreamMembers(StringBuilder builder, StreamInfo stream, string serialPortNamespace)
-    {
-        var propertyType = stream.PropertyType ??
-            throw new InvalidOperationException("A validated stream must have a property type.");
-        var typeName = propertyType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var fieldName = GetSubjectFieldName(stream.PropertyName);
-
-        _ = builder.AppendLine("#if REACTIVE_SHIM");
-        _ = builder.Append("    private readonly global::ReactiveUI.Primitives.Reactive.Signals.ReplaySignal<")
-            .Append(typeName)
-            .Append("> ")
-            .Append(fieldName)
-            .AppendLine(" = new(0);");
-        _ = builder.AppendLine("#else");
-        _ = builder.Append("    private readonly global::ReactiveUI.Primitives.Signals.ReplaySignal<")
-            .Append(typeName)
-            .Append("> ")
-            .Append(fieldName)
-            .AppendLine(" = new(0);");
-        _ = builder.AppendLine("#endif");
-        AppendGeneratedValueProperty(builder, stream.PropertyName, typeName, fieldName);
-        _ = builder.AppendLine();
-        _ = builder.Append("    public global::System.IObservable<")
-            .Append(typeName)
-            .Append("> ")
-            .Append(stream.PropertyName)
-            .Append("Observable => ")
-            .Append(fieldName)
-            .AppendLine(";");
-        _ = builder.AppendLine();
-        _ = builder.Append("    public global::ReactiveUI.Primitives.Async.IObservableAsync<")
-            .Append(typeName)
-            .Append("> ")
-            .Append(stream.PropertyName)
-            .Append("ObservableAsync => global::")
-            .Append(serialPortNamespace)
-            .Append(".ObservableAsyncBridgeExtensions.ToAsyncObservable(")
-            .Append(stream.PropertyName)
-            .AppendLine("Observable);");
-        _ = builder.AppendLine();
-    }
-
-    /// <summary>Appends a generated subscription for one stream.</summary>
-    /// <param name="builder">The source builder.</param>
-    /// <param name="stream">The stream declaration.</param>
-    /// <param name="serialPortNamespace">The namespace root to use for SerialPortRx references.</param>
-    private static void AppendSubscription(StringBuilder builder, StreamInfo stream, string serialPortNamespace)
-    {
-        var propertyType = stream.PropertyType ??
-            throw new InvalidOperationException("A validated stream must have a property type.");
-        var typeName = propertyType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var fieldName = GetSubjectFieldName(stream.PropertyName);
-
-        _ = builder.AppendLine("#if REACTIVE_SHIM");
-        AppendSubscriptionCore(
-            builder,
-            stream,
-            typeName,
-            fieldName,
-            "global::ReactiveUI.Primitives.SubscribeExtensions",
-            serialPortNamespace);
-        _ = builder.AppendLine("#else");
-        AppendSubscriptionCore(
-            builder,
-            stream,
-            typeName,
-            fieldName,
-            "global::ReactiveUI.Primitives.SubscribeExtensions",
-            serialPortNamespace);
-        _ = builder.AppendLine("#endif");
-    }
-
     /// <summary>Appends the subscription body shared by lean and reactive builds.</summary>
     /// <param name="builder">The source builder.</param>
     /// <param name="stream">The stream declaration.</param>
@@ -540,14 +551,5 @@ public sealed partial class SerialPortReactiveStreamGenerator : IIncrementalGene
         }
 
         return builder.ToString();
-    }
-
-    /// <summary>Gets the first known source location for a symbol.</summary>
-    /// <param name="symbol">The symbol to inspect.</param>
-    /// <returns>The first source location when available; otherwise, <see langword="null"/>.</returns>
-    private static Location? GetFirstLocation(ISymbol symbol)
-    {
-        var locations = symbol.Locations;
-        return !locations.IsEmpty ? locations[0] : null;
     }
 }

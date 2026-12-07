@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive.Tests;
@@ -239,8 +241,9 @@ internal sealed class MitsubishiTagDatabaseReloadTests
     /// <summary>Executes the CreateTempPath operation.</summary>
     /// <param name="extension">The extension parameter.</param>
     /// <returns>The CreateTempPath operation result.</returns>
-    private static string CreateTempPath(string extension)
-        => Path.Combine(Path.GetTempPath(), $"mitsubishirx-reload-{Guid.NewGuid():N}.{extension}");
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string CreateTempPath(string extension) =>
+        Path.Combine(Path.GetTempPath(), $"mitsubishirx-reload-{Guid.NewGuid():N}.{extension}");
 
     /// <summary>Executes the DeleteIfExists operation.</summary>
     /// <param name="path">The path parameter.</param>

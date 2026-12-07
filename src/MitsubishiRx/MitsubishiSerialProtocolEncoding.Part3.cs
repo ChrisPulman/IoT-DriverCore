@@ -21,6 +21,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "addresses">The addresses parameter.</param>
     /// <returns>The Encode4CRandomReadRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CRandomReadRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> addresses)
@@ -75,6 +76,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "request">The request parameter.</param>
     /// <returns>The Encode4CBlockReadRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CBlockReadRequest(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -96,6 +98,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "addresses">The addresses parameter.</param>
     /// <returns>The Encode4CMonitorRegistrationRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CMonitorRegistrationRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceAddress> addresses)
@@ -336,6 +339,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The Encode4CWriteRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,

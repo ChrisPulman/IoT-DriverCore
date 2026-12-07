@@ -47,12 +47,7 @@ internal sealed class MitsubishiReactiveValueTests
     internal async Task ReactiveValueFromFailedResponseUsesErrorQualityAndCapturesErrorAsync()
     {
         var timestamp = new DateTimeOffset(2026, 4, 21, 12, 1, 0, TimeSpan.Zero);
-        var response = new Responce<ushort[]>
-        {
-            IsSucceed = false,
-            Err = "boom",
-            ErrCode = ResponseErrorCode,
-        };
+        var response = new Responce<ushort[]> { IsSucceed = false, Err = "boom", ErrCode = ResponseErrorCode, };
 
         var value = MitsubishiReactiveValue.FromResponse(response, timestamp, "Read words D200");
 

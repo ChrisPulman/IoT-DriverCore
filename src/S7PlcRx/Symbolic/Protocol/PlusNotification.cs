@@ -54,6 +54,7 @@ internal sealed class PlusNotification
     /// <summary>Parses one complete notification, rejecting unrecognized and truncated formats.</summary>
     /// <param name="message">The assembled PLC message.</param>
     /// <returns>The decoded notification.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>reader.Byte() != 0x33</c>.</exception>
     internal static PlusNotification Parse(PlusMessage message)
     {
         var reader = new PlusReader(message.Payload);
@@ -84,12 +85,10 @@ internal sealed class PlusNotification
     /// <summary>Reads the notification header and optional microsecond timestamp.</summary>
     /// <param name="reader">The message reader.</param>
     /// <returns>The notification header.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>microseconds &gt; (ulong)((DateTime.MaxValue.Ticks - EpochTicks) / TicksPerMicrosecond)</c>.</exception>
     private static PlusNotification ReadHeader(PlusReader reader)
     {
-        var result = new PlusNotification
-        {
-            ObjectId = reader.UInt32()
-        };
+        var result = new PlusNotification { ObjectId = reader.UInt32(), };
         reader.Skip(ReservedHeaderLength);
         result.CreditTick = reader.Byte();
         result.Sequence = reader.VarUInt32();
@@ -113,6 +112,7 @@ internal sealed class PlusNotification
     /// <summary>Reads an individual value or addressing status.</summary>
     /// <param name="reader">The message reader.</param>
     /// <param name="status">The PLC item encoding and status.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private void ReadItem(PlusReader reader, byte status)
     {
         var id = status switch
@@ -140,6 +140,7 @@ internal sealed class PlusNotification
     /// <summary>Reads the optional alarm object section.</summary>
     /// <param name="reader">The message reader.</param>
     /// <param name="payload">The original message payload.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>reader.Byte() != 0x81</c>.</exception>
     private void ReadAlarms(PlusReader reader, byte[] payload)
     {
         if (reader.Remaining < sizeof(uint))

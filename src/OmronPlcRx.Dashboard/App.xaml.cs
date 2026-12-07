@@ -11,10 +11,7 @@ namespace IoT.Driver.OmronPlcRx.Dashboard;
 public partial class App : Application
 {
     /// <summary>Initializes a new instance of the <see cref="App"/> class.</summary>
-    public App()
-    {
-        _ = ReactiveUI.Builder.RxAppBuilder.CreateReactiveUIBuilder()
+    public App() => _ = ReactiveUI.Builder.RxAppBuilder.CreateReactiveUIBuilder()
             .WithWpf()
             .Build();
-    }
 }

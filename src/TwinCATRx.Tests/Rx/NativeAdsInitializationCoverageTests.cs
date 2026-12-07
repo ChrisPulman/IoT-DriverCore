@@ -5,7 +5,6 @@
 #if NET9_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using IoT.Driver.TwinCATRx.Core;
 using TwinCAT.Ads;
 using CoreExtensions = IoT.Driver.TwinCATRx.Core.TwinCatRxExtensions;
@@ -55,15 +54,14 @@ public sealed class NativeAdsInitializationCoverageTests
         var errors = new List<Exception>();
         var observer = new RecordingObserver<Unit>();
         using var subscription = LeanBridge.SubscribeTo(client.ErrorReceived, errors.Add);
-        var lifetime = GetProperty("ConnectionLifetime");
 
-        await TUnitAssert.That(() => lifetime.GetValue(client)).Throws<TargetInvocationException>();
+        await TUnitAssert.That(() => client.ConnectionLifetime).Throws<InvalidOperationException>();
         _ = Invoke(client, ResetConnectionStateMethod);
-        await TUnitAssert.That(lifetime.GetValue(client)).IsNotNull();
-        var nullHandle = InvokeStatic("ReadNativeValue", ads, null, typeof(int), -1);
+        await TUnitAssert.That(client.ConnectionLifetime).IsNotNull();
+        var nullHandle = RxTcAdsClient.ReadNativeValue(ads, null, typeof(int), -1);
         await TUnitAssert.That(nullHandle).IsNull();
-        await TUnitAssert.That(() => InvokeStatic("ReadNativeValue", ads, Handle, typeof(int), -1))
-            .Throws<TargetInvocationException>();
+        await TUnitAssert.That(() => RxTcAdsClient.ReadNativeValue(ads, Handle, typeof(int), -1))
+            .Throws<TwinCAT.ClientNotConnectedException>();
 
         SetSettings(client, new Settings { AdsAddress = string.Empty, Port = TwinCat3Port });
         _ = Invoke(client, "ConnectAdsClient", ads, generator, observer);
@@ -153,42 +151,24 @@ public sealed class NativeAdsInitializationCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <returns>The field value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static T GetField<T>(object instance, string name) =>
         ClientConnectionTestState.Get<T>(instance, name);
-
-    /// <summary>Gets a private instance property.</summary>
-    /// <param name="name">The property name.</param>
-    /// <returns>The property.</returns>
-    private static PropertyInfo GetProperty(string name) =>
-        typeof(RxTcAdsClient).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new MissingMemberException(typeof(RxTcAdsClient).FullName, name);
 
     /// <summary>Invokes a private instance method.</summary>
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The method name.</param>
     /// <param name="arguments">The arguments.</param>
     /// <returns>The method result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static object? Invoke(object instance, string name, params object?[] arguments) =>
         ClientConnectionTestState.Invoke(instance, name, arguments);
-
-    /// <summary>Invokes a private static method.</summary>
-    /// <param name="name">The method name.</param>
-    /// <param name="arguments">The arguments.</param>
-    /// <returns>The method result.</returns>
-    private static object? InvokeStatic(string name, params object?[] arguments) =>
-        typeof(RxTcAdsClient).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, arguments);
 
     /// <summary>Sets the current private settings property.</summary>
     /// <param name="client">The client.</param>
     /// <param name="settings">The settings.</param>
-    private static void SetSettings(RxTcAdsClient client, Settings settings)
-    {
-        var property = typeof(RxTcAdsClient).GetProperty(
-            nameof(RxTcAdsClient.Settings),
-            BindingFlags.Instance | BindingFlags.Public)
-            ?? throw new MissingMemberException(typeof(RxTcAdsClient).FullName, nameof(RxTcAdsClient.Settings));
-        property.SetValue(client, settings);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void SetSettings(RxTcAdsClient client, Settings settings) => client.Settings = settings;
 
     /// <summary>Records observer errors without terminating deterministic test setup.</summary>
     /// <typeparam name="T">The observed type.</typeparam>
@@ -203,6 +183,7 @@ public sealed class NativeAdsInitializationCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Errors.Add(error);
 
         /// <inheritdoc/>

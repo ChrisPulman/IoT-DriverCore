@@ -22,11 +22,7 @@ internal static class SocketOperationCleanup
     /// <returns>A task that represents the asynchronous operation.</returns>
     internal static async Task CancelDelayAsync(CancellationTokenSource cancellationTokenSource, Task delayTask)
     {
-#if NET8_0_OR_GREATER
         await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
-#else
-        cancellationTokenSource.Cancel();
-#endif
         try
         {
             await delayTask.ConfigureAwait(false);
@@ -44,11 +40,7 @@ internal static class SocketOperationCleanup
         CancellationTokenSource cancellationTokenSource,
         Task operationTask)
     {
-#if NET8_0_OR_GREATER
         await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
-#else
-        cancellationTokenSource.Cancel();
-#endif
         try
         {
             await operationTask.ConfigureAwait(false);

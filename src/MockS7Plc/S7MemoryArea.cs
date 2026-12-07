@@ -8,7 +8,7 @@ namespace IoT.Driver.S7PlcRx.Mock;
 public enum S7MemoryArea
 {
     /// <summary>No memory area is selected.</summary>
-    None,
+    None = 0,
 
     /// <summary>Counter memory.</summary>
     Counter = 0x1c,

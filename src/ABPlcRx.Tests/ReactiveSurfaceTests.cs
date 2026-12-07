@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using TUnit.Assertions;
 using TUnit.Core;
@@ -243,6 +244,7 @@ public sealed class ReactiveSurfaceTests
 
         /// <summary>Handles values.</summary>
         /// <param name="value">The observed value.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

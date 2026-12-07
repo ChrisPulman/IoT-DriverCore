@@ -10,10 +10,12 @@ using System.Runtime.Versioning;
 #if REACTIVE_SHIM
 using IoT.Driver.TwinCATRx.Core.Reactive;
 using CoreTwinCatRxExtensions = IoT.Driver.TwinCATRx.Core.Reactive.TwinCatRxExtensions;
+using RuntimeServiceStatus = IoT.Driver.TwinCATRx.Reactive.ServiceStatus;
 using RxNotification = IoT.Driver.TwinCATRx.Core.Reactive.INotification;
 #else
 using IoT.Driver.TwinCATRx.Core;
 using CoreTwinCatRxExtensions = IoT.Driver.TwinCATRx.Core.TwinCatRxExtensions;
+using RuntimeServiceStatus = IoT.Driver.TwinCATRx.ServiceStatus;
 using RxNotification = IoT.Driver.TwinCATRx.Core.INotification;
 #endif
 using TwinCAT.Ads;
@@ -32,13 +34,13 @@ namespace IoT.Driver.TwinCATRx;
 /// <summary>Observable TwinCAT ADS Client.</summary>
 public partial class RxTcAdsClient
 {
-    /// <summary>Gets or sets the notification delivery lifetime, which is disposed before the native connection.</summary>
-    private CompositeDisposable? _adsNotificationLifetime { get => ConnectionState.Notifications; set => ConnectionState.SetNotifications(value); }
-
     /// <summary>Gets the active connection lifetime.</summary>
-    private CompositeDisposable ConnectionLifetime =>
-        (_executingConnection.Value ?? _connection)?.Resources ??
-        throw new InvalidOperationException("The TwinCAT connection lifetime is not initialized.");
+    internal CompositeDisposable ConnectionLifetime =>
+        (_executingConnection.Value ?? _connection)?.Resources
+        ?? throw new InvalidOperationException("The TwinCAT connection lifetime is not initialized.");
+
+    /// <summary>Gets or sets the notification delivery lifetime, which is disposed before the native connection.</summary>
+    private CompositeDisposable? AdsNotificationLifetime { get => ConnectionState.Notifications; set => ConnectionState.SetNotifications(value); }
 
     /// <summary>Reads one native ADS value.</summary>
     /// <param name="client">The native ADS client.</param>
@@ -46,7 +48,7 @@ public partial class RxTcAdsClient
     /// <param name="type">The native value type.</param>
     /// <param name="length">The optional array or string length.</param>
     /// <returns>The native value, or null when no handle is available.</returns>
-    private static object? ReadNativeValue(IAdsClientRuntime client, uint? handle, Type type, int length)
+    internal static object? ReadNativeValue(IAdsClientRuntime client, uint? handle, Type type, int length)
     {
         if (handle is null)
         {
@@ -58,24 +60,13 @@ public partial class RxTcAdsClient
             : client.ReadAny(handle.Value, type);
     }
 
-    /// <summary>Initializes the PLC connection and reactive read/write loops.</summary>
-    /// <param name="subscription">The owning connect subscription.</param>
-    /// <returns>The PLC initialization observable sequence.</returns>
-    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private IObservable<Unit> InitPLC(IDisposable subscription) =>
-        CoreTwinCatRxExtensions.OnErrorRetry<Unit, Exception>(
-            Observable.Create<Unit>(observer => InitializeConnection(observer, subscription)),
-            PublishError,
-            TimeSpan.FromSeconds(ConnectionRetryDelaySeconds)).Publish().RefCount();
-
     /// <summary>Creates and composes the current ADS connection monitors.</summary>
     /// <param name="observer">The initialization observer.</param>
     /// <param name="subscription">The owning connect subscription.</param>
     /// <returns>The active connection lifetime.</returns>
     [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
     [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private IDisposable InitializeConnection(IObserver<Unit> observer, IDisposable subscription)
+    internal IDisposable InitializeConnection(IObserver<Unit> observer, IDisposable subscription)
     {
         var connection = new ConnectionScope { Settings = _settings };
         ConnectionScope? previous;
@@ -113,12 +104,12 @@ public partial class RxTcAdsClient
         RunConnection(connection, () =>
         {
             ResetConnectionState();
-            _adsNotificationLifetime = [];
-            _ = _adsNotificationLifetime.DisposeWith(ConnectionLifetime);
+            AdsNotificationLifetime = [];
+            _ = AdsNotificationLifetime.DisposeWith(ConnectionLifetime);
             var client = _platform.CreateAdsClient();
             _ = client.DisposeWith(ConnectionLifetime);
             var codeGenerator = _platform.CreateCodeGenerator();
-            _codeGenerator = codeGenerator;
+            CodeGenerator = codeGenerator;
             _ = codeGenerator.DisposeWith(ConnectionLifetime);
             ConnectAdsClient(client, codeGenerator, observer);
             MonitorServiceStatus(observer);
@@ -132,23 +123,24 @@ public partial class RxTcAdsClient
     }
 
     /// <summary>Resets all state owned by one ADS connection.</summary>
-    private void ResetConnectionState()
+    internal void ResetConnectionState()
     {
-        _initialized = false;
-        _code.Clear();
+        Initialized = false;
+        GeneratedCode.Clear();
         ReadWriteHandleInfo.Clear();
-        _typeInfo.Clear();
+        TypeInfo.Clear();
         WriteHandleInfo.Clear();
-        _readWriteVariablesByHandle.Clear();
-        _writeVariablesByHandle.Clear();
+        ReadWriteVariablesByHandle.Clear();
+        WriteVariablesByHandle.Clear();
     }
 
     /// <summary>Connects the native ADS client and loads its symbols.</summary>
     /// <param name="client">The native ADS client.</param>
     /// <param name="codeGenerator">The PLC symbol code generator.</param>
     /// <param name="observer">The initialization observer.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>Settings</c> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("Loads ADS symbols for dynamic PLC type generation.")]
-    private void ConnectAdsClient(
+    internal void ConnectAdsClient(
         IAdsClientRuntime client,
         ICodeGenerator codeGenerator,
         IObserver<Unit> observer)
@@ -176,7 +168,7 @@ public partial class RxTcAdsClient
     /// <summary>Publishes a connection error to both reactive error channels.</summary>
     /// <param name="error">The connection error.</param>
     /// <param name="observer">The initialization observer.</param>
-    private void PublishConnectionError(Exception error, IObserver<Unit> observer)
+    internal void PublishConnectionError(Exception error, IObserver<Unit> observer)
     {
         lock (_lifecycleGate)
         {
@@ -200,6 +192,253 @@ public partial class RxTcAdsClient
         observer.OnError(error);
     }
 
+    /// <summary>Publishes the current TwinCAT service state.</summary>
+    /// <param name="statuses">The current service statuses.</param>
+#if !NETFRAMEWORK
+    [SupportedOSPlatform("windows")]
+#endif
+    internal void PublishServiceStatus(Dictionary<string, ServiceControllerStatus> statuses)
+    {
+        var running = !statuses.TryGetValue("TcSysSrv", out var status)
+            || status == ServiceControllerStatus.Running;
+        QueueConnection(() => ServiceStatus.OnNext(running ? RuntimeServiceStatus.Running : RuntimeServiceStatus.Faulted));
+    }
+
+    /// <summary>Polls and publishes the native ADS client state.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="observer">The initialization observer.</param>
+    internal void MonitorAdsState(IAdsClientRuntime client, IObserver<Unit> observer) => _ = SubscribeConnection(
+            _platform.Interval(TimeSpan.FromSeconds(1)).Retry(int.MaxValue),
+            _ => ReadAdsState(client, observer)).DisposeWith(ConnectionLifetime);
+
+    /// <summary>Reads and publishes the native ADS client state.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="observer">The initialization observer.</param>
+    internal void ReadAdsState(IAdsClientRuntime client, IObserver<Unit> observer)
+    {
+        try
+        {
+            var state = client.IsConnected ? client.ReadState().AdsState : AdsState.Invalid;
+            QueueConnection(() => ClientState.OnNext(state));
+        }
+        catch (Exception innerError)
+        {
+            QueueConnection(() => ClientState.OnNext(AdsState.Invalid));
+            PublishConnectionError(new InvalidOperationException("Ads Fault", innerError), observer);
+        }
+    }
+
+    /// <summary>Creates variables once ADS and the TwinCAT service are ready.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="observer">The initialization observer.</param>
+    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    internal void MonitorInitialization(IAdsClientRuntime client, IObserver<Unit> observer)
+    {
+        var statuses = ClientState.DistinctUntilChanged().CombineLatest(
+            ServiceStatus.DistinctUntilChanged(),
+            static (state, service) => (State: state, Service: service));
+        _ = SubscribeConnection(statuses.Retry(int.MaxValue), status =>
+        {
+            if (!Initialized && status.Service == RuntimeServiceStatus.Running && status.State == AdsState.Run)
+            {
+                CompleteInitialization(client, observer);
+            }
+            else if (status.State != AdsState.Invalid && status.State != AdsState.Run)
+            {
+                TryStartPlcProgram(client, observer);
+            }
+        }).DisposeWith(ConnectionLifetime);
+    }
+
+    /// <summary>Creates notification/write handles and completes initialization.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="observer">The initialization observer.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>Settings</c> is <see langword="null"/>.</exception>
+    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    internal void CompleteInitialization(IAdsClientRuntime client, IObserver<Unit> observer)
+    {
+        try
+        {
+            var settings = Settings ?? throw new InvalidOperationException("TwinCAT settings are not configured.");
+            var error = CreateNotificationVariables(settings.Notifications, client)
+                ?? CreateWriteVariables(settings.WriteVariables, client);
+            if (error is not null)
+            {
+                throw error;
+            }
+
+            SubscribeAdsNotifications(client);
+
+            var code = GeneratedCode.ToArray();
+            var connection = _executingConnection.Value!;
+            _ = Task.Run(() => RunConnection(connection, () => Publish(_codeSubject, code)));
+            CodeGenerator?.Dispose();
+            lock (_lifecycleGate)
+            {
+                if (!IsCurrentConnection(connection))
+                {
+                    return;
+                }
+
+                Initialized = true;
+                Connected = true;
+            }
+
+            Publish(_initCompleteSubject, Unit.Default);
+        }
+        catch (Exception error)
+        {
+            PublishConnectionError(error, observer);
+        }
+    }
+
+    /// <summary>Requests the PLC run state when it is connected but stopped.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="observer">The initialization observer.</param>
+    internal void TryStartPlcProgram(IAdsClientRuntime client, IObserver<Unit> observer)
+    {
+        try
+        {
+            client.WriteControl(new(AdsState.Run, client.ReadState().DeviceState));
+        }
+        catch (Exception error)
+        {
+            PublishConnectionError(error, observer);
+        }
+    }
+
+    /// <summary>Composes the queued ADS write loop.</summary>
+    /// <param name="client">The native ADS client.</param>
+    internal void MonitorWrites(IAdsClientRuntime client) => _ = SubscribeConnection(WritePLC, request =>
+        {
+            if (!Initialized || !client.IsConnected || request.Handle is null)
+            {
+                return;
+            }
+
+            try
+            {
+                client.WriteAny(request.Handle.Value, request.Value);
+                var result = string.IsNullOrWhiteSpace(request.Id) ? "Success" : $"Success,{request.Id}";
+                Publish(_onWriteSubject, result);
+            }
+            catch (Exception error)
+            {
+                Publish(_onWriteSubject, error.ToString());
+                Publish(_errorReceived, error);
+            }
+        }).DisposeWith(ConnectionLifetime);
+
+    /// <summary>Composes the queued ADS read loop.</summary>
+    /// <param name="client">The native ADS client.</param>
+    internal void MonitorReads(IAdsClientRuntime client) => _ = SubscribeConnection(ReadPLC.Retry(int.MaxValue), request =>
+        {
+            try
+            {
+                var value = ReadNativeValue(client, request.Handle, request.Type, request.Length);
+                PublishNativeValue(request.Handle, value, request.Id);
+            }
+            catch (Exception error)
+            {
+                Publish(_errorReceived, error);
+            }
+        }).DisposeWith(ConnectionLifetime);
+
+    /// <summary>Publishes a correlated native ADS value.</summary>
+    /// <param name="handle">The ADS variable handle.</param>
+    /// <param name="value">The native ADS value.</param>
+    /// <param name="id">The optional correlation identifier.</param>
+    internal void PublishNativeValue(uint? handle, object? value, string? id)
+    {
+        string? variable;
+        lock (_lifecycleGate)
+        {
+            if (!IsCurrentConnection(_executingConnection.Value))
+            {
+                return;
+            }
+
+            if (value is null || !handle.HasValue)
+            {
+                return;
+            }
+
+            if (!ReadWriteVariablesByHandle.TryGetValue(handle.Value, out variable))
+            {
+                _ = WriteVariablesByHandle.TryGetValue(handle.Value, out variable);
+            }
+
+            if (string.IsNullOrWhiteSpace(variable))
+            {
+                return;
+            }
+        }
+
+        Publish(_dataReceived, (Variable: variable, Data: value, id));
+    }
+
+    /// <summary>Schedules all configured notification reads.</summary>
+    /// <param name="client">The native ADS client.</param>
+    internal void ScheduleNotifications(IAdsClientRuntime client)
+    {
+        foreach (var notification in Settings?.Notifications ?? [])
+        {
+            if (notification is IAdsNotification)
+            {
+                continue;
+            }
+
+            _ = SubscribeConnection(
+                _platform.Interval(TimeSpan.FromMilliseconds(notification.UpdateRate)).Retry(int.MaxValue),
+                _ => ReadNotification(client, notification)).DisposeWith(ConnectionLifetime);
+        }
+    }
+
+    /// <summary>Reads one configured notification.</summary>
+    /// <param name="client">The native ADS client.</param>
+    /// <param name="notification">The configured notification.</param>
+    internal void ReadNotification(IAdsClientRuntime client, RxNotification notification)
+    {
+        if (notification.Variable is null
+            || !client.IsConnected
+            || !TypeInfo.TryGetValue(notification.Variable, out var type)
+            || !ReadWriteHandleInfo.TryGetValue(notification.Variable, out var handle))
+        {
+            return;
+        }
+
+        if (!type.IsArray && type != typeof(string))
+        {
+            ReadHandle(handle, type, null);
+            return;
+        }
+
+        if (notification.ArraySize > 0)
+        {
+            ReadArrayHandle(handle, type, notification.ArraySize, null);
+            return;
+        }
+
+        var kind = type == typeof(string) ? "String" : "Array";
+        Publish(
+            _errorReceived,
+            new InvalidOperationException($"Please set Notification ArraySize to the {kind} length."));
+    }
+
+    /// <summary>Initializes the PLC connection and reactive read/write loops.</summary>
+    /// <param name="subscription">The owning connect subscription.</param>
+    /// <returns>The PLC initialization observable sequence.</returns>
+    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private IObservable<Unit> InitPLC(IDisposable subscription) =>
+        CoreTwinCatRxExtensions.OnErrorRetry<Unit, Exception>(
+            Observable.Create<Unit>(observer => InitializeConnection(observer, subscription)),
+            PublishError,
+            TimeSpan.FromSeconds(ConnectionRetryDelaySeconds)).Publish().RefCount();
+
     /// <summary>Monitors the TwinCAT Windows service where available.</summary>
     /// <param name="observer">The initialization observer.</param>
     private void MonitorServiceStatus(IObserver<Unit> observer)
@@ -214,7 +453,7 @@ public partial class RxTcAdsClient
             return;
         }
 
-        QueueConnection(() => _serviceStatus.OnNext(ServiceStatus.Running));
+        QueueConnection(() => ServiceStatus.OnNext(RuntimeServiceStatus.Running));
     }
 
     /// <summary>Monitors the TwinCAT system service on Windows.</summary>
@@ -278,227 +517,16 @@ public partial class RxTcAdsClient
         PublishConnectionError(new InvalidOperationException("Service Fault"), observer);
     }
 
-    /// <summary>Publishes the current TwinCAT service state.</summary>
-    /// <param name="statuses">The current service statuses.</param>
-#if !NETFRAMEWORK
-    [SupportedOSPlatform("windows")]
-#endif
-    private void PublishServiceStatus(Dictionary<string, ServiceControllerStatus> statuses)
-    {
-        var running = !statuses.TryGetValue("TcSysSrv", out var status) ||
-            status == ServiceControllerStatus.Running;
-        QueueConnection(() => _serviceStatus.OnNext(running ? ServiceStatus.Running : ServiceStatus.Faulted));
-    }
-
-    /// <summary>Polls and publishes the native ADS client state.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="observer">The initialization observer.</param>
-    private void MonitorAdsState(IAdsClientRuntime client, IObserver<Unit> observer)
-    {
-        _ = SubscribeConnection(
-            _platform.Interval(TimeSpan.FromSeconds(1)).Retry(int.MaxValue),
-            _ => ReadAdsState(client, observer)).DisposeWith(ConnectionLifetime);
-    }
-
-    /// <summary>Reads and publishes the native ADS client state.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="observer">The initialization observer.</param>
-    private void ReadAdsState(IAdsClientRuntime client, IObserver<Unit> observer)
-    {
-        try
-        {
-            var state = client.IsConnected ? client.ReadState().AdsState : AdsState.Invalid;
-            QueueConnection(() => _clientState.OnNext(state));
-        }
-        catch (Exception innerError)
-        {
-            QueueConnection(() => _clientState.OnNext(AdsState.Invalid));
-            PublishConnectionError(new InvalidOperationException("Ads Fault", innerError), observer);
-        }
-    }
-
-    /// <summary>Creates variables once ADS and the TwinCAT service are ready.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="observer">The initialization observer.</param>
-    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private void MonitorInitialization(IAdsClientRuntime client, IObserver<Unit> observer)
-    {
-        var statuses = _clientState.DistinctUntilChanged().CombineLatest(
-            _serviceStatus.DistinctUntilChanged(),
-            static (state, service) => (State: state, Service: service));
-        _ = SubscribeConnection(statuses.Retry(int.MaxValue), status =>
-        {
-            if (!_initialized && status.Service == ServiceStatus.Running && status.State == AdsState.Run)
-            {
-                CompleteInitialization(client, observer);
-            }
-            else if (status.State != AdsState.Invalid && status.State != AdsState.Run)
-            {
-                TryStartPlcProgram(client, observer);
-            }
-        }).DisposeWith(ConnectionLifetime);
-    }
-
-    /// <summary>Creates notification/write handles and completes initialization.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="observer">The initialization observer.</param>
-    [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private void CompleteInitialization(IAdsClientRuntime client, IObserver<Unit> observer)
-    {
-        try
-        {
-            var settings = Settings ?? throw new InvalidOperationException("TwinCAT settings are not configured.");
-            var error = CreateNotificationVariables(settings.Notifications, client) ??
-                CreateWriteVariables(settings.WriteVariables, client);
-            if (error is not null)
-            {
-                throw error;
-            }
-
-            SubscribeAdsNotifications(client);
-
-            var code = _code.ToArray();
-            var connection = _executingConnection.Value!;
-            _ = Task.Run(() => RunConnection(connection, () => Publish(_codeSubject, code)));
-            _codeGenerator?.Dispose();
-            lock (_lifecycleGate)
-            {
-                if (!IsCurrentConnection(connection))
-                {
-                    return;
-                }
-
-                _initialized = true;
-                Connected = true;
-            }
-
-            Publish(_initCompleteSubject, Unit.Default);
-        }
-        catch (Exception error)
-        {
-            PublishConnectionError(error, observer);
-        }
-    }
-
-    /// <summary>Requests the PLC run state when it is connected but stopped.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="observer">The initialization observer.</param>
-    private void TryStartPlcProgram(IAdsClientRuntime client, IObserver<Unit> observer)
-    {
-        try
-        {
-            client.WriteControl(new(AdsState.Run, client.ReadState().DeviceState));
-        }
-        catch (Exception error)
-        {
-            PublishConnectionError(error, observer);
-        }
-    }
-
-    /// <summary>Composes the queued ADS write loop.</summary>
-    /// <param name="client">The native ADS client.</param>
-    private void MonitorWrites(IAdsClientRuntime client)
-    {
-        _ = SubscribeConnection(_writePLC, request =>
-        {
-            if (!_initialized || !client.IsConnected || request.Handle is null)
-            {
-                return;
-            }
-
-            try
-            {
-                client.WriteAny(request.Handle.Value, request.Value);
-                var result = string.IsNullOrWhiteSpace(request.Id) ? "Success" : $"Success,{request.Id}";
-                Publish(_onWriteSubject, result);
-            }
-            catch (Exception error)
-            {
-                Publish(_onWriteSubject, error.ToString());
-                Publish(_errorReceived, error);
-            }
-        }).DisposeWith(ConnectionLifetime);
-    }
-
-    /// <summary>Composes the queued ADS read loop.</summary>
-    /// <param name="client">The native ADS client.</param>
-    private void MonitorReads(IAdsClientRuntime client)
-    {
-        _ = SubscribeConnection(_readPLC.Retry(int.MaxValue), request =>
-        {
-            try
-            {
-                var value = ReadNativeValue(client, request.Handle, request.Type, request.Length);
-                PublishNativeValue(request.Handle, value, request.Id);
-            }
-            catch (Exception error)
-            {
-                Publish(_errorReceived, error);
-            }
-        }).DisposeWith(ConnectionLifetime);
-    }
-
-    /// <summary>Publishes a correlated native ADS value.</summary>
-    /// <param name="handle">The ADS variable handle.</param>
-    /// <param name="value">The native ADS value.</param>
-    /// <param name="id">The optional correlation identifier.</param>
-    private void PublishNativeValue(uint? handle, object? value, string? id)
-    {
-        string? variable;
-        lock (_lifecycleGate)
-        {
-            if (!IsCurrentConnection(_executingConnection.Value))
-            {
-                return;
-            }
-
-            if (value is null || !handle.HasValue)
-            {
-                return;
-            }
-
-            if (!_readWriteVariablesByHandle.TryGetValue(handle.Value, out variable))
-            {
-                _ = _writeVariablesByHandle.TryGetValue(handle.Value, out variable);
-            }
-
-            if (string.IsNullOrWhiteSpace(variable))
-            {
-                return;
-            }
-        }
-
-        Publish(_dataReceived, (Variable: variable, Data: value, id));
-    }
-
-    /// <summary>Schedules all configured notification reads.</summary>
-    /// <param name="client">The native ADS client.</param>
-    private void ScheduleNotifications(IAdsClientRuntime client)
-    {
-        foreach (var notification in Settings?.Notifications ?? [])
-        {
-            if (notification is IAdsNotification)
-            {
-                continue;
-            }
-
-            _ = SubscribeConnection(
-                _platform.Interval(TimeSpan.FromMilliseconds(notification.UpdateRate)).Retry(int.MaxValue),
-                _ => ReadNotification(client, notification)).DisposeWith(ConnectionLifetime);
-        }
-    }
-
     /// <summary>Transfers ADS event values onto the connection's data channel.</summary>
     /// <param name="client">The ADS runtime.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>AdsNotificationLifetime</c> is <see langword="null"/>.</exception>
     private void SubscribeAdsNotifications(IAdsClientRuntime client)
     {
         var lifetime = ConnectionLifetime;
         foreach (var notification in Settings?.Notifications ?? [])
         {
-            if (notification is not IAdsNotification adsNotification ||
-                notification.Variable is not { } variable)
+            if (notification is not IAdsNotification adsNotification
+                || notification.Variable is not { } variable)
             {
                 continue;
             }
@@ -520,38 +548,7 @@ public partial class RxTcAdsClient
                 },
                 PublishError,
                 static () => { }).DisposeWith(
-                    _adsNotificationLifetime ?? throw new InvalidOperationException("ADS notification lifetime is not initialized."));
+                    AdsNotificationLifetime ?? throw new InvalidOperationException("ADS notification lifetime is not initialized."));
         }
-    }
-
-    /// <summary>Reads one configured notification.</summary>
-    /// <param name="client">The native ADS client.</param>
-    /// <param name="notification">The configured notification.</param>
-    private void ReadNotification(IAdsClientRuntime client, RxNotification notification)
-    {
-        if (notification.Variable is null ||
-            !client.IsConnected ||
-            !_typeInfo.TryGetValue(notification.Variable, out var type) ||
-            !ReadWriteHandleInfo.TryGetValue(notification.Variable, out var handle))
-        {
-            return;
-        }
-
-        if (!type.IsArray && type != typeof(string))
-        {
-            ReadHandle(handle, type, null);
-            return;
-        }
-
-        if (notification.ArraySize > 0)
-        {
-            ReadArrayHandle(handle, type, notification.ArraySize, null);
-            return;
-        }
-
-        var kind = type == typeof(string) ? "String" : "Array";
-        Publish(
-            _errorReceived,
-            new InvalidOperationException($"Please set Notification ArraySize to the {kind} length."));
     }
 }

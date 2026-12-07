@@ -316,7 +316,7 @@ public sealed class OmronSocketOverloadCoverageTests
         for (var operation = 0; operation < OperationCount; operation++)
         {
             var request = await socket.ReceiveAsync(CancellationToken.None);
-            var response = new byte[] { (byte)(operation + 1) };
+            var response = new[] { (byte)(operation + 1) };
             _ = await socket.SendAsync(response, response.Length, request.RemoteEndPoint);
         }
     }
@@ -330,6 +330,7 @@ public sealed class OmronSocketOverloadCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {

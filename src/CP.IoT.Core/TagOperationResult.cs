@@ -6,6 +6,7 @@ namespace IoT.Driver.Core;
 
 /// <summary>Represents the outcome of an operation without requiring exceptions for expected failures.</summary>
 /// <typeparam name="T">The success payload type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("TagOperationResult: {Succeeded}")]
 public sealed class TagOperationResult<T>
 {
     /// <summary>Initializes a new instance of the <see cref="TagOperationResult{T}"/> class.</summary>

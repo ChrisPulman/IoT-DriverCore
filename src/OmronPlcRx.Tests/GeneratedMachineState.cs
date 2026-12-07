@@ -7,6 +7,7 @@ using IoT.Driver.OmronPlcRx.Core.Types;
 namespace IoT.Driver.OmronPlcRx.Tests;
 
 /// <summary>Generated PLC tag fixture used by source-generator tests.</summary>
+[System.Diagnostics.DebuggerDisplay("GeneratedMachineState: {_tankLevel}")]
 public sealed partial class GeneratedMachineState
 {
     /// <summary>Stores the generated tank level tag backing field.</summary>

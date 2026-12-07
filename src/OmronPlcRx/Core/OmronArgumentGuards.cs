@@ -17,6 +17,7 @@ internal static class OmronArgumentGuards
     /// <typeparam name="T">Reference type to validate.</typeparam>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value"/> is null.</exception>
     internal static void ThrowIfNull<T>(T? value, string paramName)
         where T : class
     {
@@ -30,6 +31,7 @@ internal static class OmronArgumentGuards
     /// <summary>Throws when an integer value is not positive.</summary>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="value"/> is zero or negative.</exception>
     internal static void ThrowIfNegativeOrZero(int value, string paramName)
     {
 #if NET8_0_OR_GREATER
@@ -42,6 +44,7 @@ internal static class OmronArgumentGuards
     /// <summary>Throws when an integer value is negative.</summary>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="value"/> is negative.</exception>
     internal static void ThrowIfNegative(int value, string paramName)
     {
 #if NET8_0_OR_GREATER
@@ -54,6 +57,7 @@ internal static class OmronArgumentGuards
     /// <summary>Throws when a byte value is zero.</summary>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="value"/> is zero.</exception>
     internal static void ThrowIfZero(byte value, string paramName)
     {
 #if NET8_0_OR_GREATER
@@ -66,6 +70,7 @@ internal static class OmronArgumentGuards
     /// <summary>Throws when an unsigned short value is zero.</summary>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="value"/> is zero.</exception>
     internal static void ThrowIfZero(ushort value, string paramName)
     {
 #if NET8_0_OR_GREATER
@@ -80,6 +85,7 @@ internal static class OmronArgumentGuards
     /// <param name="value">Value to validate.</param>
     /// <param name="other">Inclusive upper bound.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="value"/> exceeds <paramref name="other"/>.</exception>
     internal static void ThrowIfGreaterThan<T>(T value, T other, string paramName)
         where T : IComparable<T>
     {
@@ -93,6 +99,8 @@ internal static class OmronArgumentGuards
     /// <summary>Throws when a string value is null, empty, or whitespace.</summary>
     /// <param name="value">Value to validate.</param>
     /// <param name="paramName">Parameter name.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value"/> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="value"/> is empty or contains only whitespace.</exception>
     internal static void ThrowIfNullOrWhiteSpace(string? value, string paramName)
     {
 #if NET6_0_OR_GREATER

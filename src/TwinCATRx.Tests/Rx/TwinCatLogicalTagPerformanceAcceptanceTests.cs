@@ -50,12 +50,7 @@ public sealed class TwinCatLogicalTagPerformanceAcceptanceTests
     public async Task Grouped_Structure_Bulk_Operations_Have_Deterministic_Native_Operation_RatiosAsync()
     {
         using var native = new InMemoryAdsClient();
-        var settings = new LeanSettings
-        {
-            AdsAddress = "simulation",
-            Port = TwinCat3Port,
-            SettingsId = "grouped-performance",
-        };
+        var settings = new LeanSettings { AdsAddress = "simulation", Port = TwinCat3Port, SettingsId = "grouped-performance", };
         LeanCoreExtensions.AddNotification(settings, StructureRoot);
         LeanCoreExtensions.AddWriteVariable(settings, StructureRoot);
         _ = native.RegisterStructure(StructureRoot, new State { Count = InitialCount, Enabled = true });
@@ -109,14 +104,7 @@ public sealed class TwinCatLogicalTagPerformanceAcceptanceTests
             name,
             $"{StructureRoot}.{member}",
             dataType,
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["TwinCAT.StructureRoot"] = StructureRoot,
-                    ["TwinCAT.MemberAddress"] = member,
-                },
-            });
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["TwinCAT.StructureRoot"] = StructureRoot, ["TwinCAT.MemberAddress"] = member, }, });
 
     /// <summary>Provides the grouped root payload.</summary>
     private sealed class State

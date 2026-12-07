@@ -12,8 +12,6 @@ using IoT.Driver.OmronPlcRx.Tags;
 using TUnit.Core;
 using CoreTcpClient = IoT.Driver.OmronPlcRx.Core.TcpClient;
 using CoreUdpClient = IoT.Driver.OmronPlcRx.Core.UdpClient;
-using NetTcpListener = System.Net.Sockets.TcpListener;
-using NetUdpClient = System.Net.Sockets.UdpClient;
 
 namespace IoT.Driver.OmronPlcRx.Tests;
 
@@ -38,13 +36,7 @@ public sealed partial class CoreProtocolCoverageTests
         var bcdU16 = new BcdU16(bcdU16Value);
         var bcdU32 = new BcdU32(bcdU32Value);
         var tag = new PlcTag<int>(SpeedTagName, dataMemoryAddressText) { Value = tagValue };
-        var attribute = new PlcTagAttribute(dataMemoryAddressText)
-        {
-            TagName = SpeedTagName,
-            Register = false,
-            Observe = false,
-            Writable = true,
-        };
+        var attribute = new PlcTagAttribute(dataMemoryAddressText) { TagName = SpeedTagName, Register = false, Observe = false, Writable = true, };
         await Assert.That(bcd16.Value).IsEqualTo(bcd16Value);
         await Assert.That(bcd16.ToString()).IsEqualTo("1234");
         await Assert.That(bcd16.GetHashCode()).IsEqualTo(bcd16Value.GetHashCode());
@@ -85,7 +77,7 @@ public sealed partial class CoreProtocolCoverageTests
             SingleWordCount,
             MemoryWordDataType.DataMemory);
 
-        var result = await channel.ProcessRequestAsync(
+        var result = await channel.Channel.ProcessRequestAsync(
             request,
             DataMemoryAddress,
             0,
@@ -116,7 +108,7 @@ public sealed partial class CoreProtocolCoverageTests
             SingleWordCount,
             MemoryWordDataType.DataMemory);
 
-        var result = await channel.ProcessRequestAsync(
+        var result = await channel.Channel.ProcessRequestAsync(
             request,
             DataMemoryAddress,
             SingleWordCount,
@@ -142,7 +134,7 @@ public sealed partial class CoreProtocolCoverageTests
             MemoryWordDataType.DataMemory);
 
         var ex = await CaptureExceptionAsync<OmronPLCException>(
-            () => channel.ProcessRequestAsync(request, DataMemoryAddress, 0, CancellationToken.None));
+            () => channel.Channel.ProcessRequestAsync(request, DataMemoryAddress, 0, CancellationToken.None));
 
         await Assert.That(ex.Message).Contains("FINS Error Response");
         await Assert.That(channel.PurgeCount).IsEqualTo(SingleWordCount);
@@ -153,14 +145,11 @@ public sealed partial class CoreProtocolCoverageTests
     [Test]
     public async Task TcpClient_ConnectsSendsReceivesAndExposesSocketStateAsync()
     {
-        var listener = new NetTcpListener(System.Net.IPAddress.Loopback, 0);
-        listener.Start();
-        try
+        var endpoint = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var serverTask = EchoTcpAsync(endpoint);
+        var client = new CoreTcpClient(LoopbackHost, await endpoint.Task);
+        using (client)
         {
-            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
-            var serverTask = EchoTcpAsync(listener);
-            using var client = new CoreTcpClient(LoopbackHost, port);
-
             client.NoDelay = true;
             client.LingerState = new(true, 0);
             client.KeepAliveEnabled = true;
@@ -174,9 +163,8 @@ public sealed partial class CoreProtocolCoverageTests
                 receiveBuffer,
                 SocketTimeoutMilliseconds,
                 CancellationToken.None);
-            var serverReceived = await serverTask.ConfigureAwait(false);
+            var serverReceived = await serverTask;
             var dnsEndpoint = new System.Net.DnsEndPoint(LocalHostName, TcpPort);
-
             await Assert.That(bytesSent).IsEqualTo(TripleCount);
             await Assert.That(bytesReceived).IsEqualTo(PairCount);
             await Assert.That(Convert.ToHexString(receiveBuffer)).IsEqualTo("0405");
@@ -186,25 +174,18 @@ public sealed partial class CoreProtocolCoverageTests
             await Assert.That(client.NoDelay).IsTrue();
             await Assert.That(client.LingerState!.Enabled).IsTrue();
             await Assert.That(client.KeepAliveEnabled).IsTrue();
-            await Assert.That(TcpSocketConfiguration.GetRemoteHostAndPort(dnsEndpoint))
-                .IsEqualTo((LocalHostName, TcpPort));
+            await Assert.That(TcpSocketConfiguration.GetRemoteHostAndPort(dnsEndpoint)).IsEqualTo((LocalHostName, TcpPort));
             await Assert.That(TcpSocketConfiguration.GetRemoteHostAndPort(null)).IsEqualTo((string.Empty, 0));
-
-            client.Dispose();
-
-            await Assert.That(client.Connected).IsFalse();
-            await Assert.That(client.Socket).IsNull();
-            await Assert.That(client.NoDelay).IsFalse();
-            await Assert.That(client.LingerState).IsNull();
-            await Assert.That(client.KeepAliveEnabled).IsFalse();
-            var disposedConnect = await CaptureExceptionAsync<ObjectDisposedException>(
-                () => client.ConnectAsync(SingleWordCount, CancellationToken.None));
-            await Assert.That(disposedConnect).IsNotNull();
         }
-        finally
-        {
-            listener.Stop();
-        }
+
+        await Assert.That(client.Connected).IsFalse();
+        await Assert.That(client.Socket).IsNull();
+        await Assert.That(client.NoDelay).IsFalse();
+        await Assert.That(client.LingerState).IsNull();
+        await Assert.That(client.KeepAliveEnabled).IsFalse();
+        var disposedConnect = await CaptureExceptionAsync<ObjectDisposedException>(
+            () => client.ConnectAsync(SingleWordCount, CancellationToken.None));
+        await Assert.That(disposedConnect).IsNotNull();
     }
 
     /// <summary>Verifies UDP client loopback send, receive, properties and disposed guards.</summary>
@@ -212,29 +193,28 @@ public sealed partial class CoreProtocolCoverageTests
     [Test]
     public async Task UdpClient_SendsReceivesAndExposesSocketStateAsync()
     {
-        using var server = new NetUdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
-        var endpoint = (System.Net.IPEndPoint)server.Client.LocalEndPoint!;
-        var serverTask = EchoUdpAsync(server);
-        using var client = new CoreUdpClient(System.Net.IPAddress.Loopback, endpoint.Port);
-
-        var bytesSent = await client.SendAsync(
-            [SingleWordCount, PairCount, TripleCount],
-            SocketTimeoutMilliseconds,
-            CancellationToken.None);
-        var receiveBuffer = new byte[PairCount];
-        var bytesReceived = await client.ReceiveAsync(
-            receiveBuffer,
-            SocketTimeoutMilliseconds,
-            CancellationToken.None);
-        var serverReceived = await serverTask.ConfigureAwait(false);
-
-        await Assert.That(bytesSent).IsEqualTo(TripleCount);
-        await Assert.That(bytesReceived).IsEqualTo(PairCount);
-        await Assert.That(Convert.ToHexString(receiveBuffer)).IsEqualTo("0708");
-        await Assert.That(serverReceived).IsEqualTo(TripleCount);
-        await Assert.That(client.Socket).IsNotNull();
-
-        client.Dispose();
+        var endpoint = new TaskCompletionSource<System.Net.IPEndPoint>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var serverTask = EchoUdpAsync(endpoint);
+        var serverEndpoint = await endpoint.Task;
+        var client = new CoreUdpClient(System.Net.IPAddress.Loopback, serverEndpoint.Port);
+        using (client)
+        {
+            var bytesSent = await client.SendAsync(
+                [SingleWordCount, PairCount, TripleCount],
+                SocketTimeoutMilliseconds,
+                CancellationToken.None);
+            var receiveBuffer = new byte[PairCount];
+            var bytesReceived = await client.ReceiveAsync(
+                receiveBuffer,
+                SocketTimeoutMilliseconds,
+                CancellationToken.None);
+            var serverReceived = await serverTask;
+            await Assert.That(bytesSent).IsEqualTo(TripleCount);
+            await Assert.That(bytesReceived).IsEqualTo(PairCount);
+            await Assert.That(Convert.ToHexString(receiveBuffer)).IsEqualTo("0708");
+            await Assert.That(serverReceived).IsEqualTo(TripleCount);
+            await Assert.That(client.Socket).IsNotNull();
+        }
 
         await Assert.That(client.Available).IsEqualTo(0);
         await Assert.That(client.Socket).IsNull();

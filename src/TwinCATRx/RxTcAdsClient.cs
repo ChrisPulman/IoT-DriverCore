@@ -17,6 +17,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Observable TwinCAT ADS Client.</summary>
+[System.Diagnostics.DebuggerDisplay("RxTcAdsClient: Connected = {Connected}, Disposed = {IsDisposed}")]
 public partial class RxTcAdsClient : IRxTcAdsClient
 {
     /// <summary>Stores the first TwinCAT 3 ADS port.</summary>
@@ -77,6 +78,7 @@ public partial class RxTcAdsClient : IRxTcAdsClient
     /// <summary>Initializes a new instance of the <see cref="RxTcAdsClient"/> class.</summary>
     /// <param name="timeProvider">The time provider.</param>
     /// <param name="platform">The replaceable platform dependencies.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>timeProvider</c> is <see langword="null"/>.</exception>
     internal RxTcAdsClient(TimeProvider timeProvider, IRxTcAdsPlatform platform)
     {
         _ = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -144,14 +146,14 @@ public partial class RxTcAdsClient : IRxTcAdsClient
     public ISettings? Settings
     {
         get => _executingConnection.Value?.Settings ?? _settings;
-        private set => _settings = value;
+        internal set => _settings = value;
     }
 
     /// <summary>Gets a value indicating whether this instance is paused.</summary>
     /// <value>
     ///   <c>true</c> if this instance is paused; otherwise, <c>false</c>.
     /// </value>
-    public bool IsPaused { get; private set; }
+    public bool IsPaused { get; internal set; }
 
     /// <summary>Gets the is paused observable.</summary>
     /// <value>
@@ -164,34 +166,34 @@ public partial class RxTcAdsClient : IRxTcAdsClient
         ObservableBridgeExtensions.ToAsyncObservable(IsPausedObservable);
 
     /// <summary>Gets the signal for ADS client state changes.</summary>
-    private Signal<AdsState> _clientState => ConnectionState.ClientState;
-
-    /// <summary>Gets the queue of PLC read requests.</summary>
-    private Signal<(uint? Handle, Type Type, int Length, string? Id)> _readPLC => ConnectionState.Reads;
+    internal Signal<AdsState> ClientState => ConnectionState.ClientState;
 
     /// <summary>Gets the signal for TwinCAT service status updates.</summary>
-    private ReplaySignal<ServiceStatus> _serviceStatus => ConnectionState.ServiceStatus;
-
-    /// <summary>Gets the queue of PLC write requests.</summary>
-    private Signal<(uint? Handle, object Value, int Length, string? Id)> _writePLC => ConnectionState.Writes;
+    internal ReplaySignal<ServiceStatus> ServiceStatus => ConnectionState.ServiceStatus;
 
     /// <summary>Gets generated code payloads.</summary>
-    private List<string> _code => ConnectionState.Code;
+    internal List<string> GeneratedCode => ConnectionState.Code;
 
     /// <summary>Gets resolved PLC variable types by variable name.</summary>
-    private Dictionary<string, Type> _typeInfo => ConnectionState.TypeInfo;
+    internal Dictionary<string, Type> TypeInfo => ConnectionState.TypeInfo;
 
     /// <summary>Gets read-write ADS handles mapped to variable names.</summary>
-    private Dictionary<uint, string> _readWriteVariablesByHandle => ConnectionState.ReadWriteVariables;
+    internal Dictionary<uint, string> ReadWriteVariablesByHandle => ConnectionState.ReadWriteVariables;
 
     /// <summary>Gets write ADS handles mapped to variable names.</summary>
-    private Dictionary<uint, string> _writeVariablesByHandle => ConnectionState.WriteVariables;
+    internal Dictionary<uint, string> WriteVariablesByHandle => ConnectionState.WriteVariables;
 
     /// <summary>Gets or sets the dynamic PLC code generator.</summary>
-    private ICodeGenerator? _codeGenerator { get => ConnectionState.CodeGenerator; set => ConnectionState.CodeGenerator = value; }
+    internal ICodeGenerator? CodeGenerator { get => ConnectionState.CodeGenerator; set => ConnectionState.CodeGenerator = value; }
 
     /// <summary>Gets or sets whether the current ADS connection completed initialization.</summary>
-    private bool _initialized { get => ConnectionState.Initialized; set => ConnectionState.Initialized = value; }
+    internal bool Initialized { get => ConnectionState.Initialized; set => ConnectionState.Initialized = value; }
+
+    /// <summary>Gets the queue of PLC read requests.</summary>
+    private Signal<(uint? Handle, Type Type, int Length, string? Id)> ReadPLC => ConnectionState.Reads;
+
+    /// <summary>Gets the queue of PLC write requests.</summary>
+    private Signal<(uint? Handle, object Value, int Length, string? Id)> WritePLC => ConnectionState.Writes;
 
     /// <summary>Connects the specified settings.</summary>
     /// <param name="settings">The settings.</param>
@@ -268,36 +270,42 @@ public partial class RxTcAdsClient : IRxTcAdsClient
     /// <exception cref="ArgumentOutOfRangeException">
     /// Parameters - Parameter 0 must be set to the size of the Array.
     /// </exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable) => Read(variable, null, null);
 
     /// <summary>Reads a variable with a correlation identifier.</summary>
     /// <param name="variable">The variable.</param>
     /// <param name="id">The correlation identifier.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, string? id) => Read(variable, null, id);
 
     /// <summary>Reads a variable with an explicit array length.</summary>
     /// <param name="variable">The variable.</param>
     /// <param name="arrayLength">The optional array length.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, int? arrayLength) => Read(variable, arrayLength, null);
 
     /// <summary>Reads a variable with an explicit array length and correlation identifier.</summary>
     /// <param name="variable">The variable.</param>
     /// <param name="arrayLength">The optional array length.</param>
     /// <param name="id">The correlation identifier.</param>
-    public void Read(string variable, int? arrayLength, string? id)
-        => QueueCurrentConnection(() => ReadConnectionVariable(variable, arrayLength, id));
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Read(string variable, int? arrayLength, string? id) =>
+        QueueCurrentConnection(() => ReadConnectionVariable(variable, arrayLength, id));
 
     /// <summary>Writes the specified variable.</summary>
     /// <param name="variable">The variable.</param>
     /// <param name="value">The value.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Write(string variable, object value) => Write(variable, value, null);
 
     /// <summary>Writes a variable with a correlation identifier.</summary>
     /// <param name="variable">The variable.</param>
     /// <param name="value">The value.</param>
     /// <param name="id">The correlation identifier.</param>
-    public void Write(string variable, object value, string? id)
-        => QueueCurrentConnection(() => WriteConnectionVariable(variable, value, id));
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Write(string variable, object value, string? id) =>
+        QueueCurrentConnection(() => WriteConnectionVariable(variable, value, id));
 
     /// <summary>Pauses the specified time.</summary>
     /// <param name="time">The time.</param>
@@ -450,21 +458,24 @@ public partial class RxTcAdsClient : IRxTcAdsClient
     /// <param name="type">The value type.</param>
     /// <param name="length">The array length.</param>
     /// <param name="id">The correlation identifier.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ReadArrayHandle(uint? handle, Type type, int length, string? id) =>
-        QueueConnection(() => _readPLC.OnNext((handle, type, length, id)));
+        QueueConnection(() => ReadPLC.OnNext((handle, type, length, id)));
 
     /// <summary>Queues a PLC scalar read request.</summary>
     /// <param name="handle">The ADS variable handle.</param>
     /// <param name="type">The value type.</param>
     /// <param name="id">The correlation identifier.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ReadHandle(uint? handle, Type type, string? id) =>
-        QueueConnection(() => _readPLC.OnNext((handle, type, -1, id)));
+        QueueConnection(() => ReadPLC.OnNext((handle, type, -1, id)));
 
     /// <summary>Queues a PLC write request.</summary>
     /// <param name="handle">The ADS variable handle.</param>
     /// <param name="value">The value to write.</param>
     /// <param name="length">The array length.</param>
     /// <param name="id">The correlation identifier.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void WriteHandle(uint? handle, object value, int length = -1, string? id = null) =>
-        QueueConnection(() => _writePLC.OnNext((handle, value, length, id)));
+        QueueConnection(() => WritePLC.OnNext((handle, value, length, id)));
 }

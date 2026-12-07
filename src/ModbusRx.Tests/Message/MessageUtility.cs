@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Collections.Generic;
 
@@ -18,10 +17,7 @@ public static class MessageUtility
     /// <param name="size">The size.</param>
     /// <returns>A value of T.</returns>
     /// <exception cref="System.ArgumentOutOfRangeException">size - Collection size cannot be less than 0.</exception>
-    public static TCollection CreateDefaultCollection<TCollection, TValue>(
-        TCollection collection,
-        TValue defaultValue,
-        int size)
+    public static TCollection CreateDefaultCollection<TCollection, TValue>(TCollection collection, TValue defaultValue, int size)
         where TCollection : ICollection<TValue>
     {
 #if NET8_0_OR_GREATER
@@ -31,8 +27,8 @@ public static class MessageUtility
         {
             throw new ArgumentOutOfRangeException(nameof(size), "Collection size cannot be less than 0.");
         }
-#endif
 
+#endif
         for (var i = 0; i < size; i++)
         {
             collection.Add(defaultValue);

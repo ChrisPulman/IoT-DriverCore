@@ -34,11 +34,8 @@ public class DateTimeTests
     /// <summary>Ensures FromSpan validates required length.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
-    public async Task FromSpan_WhenTooShort_ShouldThrow()
-    {
-        _ = await Assert.Throws<ArgumentOutOfRangeException>(
+    public async Task FromSpan_WhenTooShort_ShouldThrow() => _ = await Assert.Throws<ArgumentOutOfRangeException>(
             static () => S7PlcRx.PlcTypes.DateTime.FromSpan(stackalloc byte[7]));
-    }
 
     /// <summary>Ensures ToSpan validates destination capacity.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>

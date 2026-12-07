@@ -18,6 +18,7 @@ namespace IoT.Driver.ModbusRx.IO;
 #endif
 
 /// <summary>Concrete Implementor - http://en.wikipedia.org/wiki/Bridge_Pattern.</summary>
+[System.Diagnostics.DebuggerDisplay("SerialPortAdapter: {InfiniteTimeout}")]
 public class SerialPortAdapter : IStreamResource
 {
     /// <summary>Creates new line.</summary>
@@ -52,6 +53,7 @@ public class SerialPortAdapter : IStreamResource
     }
 
     /// <summary>Purges the receive buffer.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() => _serialPort.DiscardInBuffer();
 
     /// <summary>Reads bytes into a byte array at the specified offset.</summary>
@@ -61,12 +63,14 @@ public class SerialPortAdapter : IStreamResource
     /// <returns>
     /// The number of bytes read.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<int> ReadAsync(byte[] buffer, int offset, int count) => _serialPort.ReadAsync(buffer, offset, count);
 
     /// <summary>Writes bytes from an output buffer, starting at the specified offset.</summary>
     /// <param name="buffer">The byte array that contains the data to write to the port.</param>
     /// <param name="offset">The offset in the buffer array to begin writing.</param>
     /// <param name="count">The number of bytes to write.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Write(byte[] buffer, int offset, int count) => _serialPort.Write(buffer, offset, count);
 
     /// <summary>Frees, releases, or resets unmanaged resources.</summary>

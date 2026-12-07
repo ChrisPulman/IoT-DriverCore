@@ -21,7 +21,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="values">The values parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RandomWriteWordsOneCAsync operation result.</returns>
-    private async Task<Responce> RandomWriteWordsOneCAsync(
+    internal async Task<Responce> RandomWriteWordsOneCAsync(
         KeyValuePair<string, ushort>[] values,
         CancellationToken cancellationToken)
     {
@@ -46,7 +46,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the RegisterMonitorOneC operation.</summary>
     /// <param name="addresses">The addresses parameter.</param>
     /// <returns>The RegisterMonitorOneC operation result.</returns>
-    private Responce RegisterMonitorOneC(string[] addresses)
+    internal Responce RegisterMonitorOneC(string[] addresses)
     {
         if (addresses.Length == 0)
         {
@@ -77,7 +77,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <summary>Executes the ExecuteMonitorOneCAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ExecuteMonitorOneCAsync operation result.</returns>
-    private async Task<Responce<byte[]>> ExecuteMonitorOneCAsync(
+    internal async Task<Responce<byte[]>> ExecuteMonitorOneCAsync(
         CancellationToken cancellationToken)
     {
         if (_serialOneCMonitorAddresses is null || _serialOneCMonitorAddresses.Length == 0)
@@ -101,6 +101,79 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
 
         var payload = Encoding.ASCII.GetBytes(builder.ToString());
         return new(read, payload);
+    }
+
+    /// <summary>Executes the ParseBits operation.</summary>
+    /// <param name="raw">The raw parameter.</param>
+    /// <param name="expectedBitCount">The expectedBitCount parameter.</param>
+    /// <returns>The ParseBits operation result.</returns>
+    internal Responce<bool[]> ParseBits(Responce<byte[]> raw, int expectedBitCount)
+    {
+        if (!raw.IsSucceed || raw.Value is null)
+        {
+            return new(raw);
+        }
+
+        try
+        {
+            var values =
+                Options.DataCode == CommunicationDataCode.Binary
+                    ? ParseBinaryBits(raw.Value, expectedBitCount)
+                    : ParseAsciiBits(raw.Value, expectedBitCount);
+            return new(raw, values);
+        }
+        catch (Exception ex)
+        {
+            return new Responce<bool[]>(raw).Fail(ex.Message, exception: ex);
+        }
+    }
+
+    /// <summary>Executes the ParseTypeName operation.</summary>
+    /// <param name="raw">The raw parameter.</param>
+    /// <returns>The ParseTypeName operation result.</returns>
+    internal Responce<MitsubishiTypeName> ParseTypeName(Responce<byte[]> raw)
+    {
+        if (!raw.IsSucceed || raw.Value is null)
+        {
+            return new(raw);
+        }
+
+        try
+        {
+            if (Options.DataCode == CommunicationDataCode.Binary)
+            {
+                var code =
+                    raw.Value.Length >= 2
+                        ? BitConverter.ToUInt16(raw.Value, raw.Value.Length - MitsubishiNumericConstants.Two)
+                        : (ushort)0;
+                var nameLength = Math.Max(0, raw.Value.Length - MitsubishiNumericConstants.Two);
+                var name = System
+                    .Text.Encoding.ASCII.GetString(raw.Value, 0, nameLength)
+                    .TrimEnd('\0', ' ');
+                return new(raw, new MitsubishiTypeName(name, code));
+            }
+
+            var ascii = System.Text.Encoding.ASCII.GetString(raw.Value).Trim();
+            var modelCode =
+                ascii.Length >= 4
+                && ushort.TryParse(
+                    ascii[^MitsubishiNumericConstants.Four..],
+                    System.Globalization.NumberStyles.HexNumber,
+                    null,
+                    out var parsed)
+                    ? parsed
+                    : (ushort)0;
+            var modelName = ascii.Length > MitsubishiNumericConstants.Four
+                ? ascii[..^MitsubishiNumericConstants.Four].Trim()
+                : ascii;
+            return new(
+                raw,
+                new MitsubishiTypeName(modelName, modelCode));
+        }
+        catch (Exception ex)
+        {
+            return new Responce<MitsubishiTypeName>(raw).Fail(ex.Message, exception: ex);
+        }
     }
 
     /// <summary>Executes the ReadBlocksOneCAsync operation.</summary>
@@ -301,78 +374,5 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
                 : MitsubishiConnectionState.Reconnecting);
         await _transport.ConnectAsync(Options, cancellationToken).ConfigureAwait(false);
         PublishState(MitsubishiConnectionState.Connected);
-    }
-
-    /// <summary>Executes the ParseBits operation.</summary>
-    /// <param name="raw">The raw parameter.</param>
-    /// <param name="expectedBitCount">The expectedBitCount parameter.</param>
-    /// <returns>The ParseBits operation result.</returns>
-    private Responce<bool[]> ParseBits(Responce<byte[]> raw, int expectedBitCount)
-    {
-        if (!raw.IsSucceed || raw.Value is null)
-        {
-            return new(raw);
-        }
-
-        try
-        {
-            var values =
-                Options.DataCode == CommunicationDataCode.Binary
-                    ? ParseBinaryBits(raw.Value, expectedBitCount)
-                    : ParseAsciiBits(raw.Value, expectedBitCount);
-            return new(raw, values);
-        }
-        catch (Exception ex)
-        {
-            return new Responce<bool[]>(raw).Fail(ex.Message, exception: ex);
-        }
-    }
-
-    /// <summary>Executes the ParseTypeName operation.</summary>
-    /// <param name="raw">The raw parameter.</param>
-    /// <returns>The ParseTypeName operation result.</returns>
-    private Responce<MitsubishiTypeName> ParseTypeName(Responce<byte[]> raw)
-    {
-        if (!raw.IsSucceed || raw.Value is null)
-        {
-            return new(raw);
-        }
-
-        try
-        {
-            if (Options.DataCode == CommunicationDataCode.Binary)
-            {
-                var code =
-                    raw.Value.Length >= 2
-                        ? BitConverter.ToUInt16(raw.Value, raw.Value.Length - MitsubishiNumericConstants.Two)
-                        : (ushort)0;
-                var nameLength = Math.Max(0, raw.Value.Length - MitsubishiNumericConstants.Two);
-                var name = System
-                    .Text.Encoding.ASCII.GetString(raw.Value, 0, nameLength)
-                    .TrimEnd('\0', ' ');
-                return new(raw, new MitsubishiTypeName(name, code));
-            }
-
-            var ascii = System.Text.Encoding.ASCII.GetString(raw.Value).Trim();
-            var modelCode =
-                ascii.Length >= 4
-                && ushort.TryParse(
-                    ascii[^MitsubishiNumericConstants.Four..],
-                    System.Globalization.NumberStyles.HexNumber,
-                    null,
-                    out var parsed)
-                    ? parsed
-                    : (ushort)0;
-            var modelName = ascii.Length > MitsubishiNumericConstants.Four
-                ? ascii[..^MitsubishiNumericConstants.Four].Trim()
-                : ascii;
-            return new(
-                raw,
-                new MitsubishiTypeName(modelName, modelCode));
-        }
-        catch (Exception ex)
-        {
-            return new Responce<MitsubishiTypeName>(raw).Fail(ex.Message, exception: ex);
-        }
     }
 }

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Optimization;
 using IoT.Driver.S7PlcRx.Performance;
@@ -157,11 +158,7 @@ public sealed class S7PerformanceResidualCoverageTests
         plc.AddTag(SystemTagName, "M0.0", SystemReadValue);
         plc.AddTag(EmptyAddressTagName, null, EmptyAddressReadValue);
         plc.AddTag(ShortDbTagName, "DB.", ShortDbReadValue);
-        var config = new ReadOptimizationConfig
-        {
-            EnableParallelReads = false,
-            InterGroupDelayMs = 1,
-        };
+        var config = new ReadOptimizationConfig { EnableParallelReads = false, InterGroupDelayMs = 1, };
 
         var values = await PerformanceExtensions.ReadOptimizedAsync(
             plc,
@@ -208,17 +205,8 @@ public sealed class S7PerformanceResidualCoverageTests
         plc.AddTag(SecondTagName, SecondAddress, ExpectedPairCount);
         var verified = await PerformanceExtensions.WriteOptimizedAsync(
             plc,
-            new Dictionary<string, int>
-            {
-                [FirstTagName] = FirstWriteValue,
-                [SecondTagName] = SecondWriteValue,
-            },
-            new WriteOptimizationConfig
-            {
-                EnableParallelWrites = true,
-                VerifyWrites = true,
-                InterGroupDelayMs = 1,
-            },
+            new Dictionary<string, int> { [FirstTagName] = FirstWriteValue, [SecondTagName] = SecondWriteValue, },
+            new WriteOptimizationConfig { EnableParallelWrites = true, VerifyWrites = true, InterGroupDelayMs = 1, },
             clock);
 
         await TUnit.Assertions.Assert.That(verified.SuccessfulWrites.Count).IsEqualTo(ExpectedPairCount);
@@ -243,10 +231,7 @@ public sealed class S7PerformanceResidualCoverageTests
     public async Task OptimizedWritesCoverMissingReadBackAndGroupingFailuresAsync()
     {
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 7, 23, 13, 30, 0, TimeSpan.Zero));
-        using var plc = new RecordingPlc("performance-write-failures")
-        {
-            EchoWritesToReads = false,
-        };
+        using var plc = new RecordingPlc("performance-write-failures") { EchoWritesToReads = false, };
         plc.AddTag(FirstTagName, FirstAddress, 1);
         plc.AddTag(SecondTagName, SecondAddress, ExpectedPairCount);
 
@@ -266,10 +251,7 @@ public sealed class S7PerformanceResidualCoverageTests
             clock);
         await TUnit.Assertions.Assert.That(writeFailure.FailedWrites.ContainsKey(FirstTagName)).IsTrue();
 
-        using var groupingFailurePlc = new RecordingPlc("performance-write-grouping")
-        {
-            ThrowOnTagListAccess = true,
-        };
+        using var groupingFailurePlc = new RecordingPlc("performance-write-grouping") { ThrowOnTagListAccess = true, };
         var groupingFailure = await PerformanceExtensions.WriteOptimizedAsync(
             groupingFailurePlc,
             new Dictionary<string, int> { [FirstTagName] = 1 },
@@ -291,18 +273,10 @@ public sealed class S7PerformanceResidualCoverageTests
     public async Task BenchmarkAggregatesLatencyThroughputAndReliabilityErrorsAsync()
     {
         var clock = new ManualTimeProvider(new DateTimeOffset(2026, 7, 23, 14, 0, 0, TimeSpan.Zero));
-        using var plc = new RecordingPlc("performance-benchmark")
-        {
-            CpuInfoFactory = static () => Observable.Throw<string[]>(new InvalidOperationException("CPU unavailable")),
-        };
+        using var plc = new RecordingPlc("performance-benchmark") { CpuInfoFactory = static () => Observable.Throw<string[]>(new InvalidOperationException("CPU unavailable")), };
         var result = await PerformanceExtensions.RunBenchmarkAsync(
             plc,
-            new BenchmarkConfig
-            {
-                LatencyTestCount = 1,
-                ThroughputTestDuration = TimeSpan.FromSeconds(1),
-                ReliabilityTestCount = 1,
-            },
+            new BenchmarkConfig { LatencyTestCount = 1, ThroughputTestDuration = TimeSpan.FromSeconds(1), ReliabilityTestCount = 1, },
             clock);
 
         await TUnit.Assertions.Assert.That(result.Errors.Count).IsEqualTo(ExpectedBenchmarkErrorCount);
@@ -328,12 +302,7 @@ public sealed class S7PerformanceResidualCoverageTests
         using var plc = new RecordingPlc("performance-benchmark-success");
         var result = await PerformanceExtensions.RunBenchmarkAsync(
             plc,
-            new BenchmarkConfig
-            {
-                LatencyTestCount = 1,
-                ThroughputTestDuration = TimeSpan.Zero,
-                ReliabilityTestCount = 1,
-            },
+            new BenchmarkConfig { LatencyTestCount = 1, ThroughputTestDuration = TimeSpan.Zero, ReliabilityTestCount = 1, },
             clock);
 
         await TUnit.Assertions.Assert.That(result.Errors.Count).IsEqualTo(0);
@@ -361,11 +330,7 @@ public sealed class S7PerformanceResidualCoverageTests
         plc.PublishObservedValue(FirstTagName, "wrong type", typeof(string));
         plc.PublishObservedValue(FirstTagName, FirstWriteValue, typeof(int));
         plc.PublishObservedValue(SecondTagName, SecondWriteValue, typeof(int));
-        await group.WriteAllAsync(new Dictionary<string, int>
-        {
-            [FirstTagName] = GroupWriteValue,
-            [IgnoredTagName] = IgnoredWriteValue,
-        });
+        await group.WriteAllAsync(new Dictionary<string, int> { [FirstTagName] = GroupWriteValue, [IgnoredTagName] = IgnoredWriteValue, });
 
         await TUnit.Assertions.Assert.That(group.GroupName).IsEqualTo("Observed");
         await TUnit.Assertions.Assert.That(group.CurrentValues.Count).IsEqualTo(0);
@@ -584,6 +549,7 @@ public sealed class S7PerformanceResidualCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => _updates
             .Where(item => string.Equals(item?.Name, tag.Name, StringComparison.Ordinal))
             .Where(static item => item?.Value is T)
@@ -627,6 +593,7 @@ public sealed class S7PerformanceResidualCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => CpuInfoFactory();
     }
 }

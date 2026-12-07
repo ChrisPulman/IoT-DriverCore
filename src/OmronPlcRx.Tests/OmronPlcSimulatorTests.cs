@@ -216,11 +216,13 @@ public sealed class OmronPlcSimulatorTests
         var readsSucceeded = true;
         foreach (var result in reads)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                readsSucceeded = false;
-                break;
+                continue;
             }
+
+            readsSucceeded = false;
+            break;
         }
 
         await Assert.That(readsSucceeded).IsTrue();
@@ -228,11 +230,13 @@ public sealed class OmronPlcSimulatorTests
         var writesSucceeded = true;
         foreach (var result in writes)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                writesSucceeded = false;
-                break;
+                continue;
             }
+
+            writesSucceeded = false;
+            break;
         }
 
         await Assert.That(writesSucceeded).IsTrue();
@@ -312,12 +316,7 @@ public sealed class OmronPlcSimulatorTests
             "NJ501-SIM",
             "1.0",
             true,
-            InitialClock)
-        {
-            MinimumCycleTime = MinimumCycle,
-            MaximumCycleTime = MaximumCycle,
-            AverageCycleTime = AverageCycle,
-        };
+            InitialClock) { MinimumCycleTime = MinimumCycle, MaximumCycleTime = MaximumCycle, AverageCycleTime = AverageCycle, };
 
         var initial = await simulator.ReadClockAsync(CancellationToken.None);
         var target = InitialClock.AddDays(1);
@@ -451,6 +450,7 @@ public sealed class OmronPlcSimulatorTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the asynchronous assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {

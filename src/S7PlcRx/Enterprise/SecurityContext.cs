@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 /// validate a secure session. It provides properties for encryption keys, session validity, and certificate details,
 /// allowing consumers to configure and query the security state of a session. This class is sealed and cannot be
 /// inherited.</remarks>
+[System.Diagnostics.DebuggerDisplay("SecurityContext: {PLCKey}")]
 public sealed class SecurityContext
 {
     /// <summary>Stores the time provider used by this instance.</summary>
@@ -29,10 +30,7 @@ public sealed class SecurityContext
 
     /// <summary>Initializes a new instance of the <see cref="SecurityContext"/> class.</summary>
     /// <param name="timeProvider">The time provider.</param>
-    public SecurityContext(TimeProvider timeProvider)
-    {
-        _timeProvider = timeProvider;
-    }
+    public SecurityContext(TimeProvider timeProvider) => _timeProvider = timeProvider;
 
     /// <summary>Gets or sets the PLC key identifier.</summary>
     public string PLCKey { get; set; } = string.Empty;

@@ -23,6 +23,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <summary>Executes the EncodeReadTypeNameRequest operation.</summary>
     /// <param name = "options">The options parameter.</param>
     /// <returns>The EncodeReadTypeNameRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeReadTypeNameRequest(MitsubishiClientOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -52,6 +53,8 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "data">The data parameter.</param>
     /// <returns>The EncodeLoopbackRequest operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>data.IsEmpty</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeLoopbackRequest(
         MitsubishiClientOptions options,
         ReadOnlySpan<byte> data)
@@ -91,6 +94,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "length">The length parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The EncodeMemoryAccessRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeMemoryAccessRequest(
         MitsubishiClientOptions options,
         ushort command,
@@ -125,6 +129,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "request">The request parameter.</param>
     /// <returns>The EncodeRawRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static byte[] EncodeRawRequest(
         MitsubishiClientOptions options,
         MitsubishiRawCommandRequest request)
@@ -157,6 +162,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "response">The response parameter.</param>
     /// <returns>The Decode operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     internal static Responce<byte[]> Decode(MitsubishiClientOptions options, byte[] response)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -262,6 +268,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "points">The points parameter.</param>
     /// <param name = "wordUnits">The wordUnits parameter.</param>
     /// <returns>The Encode4CRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,

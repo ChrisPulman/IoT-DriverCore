@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive;
 #else
@@ -22,6 +24,7 @@ public static class S7300
     /// <param name="rack">The PLC rack number.</param>
     /// <param name="slot">The PLC CPU slot.</param>
     /// <returns>The configured PLC connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IRxS7 Create(string ip, short rack, short slot) =>
         Create(ip, rack, slot, new(), null);
 
@@ -49,6 +52,7 @@ public static class S7300
     /// <summary>Validates a rack and CPU slot.</summary>
     /// <param name="rack">The rack number.</param>
     /// <param name="slot">The CPU slot.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static void ValidateLocation(short rack, short slot)
     {
         _ = rack is < 0 or > MaximumRack

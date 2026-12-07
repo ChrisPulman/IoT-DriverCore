@@ -2,7 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.ABPlcRx.SourceGeneration;
 using ReactiveUI.Primitives.Signals;
 using TUnit.Assertions;
@@ -131,13 +131,7 @@ public sealed class ValueObjectTests
     [Test]
     internal async Task SourceGenerationAttributesExposeConfiguredMetadataAsync()
     {
-        var propertyAttribute = new PlcTagAttribute("N7:0")
-        {
-            Variable = CounterTagName,
-            Group = "Fast",
-            Bit = AttributeBit,
-            RegisterTag = false,
-        };
+        var propertyAttribute = new PlcTagAttribute("N7:0") { Variable = CounterTagName, Group = "Fast", Bit = AttributeBit, RegisterTag = false, };
         var classAttribute = new PlcTagAttribute(typeof(int), CounterTagName, "N7:0");
         var modelAttribute = new PlcModelAttribute();
 
@@ -181,20 +175,7 @@ public sealed class ValueObjectTests
         IPlcTag tag,
         DateTimeOffset timestamp,
         long executionTime,
-        int statusCode)
-    {
-        var constructor = typeof(PlcTagResult).GetConstructor(
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            null,
-            [typeof(IPlcTag), typeof(DateTimeOffset), typeof(long), typeof(int)],
-            null)
-            ?? throw new MissingMethodException(typeof(PlcTagResult).FullName, ".ctor");
-
-        var result = constructor.Invoke([tag, timestamp, executionTime, statusCode]);
-        return result is PlcTagResult plcTagResult
-            ? plcTagResult
-            : throw new InvalidOperationException("The PLC tag result constructor returned an unexpected value.");
-    }
+        int statusCode) => new(tag, timestamp, executionTime, statusCode);
 
     /// <summary>Creates a PLC tag wrapper through its internal constructor.</summary>
     /// <param name="tag">The wrapped tag.</param>
@@ -204,62 +185,29 @@ public sealed class ValueObjectTests
     /// <summary>Invokes the internal data length size helper.</summary>
     /// <param name="value">The value to measure.</param>
     /// <returns>The computed size.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int GetSizeObject(object? value) =>
-        InvokeDataLengthMethod<int>(nameof(GetSizeObject), value);
+        DataLength.GetSizeObject(value);
 
     /// <summary>Invokes the internal data length native type helper.</summary>
     /// <param name="type">The type to inspect.</param>
     /// <returns><c>true</c> when the type is native; otherwise <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsNativeType(Type type) =>
-        InvokeDataLengthMethod<bool>(nameof(IsNativeType), type);
-
-    /// <summary>Gets the internal data length type.</summary>
-    /// <returns>The data length type.</returns>
-    private static Type GetDataLengthType() =>
-        typeof(IPlcTag).Assembly.GetType("IoT.Driver.ABPlcRx.DataLength")
-        ?? throw new TypeLoadException("Could not load ABPlcRx.DataLength.");
-
-    /// <summary>Invokes a static method on the internal data length type.</summary>
-    /// <typeparam name="T">The expected result type.</typeparam>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The typed method result.</returns>
-    private static T InvokeDataLengthMethod<T>(string methodName, params object?[] arguments)
-    {
-        var dataLengthType = GetDataLengthType();
-        var method = dataLengthType.GetMethod(
-            methodName,
-            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(dataLengthType.FullName, methodName);
-
-        var result = method.Invoke(null, arguments);
-        return result is T typedResult
-            ? typedResult
-            : throw new InvalidOperationException($"The {methodName} method returned an unexpected value.");
-    }
+        DataLength.IsNativeType(type);
 
     /// <summary>Invokes the internal wrapper get helper.</summary>
     /// <param name="wrapper">The wrapper.</param>
     /// <param name="value">The source value.</param>
     /// <returns>The returned value.</returns>
-    private static object? InvokeWrapperGet(PlcTagWrapper wrapper, object? value)
-    {
-        var method = typeof(PlcTagWrapper).GetMethod("Get", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(PlcTagWrapper).FullName, "Get");
-
-        return method.Invoke(wrapper, [value, 0]);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static object? InvokeWrapperGet(PlcTagWrapper wrapper, object? value) => wrapper.Get(value);
 
     /// <summary>Invokes the internal wrapper set helper.</summary>
     /// <param name="wrapper">The wrapper.</param>
     /// <param name="value">The source value.</param>
-    private static void InvokeWrapperSet(PlcTagWrapper wrapper, object? value)
-    {
-        var method = typeof(PlcTagWrapper).GetMethod("Set", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(PlcTagWrapper).FullName, "Set");
-
-        _ = method.Invoke(wrapper, [value, 0]);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InvokeWrapperSet(PlcTagWrapper wrapper, object? value) => wrapper.Set(value);
 
     /// <summary>Composite value used by data length tests.</summary>
     private sealed class CompositeValue
@@ -309,22 +257,28 @@ public sealed class ValueObjectTests
 
         PlcTagWrapper IPlcTag.ValueManager => null!;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Abort() => 0;
 
         void IDisposable.Dispose()
         {
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetSize() => Size;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetStatus() => PlcTagStatus.StatusOK;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Lock() => PlcTagStatus.StatusOK;
 
         PlcTagResult IPlcTag.Read() => null!;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Unlock() => PlcTagStatus.StatusOK;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         PlcTagResult IPlcTag.Write() => ((IPlcTag)this).Read();
     }
 }

@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Mock;
 /// <param name="dbNumber">The data-block number, or zero for non-DB areas.</param>
 /// <param name="offset">The byte offset.</param>
 /// <param name="data">A snapshot of the written bytes.</param>
+[System.Diagnostics.DebuggerDisplay("S7MemoryChangedEventArgs: {Area}")]
 public sealed class S7MemoryChangedEventArgs(
     S7MemoryArea area,
     ushort dbNumber,

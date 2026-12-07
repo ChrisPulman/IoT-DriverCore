@@ -9,6 +9,7 @@ namespace IoT.Driver.Serial.SourceGeneration;
 #endif
 
 /// <summary>Generates a property plus classic and async observable streams from serial data.</summary>
+[System.Diagnostics.DebuggerDisplay("SerialPortReactiveStreamAttribute: {PropertyName}")]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
 public sealed class SerialPortReactiveStreamAttribute : Attribute
 {

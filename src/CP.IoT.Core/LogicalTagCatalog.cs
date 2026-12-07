@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Core;
 
 /// <summary>Thread-safe in-memory implementation of <see cref="ILogicalTagCatalog"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagCatalog: {_tags}")]
 public sealed class LogicalTagCatalog : ILogicalTagCatalog, IDisposable
 {
     /// <summary>Tag dictionary keyed by name using ordinal comparison.</summary>
@@ -14,7 +17,7 @@ public sealed class LogicalTagCatalog : ILogicalTagCatalog, IDisposable
     private readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.NoRecursion);
 
     /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <inheritdoc/>
     public event EventHandler<LogicalTagChangedEventArgs>? Changed;
@@ -147,25 +150,26 @@ public sealed class LogicalTagCatalog : ILogicalTagCatalog, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         _lock.Dispose();
-        _disposed = true;
     }
 
     /// <summary>Raises the <see cref="Changed"/> event.</summary>
     /// <param name="kind">The kind of change that occurred.</param>
     /// <param name="tag">The affected logical tag.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void OnChanged(LogicalTagChangeKind kind, LogicalTag tag) =>
         Changed?.Invoke(this, new LogicalTagChangedEventArgs(kind, tag));
 
     /// <summary>Throws <see cref="ObjectDisposedException"/> if this instance has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The catalog has been disposed.</exception>
     private void ThrowIfDisposed()
     {
-        if (!_disposed)
+        if (Volatile.Read(ref _disposed) == 0)
         {
             return;
         }

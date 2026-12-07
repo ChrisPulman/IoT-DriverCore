@@ -16,11 +16,11 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiReactiveWriteMode
 {
     /// <summary>Represents the Queued option.</summary>
-    Queued,
+    Queued = 0,
 
     /// <summary>Represents the LatestWins option.</summary>
-    LatestWins,
+    LatestWins = 1,
 
     /// <summary>Represents the Coalescing option.</summary>
-    Coalescing,
+    Coalescing = 2,
 }

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -13,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Provides the MitsubishiRx type.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiRx: {Options}")]
 public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
 {
     /// <summary>Stores the connectionStates field.</summary>
@@ -38,7 +41,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     private string[]? _serialOneCMonitorAddresses;
 
     /// <summary>Stores the disposed field.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the MitsubishiRx class.</summary>
     /// <param name="cpuType">The cpuType parameter.</param>
@@ -77,6 +80,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="transport">The transport parameter.</param>
     /// <param name="scheduler">The scheduler parameter.</param>
     /// <param name="timeProvider">The time provider.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>options</c> is <see langword="null"/>.</exception>
     public MitsubishiRx(
         MitsubishiClientOptions options,
         IMitsubishiTransport? transport,
@@ -140,6 +144,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteGeneratedBitTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteGeneratedBitTagAsync(
         string tagName,
         bool value,
@@ -150,6 +155,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="points">The points parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReadWordsByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<ushort[]>> ReadWordsByTagAsync(
         string tagName,
         int points,
@@ -160,6 +166,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="points">The points parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReadBitsByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<bool[]>> ReadBitsByTagAsync(
         string tagName,
         int points,
@@ -170,6 +177,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="values">The values parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteWordsByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteWordsByTagAsync(
         string tagName,
         IReadOnlyList<ushort> values,
@@ -180,6 +188,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="values">The values parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteBitsByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteBitsByTagAsync(
         string tagName,
         IReadOnlyList<bool> values,
@@ -189,6 +198,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="tagNames">The tagNames parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The RandomReadWordsByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<ushort[]>> RandomReadWordsByTagAsync(
         IEnumerable<string> tagNames,
         CancellationToken cancellationToken) => RandomReadWordsAsync(ResolveTagAddresses(tagNames), cancellationToken);
@@ -228,6 +238,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteInt16ByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteInt16ByTagAsync(
         string tagName,
         short value,
@@ -251,6 +262,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="value">The value parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The WriteUInt16ByTagAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce> WriteUInt16ByTagAsync(
         string tagName,
         ushort value,

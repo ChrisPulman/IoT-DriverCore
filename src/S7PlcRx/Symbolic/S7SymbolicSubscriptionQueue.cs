@@ -84,6 +84,7 @@ internal sealed class S7SymbolicSubscriptionQueue<T>
     /// <summary>Handles the take async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="OperationCanceledException">Thrown when <c>_completed</c>.</exception>
     internal async ValueTask<T> TakeAsync(CancellationToken cancellationToken)
     {
         while (true)
@@ -109,7 +110,7 @@ internal sealed class S7SymbolicSubscriptionQueue<T>
                 wait = _available.Task;
             }
 
-            var registration = cancellationToken.Register(
+            var registration = cancellationToken.UnsafeRegister(
                 static state =>
             {
                 var pair = (Tuple<TaskCompletionSource<bool>, CancellationToken>)state!;

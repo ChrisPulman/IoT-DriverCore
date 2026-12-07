@@ -33,16 +33,17 @@ public static class Real
     /// representing a 32-bit
     /// floating-point value in the expected format.</param>
     /// <returns>A single-precision floating-point value represented by the specified byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static float FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Converts a 4-byte big-endian span to a single-precision floating-point value.</summary>
-    /// <remarks>This method interprets the input bytes as a big-endian IEEE 754 single-precision
-    /// floating-point value, regardless of the system's endianness. Use this method when reading floating-point values
-    /// from protocols or file formats that use big-endian byte order, such as Siemens S7 PLCs.</remarks>
     /// <param name="bytes">A read-only span of 4 bytes representing a single-precision floating-point value
     /// in big-endian byte order.</param>
     /// <returns>A single-precision floating-point value represented by the specified big-endian byte span.</returns>
     /// <exception cref="ArgumentException">Thrown when the length of <paramref name="bytes"/> is not 4.</exception>
+    /// <remarks>This method interprets the input bytes as a big-endian IEEE 754 single-precision
+    /// floating-point value, regardless of the system's endianness. Use this method when reading floating-point values
+    /// from protocols or file formats that use big-endian byte order, such as Siemens S7 PLCs.</remarks>
     public static float FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length != 4)
@@ -64,10 +65,10 @@ public static class Real
     }
 
     /// <summary>Converts a float to its byte-array representation.</summary>
-    /// <remarks>The byte order of the returned array is platform-dependent. To ensure consistent results
-    /// across different systems, consider specifying endianness explicitly if required.</remarks>
     /// <param name="value">The single-precision floating-point value to convert.</param>
     /// <returns>A 4-byte array containing the binary representation of <paramref name="value"/>.</returns>
+    /// <remarks>The byte order of the returned array is platform-dependent. To ensure consistent results
+    /// across different systems, consider specifying endianness explicitly if required.</remarks>
     public static byte[] ToByteArray(float value)
     {
         Span<byte> bytes = stackalloc byte[4];
@@ -89,13 +90,13 @@ public static class Real
     /// Writes the 4-byte big-endian representation of the specified single-precision floating-point value into the
     /// provided span.
     /// </summary>
-    /// <remarks>The value is written in big-endian byte order, regardless of the system's endianness. This is
-    /// commonly required for protocols or file formats that specify big-endian encoding.</remarks>
     /// <param name="value">The single-precision floating-point value to write to the span.</param>
     /// <param name="destination">The span of bytes that receives the 4-byte big-endian representation of the
     /// value. Must be at least 4 bytes in
     /// length.</param>
     /// <exception cref="ArgumentException">Thrown if the length of destination is less than 4 bytes.</exception>
+    /// <remarks>The value is written in big-endian byte order, regardless of the system's endianness. This is
+    /// commonly required for protocols or file formats that specify big-endian encoding.</remarks>
     public static void ToSpan(float value, Span<byte> destination)
     {
         if (destination.Length < 4)
@@ -131,22 +132,23 @@ public static class Real
     }
 
     /// <summary>Converts a byte array to an array of single-precision floating-point values.</summary>
-    /// <remarks>The method interprets each group of four bytes in the input array as a single-precision
-    /// floating-point value, using the default endianness of the system. If the length of <paramref name="bytes"/> is
-    /// not a multiple of 4, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array containing the binary representation of the floating-point values.
     /// The length must be a multiple
     /// of 4.</param>
     /// <returns>An array of <see cref="float"/> values converted from the specified byte array.</returns>
+    /// <remarks>The method interprets each group of four bytes in the input array as a single-precision
+    /// floating-point value, using the default endianness of the system. If the length of <paramref name="bytes"/> is
+    /// not a multiple of 4, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static float[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts a read-only span of bytes to an array of 32-bit floating-point values.</summary>
-    /// <remarks>The method interprets each consecutive group of 4 bytes in the input span as a
-    /// single-precision floating-point value. The byte order and format must match the expected representation for
-    /// floats on the current platform.</remarks>
     /// <param name="bytes">The read-only span of bytes to convert. The length must be a multiple of 4, as
     /// each float consists of 4 bytes.</param>
     /// <returns>An array of 32-bit floating-point values parsed from the input byte span.</returns>
+    /// <remarks>The method interprets each consecutive group of 4 bytes in the input span as a
+    /// single-precision floating-point value. The byte order and format must match the expected representation for
+    /// floats on the current platform.</remarks>
     public static float[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 4;

@@ -85,13 +85,7 @@ public sealed class S7LogicalBatchSeamTests
     {
         using var plc = CreatePlc();
         using var catalog = CreateCatalog();
-        var operations = new ScriptedBatchOperations
-        {
-            ReadValues = new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                [FirstTagName] = FirstReadValue,
-            },
-        };
+        var operations = new ScriptedBatchOperations { ReadValues = new Dictionary<string, object?>(StringComparer.Ordinal) { [FirstTagName] = FirstReadValue, }, };
         using var client = CreateClient(plc, catalog, operations);
         plc.TagList[SecondTagName]!.Value = SecondReadValue;
 
@@ -118,10 +112,7 @@ public sealed class S7LogicalBatchSeamTests
     {
         using var plc = CreatePlc();
         using var catalog = CreateCatalog();
-        var operations = new ScriptedBatchOperations
-        {
-            ReadException = new InvalidOperationException(ReadFailureMessage),
-        };
+        var operations = new ScriptedBatchOperations { ReadException = new InvalidOperationException(ReadFailureMessage), };
         using var client = CreateClient(plc, catalog, operations);
 
         var results = await client.ReadManyAsync(
@@ -224,13 +215,7 @@ public sealed class S7LogicalBatchSeamTests
     {
         using var plc = CreatePlc();
         using var catalog = CreateCatalog();
-        var operations = new ScriptedBatchOperations
-        {
-            ReadValues = new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                [DynamicTagName] = DynamicReadValue,
-            },
-        };
+        var operations = new ScriptedBatchOperations { ReadValues = new Dictionary<string, object?>(StringComparer.Ordinal) { [DynamicTagName] = DynamicReadValue, }, };
         using var client = CreateClient(plc, catalog, operations);
         catalog.Upsert(new(DynamicTagName, "DB2.DBW0", "WORD"));
 
@@ -325,11 +310,7 @@ public sealed class S7LogicalBatchSeamTests
 
         /// <summary>Gets the scripted read result.</summary>
         public IReadOnlyDictionary<string, object?>? ReadValues { get; init; } =
-            new Dictionary<string, object?>(StringComparer.Ordinal)
-            {
-                [FirstTagName] = FirstReadValue,
-                [SecondTagName] = SecondReadValue,
-            };
+            new Dictionary<string, object?>(StringComparer.Ordinal) { [FirstTagName] = FirstReadValue, [SecondTagName] = SecondReadValue, };
 
         /// <summary>Gets the optional read exception.</summary>
         public Exception? ReadException { get; init; }

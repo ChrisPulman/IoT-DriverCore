@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 using Org.BouncyCastle.Utilities.Zlib;
@@ -16,6 +17,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Typed PLC metadata including alarm texts, associated values and comment attributes.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicAlarmMetadata: {ObjectId}")]
 public sealed class S7SymbolicAlarmMetadata
 {
     /// <summary>The CpuAlarmIdAttribute protocol constant.</summary>
@@ -136,11 +138,13 @@ public sealed class S7SymbolicAlarmMetadata
         {
             foreach (var entry in entries)
             {
-                if ((languageId == 0 || (entry.Key >> LanguageWordBits) == languageId) && entry.Value is S7SymbolicBlob blob)
+                if ((languageId != 0 && (entry.Key >> LanguageWordBits) != languageId) || entry.Value is not S7SymbolicBlob blob)
                 {
-                    var key = languageId == 0 ? entry.Key : entry.Key & 0xffff;
-                    result.Add(key, new UTF8Encoding(false, true).GetString(blob.Data));
+                    continue;
                 }
+
+                var key = languageId == 0 ? entry.Key : entry.Key & 0xffff;
+                result.Add(key, new UTF8Encoding(false, true).GetString(blob.Data));
             }
         }
 
@@ -149,6 +153,7 @@ public sealed class S7SymbolicAlarmMetadata
 
     /// <summary>Decodes comment documents that do not require preset dictionaries.</summary>
     /// <returns>XML documents indexed by attribute and localization key.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IReadOnlyDictionary<string, string> GetCommentXml() => GetCommentXml(null);
 
     /// <summary>Decodes and validates localized XML comments with bounded decompression.</summary>
@@ -175,10 +180,7 @@ public sealed class S7SymbolicAlarmMetadata
 
                 using var input = new StringReader(xml);
                 using var reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumCommentCharacters });
-                var document = new XmlDocument
-                {
-                    XmlResolver = null
-                };
+                var document = new XmlDocument { XmlResolver = null, };
                 document.Load(reader);
                 result.Add($"{attributeId}:{entry.Key}", xml);
             }
@@ -202,6 +204,7 @@ public sealed class S7SymbolicAlarmMetadata
     /// <param name="data">The original PLC blob.</param>
     /// <param name="dictionaryResolver">The optional resolver for preset dictionaries.</param>
     /// <returns>The original XML text.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>data.Length &lt;= prefixLength</c>.</exception>
     private static string DecodeComment(byte[] data, Func<uint, byte[]?>? dictionaryResolver)
     {
         const int prefixLength = 4;
@@ -266,6 +269,7 @@ public sealed class S7SymbolicAlarmMetadata
     /// <summary>Supplies and verifies the dictionary requested by the zlib stream.</summary>
     /// <param name="inflater">The inflater requesting a preset dictionary.</param>
     /// <param name="dictionaryResolver">The caller resolver keyed by Adler32.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>dictionaryResolver?.Invoke(dictionaryId)</c> is <see langword="null"/>.</exception>
     private static void SupplyDictionary(ZStream inflater, Func<uint, byte[]?>? dictionaryResolver)
     {
         var dictionaryId = unchecked((uint)inflater.adler);
@@ -284,6 +288,7 @@ public sealed class S7SymbolicAlarmMetadata
     /// <param name="status">The returned inflater status.</param>
     /// <param name="count">The produced byte count.</param>
     /// <param name="previousInput">The consumed input before inflating.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static void ValidateProgress(ZStream inflater, int status, int count, long previousInput)
     {
         var valid = status switch

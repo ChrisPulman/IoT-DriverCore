@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net48;net481;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="S7PlcRx.Tests" />
     <Content Include="runtimes\win-x64\native\snap7.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="runtimes\win-x86\native\snap7.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

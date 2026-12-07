@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive;
@@ -45,11 +47,13 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
             }
 
             var tag = database.GetRequired(pair.Key);
-            if (!CanWriteTagValue(tag, pair.Value, out var error))
+            if (CanWriteTagValue(tag, pair.Value, out var error))
             {
-                result.IsSucceed = false;
-                result.ErrList.Add(error!);
+                continue;
             }
+
+            result.IsSucceed = false;
+            result.ErrList.Add(error!);
         }
 
         if (!result.IsSucceed && result.ErrList.Count > 0)
@@ -155,6 +159,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="receiveCount">The receiveCount parameter.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The SendPackageAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<byte[]>> SendPackageAsync(
         byte[] command,
         int receiveCount,
@@ -165,6 +170,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="command">The command parameter.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The SendPackageSingleAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<byte[]>> SendPackageSingleAsync(
         byte[] command,
         CancellationToken cancellationToken) =>
@@ -174,6 +180,7 @@ public sealed partial class MitsubishiRx : IDisposable, IAsyncDisposable
     /// <param name="command">The command parameter.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The SendPackageReliableAsync operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<Responce<byte[]>> SendPackageReliableAsync(
         byte[] command,
         CancellationToken cancellationToken) =>
