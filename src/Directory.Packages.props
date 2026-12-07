@@ -49,7 +49,7 @@
     <PackageVersion Include="libplctag.NativeImport" Version="2.0.0-alpha.12" />
     <PackageVersion Include="Beckhoff.TwinCAT.Ads" Version="7.0.453" />
     <PackageVersion Include="HashTableRx" Version="4.2.0" />
-    <PackageVersion Include="HashTableRx.Reactive" Version="4.2.0" />
+    <PackageVersion Include="HashTableRx.Reactive" Version="5.0.0" />
 
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
 
