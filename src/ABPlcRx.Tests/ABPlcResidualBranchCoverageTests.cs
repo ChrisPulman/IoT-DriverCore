@@ -207,7 +207,9 @@ public sealed class ABPlcResidualBranchCoverageTests
     {
         using var native = new SimulatedPlcTagNative(TimeProvider.System);
         using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native) { AutoWriteValue = false, };
-        using var tags = plc.CreateTagList("CompositeCoverage", TimeSpan.FromMinutes(1));
+
+        // The wrapper round-trip uses the local buffer. A startup scan would reload it from the simulated PLC.
+        using var tags = plc.CreateTagList("CompositeCoverage", TimeSpan.FromMinutes(1), scanEnabled: false);
         using var tag = tags.CreateTagType<int>("Composite", "N7:2");
 
         tag.ValueManager.Set(new IntComposite { Value = MetricValue });
