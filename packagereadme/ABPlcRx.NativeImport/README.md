@@ -1,7 +1,7 @@
 # IoT-Driver.ABPlcRx.NativeImport
 
 `IoT-Driver.ABPlcRx.NativeImport` is the stable IoT-Driver redistribution of the
-exact [`libplctag.NativeImport` 2.0.0-alpha.12](https://www.nuget.org/packages/libplctag.NativeImport/2.0.0-alpha.12)
+exact [`libplctag.NativeImport` 2.0.0-alpha.13](https://www.nuget.org/packages/libplctag.NativeImport/2.0.0-alpha.13)
 asset distribution used by the AB PLC drivers.
 
 It contains the upstream managed assemblies for `net10.0` and `netstandard2.0`,
@@ -14,7 +14,7 @@ application-facing API.
 ## Provenance and license
 
 The redistributed upstream assets are unmodified and originate from
-[`libplctag/libplctag.NET` commit `d77dd54f51f06cef1880de84cc07604c5a1bc141`](https://github.com/libplctag/libplctag.NET/tree/d77dd54f51f06cef1880de84cc07604c5a1bc141).
+[`libplctag/libplctag.NET` commit `3645faaceb1501f73300f9cc9c9a690e9e2d142d`](https://github.com/libplctag/libplctag.NET/tree/3645faaceb1501f73300f9cc9c9a690e9e2d142d).
 They are licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 The package contains a third-party notice and MPL-2.0 license reference under
 `third-party/libplctag.NativeImport/`.

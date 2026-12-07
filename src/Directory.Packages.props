@@ -6,7 +6,8 @@
     <!-- Microsoft.Data.Sqlite 11 drops netstandard2.0; EF Core 11 requires net11.0. -->
     <SqliteVersion>10.0.15</SqliteVersion>
     <TUnitVersion>1.90.6</TUnitVersion>
-    <RoslynAnalysersVersion>5.5.1</RoslynAnalysersVersion>
+    <RoslynAnalysersVersion>5.5.4</RoslynAnalysersVersion>
+    <HashTableRxVersion>5.0.0</HashTableRxVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -46,10 +47,10 @@
     <PackageVersion Include="ConsoleMenu-simple" Version="2.7.0" />
 
     <!--PLC Base-->
-    <PackageVersion Include="libplctag.NativeImport" Version="2.0.0-alpha.12" />
+    <PackageVersion Include="libplctag.NativeImport" Version="2.0.0-alpha.13" />
     <PackageVersion Include="Beckhoff.TwinCAT.Ads" Version="7.0.453" />
-    <PackageVersion Include="HashTableRx" Version="4.2.0" />
-    <PackageVersion Include="HashTableRx.Reactive" Version="4.2.0" />
+    <PackageVersion Include="HashTableRx" Version="$(HashTableRxVersion)" />
+    <PackageVersion Include="HashTableRx.Reactive" Version="$(HashTableRxVersion)" />
 
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
 

@@ -7,11 +7,11 @@
     <owners>Chris Pulman</owners>
     <license type="expression">MPL-2.0</license>
     <projectUrl>https://github.com/ChrisPulman/IoT-DriverCore</projectUrl>
-    <repository type="git" url="https://github.com/libplctag/libplctag.NET" commit="d77dd54f51f06cef1880de84cc07604c5a1bc141" />
+    <repository type="git" url="https://github.com/libplctag/libplctag.NET" commit="3645faaceb1501f73300f9cc9c9a690e9e2d142d" />
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <readme>README.md</readme>
-    <description>Stable redistribution of the exact libplctag.NativeImport 2.0.0-alpha.12 managed assemblies, native runtime libraries, and MSBuild assets for IoT-Driver.ABPlcRx consumers.</description>
-    <releaseNotes>Redistributes the exact upstream libplctag.NativeImport 2.0.0-alpha.12 asset graph under MPL-2.0.</releaseNotes>
+    <description>Stable redistribution of the exact libplctag.NativeImport 2.0.0-alpha.13 managed assemblies, native runtime libraries, and MSBuild assets for IoT-Driver.ABPlcRx consumers.</description>
+    <releaseNotes>Redistributes the exact upstream libplctag.NativeImport 2.0.0-alpha.13 asset graph under MPL-2.0.</releaseNotes>
     <copyright>Copyright (c) libplctag contributors. Redistribution packaging copyright (c) Chris Pulman.</copyright>
     <tags>plc modbus netstandard rockwell allen-bradley libplctag native iot</tags>
     <dependencies>
