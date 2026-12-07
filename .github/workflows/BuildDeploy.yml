@@ -321,6 +321,9 @@ jobs:
       name: release
     permissions:
       id-token: write
+    env:
+      NATIVE_PACKAGE_ID: IoT-Driver.ABPlcRx.NativeImport
+      PACKAGE_VERSION: ${{ needs.release.outputs.semver2 }}
     steps:
       - name: Download signed packages
         uses: actions/download-artifact@v8
@@ -331,14 +334,60 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
 
-      - name: NuGet login (OIDC trusted publishing)
+      - name: NuGet login for the native package
+        id: native-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push the Allen-Bradley native dependency
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.native-login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          package="./signed/${NATIVE_PACKAGE_ID}.${PACKAGE_VERSION}.nupkg"
+          if [ ! -f "$package" ]; then
+            echo "::error::Missing signed native dependency: $package"
+            exit 1
+          fi
+          dotnet nuget push "$package" \
+            --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY" \
+            --skip-duplicate
+
+      - name: Wait for the native dependency to become available on NuGet
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_id="${NATIVE_PACKAGE_ID,,}"
+          version="${PACKAGE_VERSION,,}"
+          package_base="https://api.nuget.org/v3-flatcontainer/$package_id"
+          package_url="$package_base/$version/$package_id.$version.nupkg"
+          deadline=$((SECONDS + 3600))
+
+          echo "Waiting for $NATIVE_PACKAGE_ID $PACKAGE_VERSION to finish NuGet validation and indexing."
+          until curl --fail --silent --max-time 15 "$package_base/index.json" \
+            | jq --exit-status --arg version "$version" '.versions | index($version) != null' >/dev/null \
+            && curl --fail --silent --head --max-time 15 "$package_url" >/dev/null; do
+            if (( SECONDS >= deadline )); then
+              echo "::error::$NATIVE_PACKAGE_ID $PACKAGE_VERSION is unavailable on NuGet after one hour. Check its validation status on NuGet.org before retrying the publish job."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "$NATIVE_PACKAGE_ID $PACKAGE_VERSION is available on NuGet."
+
+      - name: Renew NuGet login before publishing the remaining packages
         id: nuget-login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
         with:
           user: ${{ secrets.NUGET_USER }}
 
-      - name: Push to NuGet
+      - name: Push remaining packages to NuGet
         shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -347,9 +396,12 @@ jobs:
           [ "${#packages[@]}" -gt 0 ] || { echo "::error::no publishable packages matched: ./signed/*.nupkg"; exit 1; }
 
           for pkg in "${packages[@]}"; do
+            if [ "$pkg" = "./signed/${NATIVE_PACKAGE_ID}.${PACKAGE_VERSION}.nupkg" ]; then
+              continue
+            fi
             dotnet nuget push "$pkg" \
               --source https://api.nuget.org/v3/index.json \
-              --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
+              --api-key "$NUGET_API_KEY" \
               --skip-duplicate
           done
 
