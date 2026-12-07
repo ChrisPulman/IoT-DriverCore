@@ -5,10 +5,12 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Builds deterministic, capability-aware bulk transfer plans from parser-provided addresses.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferPlanner: {Capabilities}")]
 public sealed class TagTransferPlanner
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferPlanner"/> class.</summary>
     /// <param name="capabilities">The limits advertised by the protocol adapter.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>capabilities</c> is <see langword="null"/>.</exception>
     public TagTransferPlanner(TagTransferCapabilities capabilities) =>
         Capabilities = capabilities ?? throw new ArgumentNullException(nameof(capabilities));
 
@@ -18,6 +20,7 @@ public sealed class TagTransferPlanner
     /// <summary>Plans compatible contiguous and overlapping addresses into the fewest valid ranges.</summary>
     /// <param name="requests">Parser-provided requests in caller-defined order.</param>
     /// <returns>Deterministic ranges suitable for protocol adapter execution.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>requests is null</c>.</exception>
     public TagTransferPlan Plan(IEnumerable<TagTransferRequest> requests)
     {
         if (requests is null)
@@ -81,6 +84,7 @@ public sealed class TagTransferPlanner
     /// <summary>Materializes and validates caller requests while retaining their input positions.</summary>
     /// <param name="requests">The caller requests.</param>
     /// <returns>The indexed requests.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>request is null</c>.</exception>
     private List<TagTransferItem> MaterializeItems(IEnumerable<TagTransferRequest> requests)
     {
         var items = new List<TagTransferItem>();

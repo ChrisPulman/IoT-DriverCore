@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using IoT.Driver.ModbusRx.Utility;
 
@@ -11,53 +10,59 @@ namespace IoT.Driver.ModbusRx.UnitTests.Utility;
 public class DiscriminatedUnionFixture
 {
     /// <summary>Discriminateds the union create a.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void DiscriminatedUnion_CreateA()
+    public async Task DiscriminatedUnion_CreateA()
     {
         var du = DiscriminatedUnion<string, string>.CreateA("foo");
-        Assert.Equal(DiscriminatedUnionOption.A, du.Option);
-        Assert.Equal("foo", du.A);
+        await Assert.Equal(DiscriminatedUnionOption.A, du.Option);
+        await Assert.Equal("foo", du.A);
     }
 
     /// <summary>Discriminateds the union create b.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void DiscriminatedUnion_CreateB()
+    public async Task DiscriminatedUnion_CreateB()
     {
         var du = DiscriminatedUnion<string, string>.CreateB("foo");
-        Assert.Equal(DiscriminatedUnionOption.B, du.Option);
-        Assert.Equal("foo", du.B);
+        await Assert.Equal(DiscriminatedUnionOption.B, du.Option);
+        await Assert.Equal("foo", du.B);
     }
 
     /// <summary>Discriminateds the union allow nulls.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void DiscriminatedUnion_AllowNulls()
+    public async Task DiscriminatedUnion_AllowNulls()
     {
         var du = DiscriminatedUnion<object, object>.CreateB(null!);
-        Assert.Equal(DiscriminatedUnionOption.B, du.Option);
-        Assert.Null(du.B);
+        await Assert.Equal(DiscriminatedUnionOption.B, du.Option);
+        await Assert.Null(du.B);
     }
 
     /// <summary>Accesses the invalid option a.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void AccessInvalidOption_A()
+    public async Task AccessInvalidOption_A()
     {
         var du = DiscriminatedUnion<string, string>.CreateB("foo");
-        _ = Assert.Throws<InvalidOperationException>(() => du.A?.ToString());
+        _ = await Assert.Throws<InvalidOperationException>(() => du.A?.ToString());
     }
 
     /// <summary>Accesses the invalid option b.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void AccessInvalidOption_B()
+    public async Task AccessInvalidOption_B()
     {
         var du = DiscriminatedUnion<string, string>.CreateA("foo");
-        _ = Assert.Throws<InvalidOperationException>(() => du.B?.ToString());
+        _ = await Assert.Throws<InvalidOperationException>(() => du.B?.ToString());
     }
 
     /// <summary>Discriminateds the union to string.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void DiscriminatedUnion_ToString()
+    public async Task DiscriminatedUnion_ToString()
     {
         var du = DiscriminatedUnion<string, string>.CreateA("foo");
-        Assert.Equal("foo", du.ToString());
+        await Assert.Equal("foo", du.ToString());
     }
 }

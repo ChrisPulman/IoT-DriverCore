@@ -7,10 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace IoT.Driver.ModbusRx.Server.UI.Data;
 
 /// <summary>Entity Framework database context for ModbusRx Server configuration.</summary>
+/// <param name="options">The database context options.</param>
 /// <remarks>
 /// Initializes a new instance of the <see cref="ModbusServerContext"/> class.
 /// </remarks>
-/// <param name="options">The database context options.</param>
+[System.Diagnostics.DebuggerDisplay("ModbusServerContext: {ClientConfigurations}")]
 public class ModbusServerContext(DbContextOptions<ModbusServerContext> options) : DbContext(options)
 {
     /// <summary>The maximum length of a display name.</summary>

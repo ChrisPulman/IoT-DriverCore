@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
@@ -16,6 +17,7 @@ using ReactiveWriteClockResult = global::IoT.Driver.OmronPlcRx.Reactive.Results.
 namespace IoT.Driver.OmronPlcRx.Reactive.Tests;
 
 /// <summary>In-memory reactive PLC test double used by generated stream tests.</summary>
+[System.Diagnostics.DebuggerDisplay("ReactiveFakeOmronPlcRx: {Registrations.Count} tags, disposed: {IsDisposed}")]
 public sealed class ReactiveFakeOmronPlcRx : ReactiveIOmronPlcRx
 {
     /// <summary>Publishes PLC errors.</summary>
@@ -70,6 +72,7 @@ public sealed class ReactiveFakeOmronPlcRx : ReactiveIOmronPlcRx
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) =>
         GetSubject(tag.Name).Select(static value => value is null ? default : (T?)value);
 
@@ -107,21 +110,25 @@ public sealed class ReactiveFakeOmronPlcRx : ReactiveIOmronPlcRx
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReactiveReadClockResult> ReadClockAsync(CancellationToken cancellationToken) =>
         Task.FromResult(default(ReactiveReadClockResult));
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReactiveWriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         CancellationToken cancellationToken) => Task.FromResult(default(ReactiveWriteClockResult));
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReactiveWriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         int newDayOfWeek,
         CancellationToken cancellationToken) => WriteClockAsync(newDateTime, cancellationToken);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReactiveReadCycleTimeResult> ReadCycleTimeAsync(CancellationToken cancellationToken) =>
         Task.FromResult(default(ReactiveReadCycleTimeResult));
 
@@ -176,11 +183,13 @@ public sealed class ReactiveFakeOmronPlcRx : ReactiveIOmronPlcRx
     /// <param name="TagName">The tag name.</param>
     /// <param name="Address">The PLC address.</param>
     /// <param name="TagType">The tag value type.</param>
+    [System.Diagnostics.DebuggerDisplay("{TagName,nq}: {Address,nq} ({TagType.Name,nq})")]
     public sealed record Registration(string TagName, string Address, Type TagType);
 
     /// <summary>Captures a PLC tag write.</summary>
     /// <param name="TagName">The tag name.</param>
     /// <param name="Value">The written value.</param>
     /// <param name="TagType">The tag value type.</param>
+    [System.Diagnostics.DebuggerDisplay("{TagName,nq} = {Value} ({TagType.Name,nq})")]
     public sealed record Write(string TagName, object? Value, Type TagType);
 }

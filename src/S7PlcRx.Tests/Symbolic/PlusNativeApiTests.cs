@@ -90,6 +90,7 @@ public sealed class PlusNativeApiTests
 
     /// <summary>Checks actual symbol resolution, creation, early delivery, credit and deletion.</summary>
     /// <returns>The asynchronous test.</returns>
+    /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     [Test]
     public async Task VariableSubscriptionRoutesInitialNotificationAndReleasesNativeObject()
     {
@@ -117,6 +118,7 @@ public sealed class PlusNativeApiTests
 
     /// <summary>Checks alarm LCID configuration and native state, text and associated-value projection.</summary>
     /// <returns>The asynchronous test.</returns>
+    /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     [Test]
     public async Task AlarmSubscriptionRequestsLanguageAndProjectsNativeMetadata()
     {
@@ -310,6 +312,7 @@ public sealed class PlusNativeApiTests
         /// <param name="id">The execution unit.</param>
         /// <param name="sequence">The request sequence.</param>
         /// <returns>The Get response body.</returns>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private static byte[] Get(PlusReader reader, uint id, ushort sequence)
         {
             reader.Skip(DescriptorWidth);
@@ -371,6 +374,7 @@ public sealed class PlusNativeApiTests
         /// <summary>Reads one request and returns independently encoded response bytes.</summary>
         /// <param name="request">The request packet.</param>
         /// <returns>The native response.</returns>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private PlusMessage Reply(PlusMessage request)
         {
             var header = new PlusReader(request.Payload);
@@ -397,6 +401,7 @@ public sealed class PlusNativeApiTests
         /// <param name="parent">The parent relation.</param>
         /// <param name="sequence">The request sequence.</param>
         /// <returns>The Create response body.</returns>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private byte[] Create(PlusReader reader, uint parent, ushort sequence)
         {
             if (parent != SubscriptionSession)
@@ -460,6 +465,7 @@ public sealed class PlusNativeApiTests
         /// <param name="id">The target relation.</param>
         /// <param name="sequence">The request sequence.</param>
         /// <returns>The Set response body.</returns>
+        /// <exception cref="InvalidDataException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
         private byte[] Set(PlusReader reader, uint id, ushort sequence)
         {
             _ = reader.VarUInt32();

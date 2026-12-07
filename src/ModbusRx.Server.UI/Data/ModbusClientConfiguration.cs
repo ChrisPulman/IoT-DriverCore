@@ -7,6 +7,7 @@ using System.ComponentModel.DataAnnotations;
 namespace IoT.Driver.ModbusRx.Server.UI.Data;
 
 /// <summary>Entity representing a Modbus client configuration.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusClientConfiguration: {Id}")]
 public sealed class ModbusClientConfiguration
 {
     /// <summary>Gets or sets the unique identifier for this configuration.</summary>

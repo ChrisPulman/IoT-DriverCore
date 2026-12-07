@@ -228,8 +228,8 @@ internal sealed class MitsubishiSerialOneCCompletionTests
 
     /// <summary>Executes the CreateBlockRequest operation.</summary>
     /// <returns>The CreateBlockRequest operation result.</returns>
-    private static MitsubishiBlockRequest CreateBlockRequest()
-        => new(
+    private static MitsubishiBlockRequest CreateBlockRequest() =>
+        new(
             WordBlocks:
             [
                 new MitsubishiWordBlock(
@@ -243,8 +243,8 @@ internal sealed class MitsubishiSerialOneCCompletionTests
 
     /// <summary>Executes the CreateSerialOptions operation.</summary>
     /// <returns>The CreateSerialOptions operation result.</returns>
-    private static MitsubishiClientOptions CreateSerialOptions()
-        => new(
+    private static MitsubishiClientOptions CreateSerialOptions() =>
+        new(
             Host: "COM3",
             Port: 0,
             FrameType: MitsubishiFrameType.OneC,
@@ -281,8 +281,8 @@ internal sealed class MitsubishiSerialOneCCompletionTests
     /// <summary>Executes the BuildAsciiRequest operation.</summary>
     /// <param name="body">The body parameter.</param>
     /// <returns>The BuildAsciiRequest operation result.</returns>
-    private static string BuildAsciiRequest(string body)
-        => $"\u0005{body}{ComputeChecksum(body)}";
+    private static string BuildAsciiRequest(string body) =>
+        $"\u0005{body}{ComputeChecksum(body)}";
 
     /// <summary>Executes the ComputeChecksum operation.</summary>
     /// <param name="body">The body parameter.</param>

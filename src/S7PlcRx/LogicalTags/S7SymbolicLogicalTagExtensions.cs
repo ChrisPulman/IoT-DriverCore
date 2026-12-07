@@ -111,8 +111,8 @@ public static class S7SymbolicLogicalTagExtensions
     /// <summary>Defines the WSTRING PLC soft datatype.</summary>
     private const uint SoftTypeWstring = 62;
 
-    /// <summary>Extends browsed symbol sequences with catalog creation.</summary>
-    /// <param name="symbols">The browsed controller symbols.</param>
+    /// <summary>Extension members for <c>IEnumerable&lt;S7Symbol&gt;</c>.</summary>
+    /// <param name="symbols">The symbols.</param>
     extension(IEnumerable<S7Symbol> symbols)
     {
         /// <summary>Builds a logical catalog retaining each symbol's native path and metadata.</summary>
@@ -145,8 +145,8 @@ public static class S7SymbolicLogicalTagExtensions
         }
     }
 
-    /// <summary>Extends a symbolic connection with logical alias composition.</summary>
-    /// <param name="client">The symbolic connection.</param>
+    /// <summary>Extension members for <c>S7SymbolicClient</c>.</summary>
+    /// <param name="client">The client.</param>
     extension(S7SymbolicClient client)
     {
         /// <summary>Creates a logical alias adapter over a symbolic connection.</summary>

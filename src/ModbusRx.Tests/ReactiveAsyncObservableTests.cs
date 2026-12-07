@@ -24,8 +24,8 @@ public class ReactiveAsyncObservableTests
             .ToObservable(ReactiveAsyncExtensions.ReadHoldingRegistersObservable(source, 0, 1, Num.Value10))
             .FirstAsync();
 
-        Assert.Null(result.Data);
-        Assert.Same(error, result.Error);
+        await Assert.Null(result.Data);
+        await Assert.Same(error, result.Error);
     }
 
     /// <summary>Verifies async source overloads bridge back through existing polling operators.</summary>
@@ -41,8 +41,8 @@ public class ReactiveAsyncObservableTests
             .ToObservable(ReactiveAsyncExtensions.ReadInputs(source, 0, 1, Num.Value10))
             .FirstAsync();
 
-        Assert.Null(result.Data);
-        Assert.Same(error, result.Error);
+        await Assert.Null(result.Data);
+        await Assert.Same(error, result.Error);
     }
 }
 #endif

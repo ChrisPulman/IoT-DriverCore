@@ -97,7 +97,7 @@ public class ModbusRxSerialAsciiMasterModbusRxSerialAsciiSlaveFixture : ModbusSe
     /// Returns the query data.
     /// </summary>
     [TUnit.Core.Test]
-    public override void ReturnQueryData() =>
+    public override Task ReturnQueryData() =>
         base.ReturnQueryData();
 }
 #endif

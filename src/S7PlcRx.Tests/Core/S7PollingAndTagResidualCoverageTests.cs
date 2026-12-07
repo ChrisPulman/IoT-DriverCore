@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Mock;
 using TUnitAssert = TUnit.Assertions.Assert;
@@ -56,24 +55,6 @@ public sealed class S7PollingAndTagResidualCoverageTests
     /// <summary>Defines the watchdog value used by the managed simulator.</summary>
     private const ushort WatchdogValue = 1234;
 
-    /// <summary>Defines the reflected polling-cycle method name.</summary>
-    private const string ProcessTagPollingMethodName = "ProcessTagPollingAsync";
-
-    /// <summary>Defines the reflected pause-notification method name.</summary>
-    private const string NotifyPausedMethodName = "NotifyPaused";
-
-    /// <summary>Defines the reflected watchdog observable method name.</summary>
-    private const string WatchdogObservableMethodName = "WatchDogObservable";
-
-    /// <summary>Defines the reflected last-connected field name.</summary>
-    private const string LastConnectedFieldName = "_lastConnectedAtUtc";
-
-    /// <summary>Defines the reflected PLC-request subject field name.</summary>
-    private const string PlcRequestSubjectFieldName = "_plcRequestSubject";
-
-    /// <summary>Defines the reflected pause subject field name.</summary>
-    private const string PausedSubjectFieldName = "_paused";
-
     /// <summary>Exercises all tag constructors and the guarded collection mutation paths.</summary>
     /// <returns>A task that represents the asynchronous assertions.</returns>
     [Test]
@@ -124,7 +105,7 @@ public sealed class S7PollingAndTagResidualCoverageTests
             new(ManualPollingIntervalMilliseconds)));
         var paused = new List<bool>();
         using var subscription = plc.IsPaused.Subscribe(paused.Add);
-        await InvokePrivateTaskAsync(plc, ProcessTagPollingMethodName);
+        await plc.ProcessTagPollingAsync();
 
         await TUnitAssert.That(paused.Count).IsEqualTo(1);
         await TUnitAssert.That(paused[0]).IsTrue();
@@ -190,9 +171,7 @@ public sealed class S7PollingAndTagResidualCoverageTests
         var paused = new List<bool>();
         var readTimes = new List<long>();
         var errors = new List<string>();
-        using var pausedSubscription = GetPrivateField<IObservable<bool>>(
-            plc,
-            PausedSubjectFieldName).Subscribe(paused.Add);
+        using var pausedSubscription = plc.PausedSignal.Subscribe(paused.Add);
         using var readTimeSubscription = plc.ReadTime.Subscribe(readTimes.Add);
         using var errorSubscription = plc.LastError.Subscribe(errors.Add);
 
@@ -202,20 +181,20 @@ public sealed class S7PollingAndTagResidualCoverageTests
             .FirstAsync();
         _ = TagOperations.AddUpdateTagItem(plc, typeof(byte), ByteTagName, ByteAddress)
             .SetPolling();
-        SetPrivateField(plc, LastConnectedFieldName, DateTime.MinValue);
-        SetPrivateProperty(plc, nameof(RxS7.IsConnectedValue), true);
+        plc.LastConnectedAtUtc = DateTime.MinValue;
+        plc.SetConnectionState(true);
 
-        await InvokePrivateTaskAsync(plc, ProcessTagPollingMethodName);
+        await plc.ProcessTagPollingAsync();
 
         await TUnitAssert.That(paused).Contains(false);
         await TUnitAssert.That(readTimes.Count).IsGreaterThan(0);
 
-        GetPrivateField<IDisposable>(plc, PlcRequestSubjectFieldName).Dispose();
-        await InvokePrivateTaskAsync(plc, ProcessTagPollingMethodName);
+        plc.DisposeRequestSignal();
+        await plc.ProcessTagPollingAsync();
         await TUnitAssert.That(errors.Count).IsGreaterThan(0);
 
-        GetPrivateField<IDisposable>(plc, PausedSubjectFieldName).Dispose();
-        _ = GetPrivateMethod(NotifyPausedMethodName).Invoke(plc, [true]);
+        plc.DisposePausedSignal();
+        plc.NotifyPaused(true);
     }
 
     /// <summary>Exercises disabled and status-reporting watchdog observables deterministically.</summary>
@@ -228,7 +207,7 @@ public sealed class S7PollingAndTagResidualCoverageTests
                 new(CpuType.S71500, MockServer.Localhost, 0, 1),
                 new(ManualPollingIntervalMilliseconds)));
             var completed = false;
-            using var disabledSubscription = InvokeWatchdogObservable(disabled).Subscribe(
+            using var disabledSubscription = disabled.WatchDogObservable().Subscribe(
                 static _ => { },
                 () => completed = true);
             await TUnitAssert.That(completed).IsTrue();
@@ -250,83 +229,11 @@ public sealed class S7PollingAndTagResidualCoverageTests
             .Timeout(TimeSpan.FromSeconds(OperationTimeoutSeconds))
             .FirstAsync();
         plc.ShowWatchDogWriting = true;
-        using var watchdogSubscription = InvokeWatchdogObservable(plc).Subscribe();
+        using var watchdogSubscription = plc.WatchDogObservable().Subscribe();
 
         var message = await AsyncCompatibility.WaitAsync(
             status.Task,
             TimeSpan.FromSeconds(OperationTimeoutSeconds));
         await TUnitAssert.That(message).Contains(WatchdogAddress);
     }
-
-    /// <summary>Gets a private RxS7 method.</summary>
-    /// <param name="methodName">The method name.</param>
-    /// <returns>The reflected method.</returns>
-    private static MethodInfo GetPrivateMethod(string methodName) =>
-        typeof(RxS7).GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-        throw new InvalidOperationException($"{methodName} was not found.");
-
-    /// <summary>Gets a private RxS7 field value.</summary>
-    /// <typeparam name="TValue">The field value type.</typeparam>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="fieldName">The field name.</param>
-    /// <returns>The field value.</returns>
-    private static TValue GetPrivateField<TValue>(RxS7 plc, string fieldName)
-    {
-        var field = typeof(RxS7).GetField(
-            fieldName,
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException($"{fieldName} was not found.");
-        return (TValue)field.GetValue(plc)!;
-    }
-
-    /// <summary>Sets a private RxS7 field value.</summary>
-    /// <typeparam name="TValue">The field value type.</typeparam>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="fieldName">The field name.</param>
-    /// <param name="value">The field value.</param>
-    private static void SetPrivateField<TValue>(RxS7 plc, string fieldName, TValue value)
-    {
-        var field = typeof(RxS7).GetField(
-            fieldName,
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException($"{fieldName} was not found.");
-        field.SetValue(plc, value);
-    }
-
-    /// <summary>Sets a private-set RxS7 property value.</summary>
-    /// <typeparam name="TValue">The property value type.</typeparam>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="propertyName">The property name.</param>
-    /// <param name="value">The property value.</param>
-    private static void SetPrivateProperty<TValue>(
-        RxS7 plc,
-        string propertyName,
-        TValue value)
-    {
-        var property = typeof(RxS7).GetProperty(
-            propertyName,
-            BindingFlags.Instance | BindingFlags.Public) ??
-            throw new InvalidOperationException($"{propertyName} was not found.");
-        property.SetValue(plc, value);
-    }
-
-    /// <summary>Invokes a private asynchronous RxS7 method.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <returns>A task representing the invocation.</returns>
-    private static async Task InvokePrivateTaskAsync(RxS7 plc, string methodName)
-    {
-        var task = (Task?)GetPrivateMethod(methodName).Invoke(plc, null) ??
-            throw new InvalidOperationException($"{methodName} did not return a task.");
-        await task.ConfigureAwait(false);
-    }
-
-    /// <summary>Invokes the private watchdog-observable factory.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <returns>The watchdog observable.</returns>
-    private static IObservable<RxVoid> InvokeWatchdogObservable(RxS7 plc) =>
-        (IObservable<RxVoid>?)GetPrivateMethod(WatchdogObservableMethodName).Invoke(plc, null) ??
-        throw new InvalidOperationException("The watchdog observable was not returned.");
 }

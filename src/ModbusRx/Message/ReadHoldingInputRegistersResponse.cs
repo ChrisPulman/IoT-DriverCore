@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Message;
 
 /// <summary>Provides ReadHoldingInputRegistersResponse functionality.</summary>
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("ReadHoldingInputRegistersResponse: {ByteCount}")]
 public class ReadHoldingInputRegistersResponse : AbstractModbusMessageWithData<RegisterCollection>, IModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="ReadHoldingInputRegistersResponse"/> class.</summary>

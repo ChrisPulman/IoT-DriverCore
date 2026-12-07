@@ -19,6 +19,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="AddedGroups">The AddedGroups parameter.</param>
 /// <param name="RemovedGroups">The RemovedGroups parameter.</param>
 /// <param name="ChangedGroups">The ChangedGroups parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagDatabaseDiff: {ChangeKinds}")]
 public sealed record MitsubishiTagDatabaseDiff(
     IReadOnlyList<MitsubishiTagDefinition> AddedTags,
     IReadOnlyList<MitsubishiTagDefinition> RemovedTags,

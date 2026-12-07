@@ -71,6 +71,7 @@ internal sealed class SocketMitsubishiTransport : IMitsubishiTransport
     /// <param name="request">The request parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ExchangeAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_options is null</c>.</exception>
     public async ValueTask<byte[]> ExchangeAsync(
         MitsubishiTransportRequest request,
         CancellationToken cancellationToken = default)
@@ -154,8 +155,8 @@ internal sealed class SocketMitsubishiTransport : IMitsubishiTransport
         var responseDataLength = Convert.ToInt32(
             prefixText[lengthOffset..(lengthOffset + MitsubishiNumericConstants.Four)],
             MitsubishiNumericConstants.Sixteen);
-        var remainingAsciiChars = Math.Max(0, responseDataLength - MitsubishiNumericConstants.Two) *
-            MitsubishiNumericConstants.Two;
+        var remainingAsciiChars = Math.Max(0, responseDataLength - MitsubishiNumericConstants.Two)
+            * MitsubishiNumericConstants.Two;
         if (remainingAsciiChars == 0)
         {
             return prefix;
@@ -171,6 +172,7 @@ internal sealed class SocketMitsubishiTransport : IMitsubishiTransport
     /// <param name="count">The count parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReceiveExactlyAsync operation result.</returns>
+    /// <exception cref="IOException">Thrown when <c>received == 0</c>.</exception>
     private static async ValueTask<byte[]> ReceiveExactlyAsync(
         Socket socket,
         int count,
@@ -201,6 +203,7 @@ internal sealed class SocketMitsubishiTransport : IMitsubishiTransport
     /// <param name="expectedResponseLength">The expectedResponseLength parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ReceiveTcpAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_options is null</c>.</exception>
     private async ValueTask<byte[]> ReceiveTcpAsync(
         Socket socket,
         int? expectedResponseLength,
@@ -253,6 +256,7 @@ internal sealed class SocketMitsubishiTransport : IMitsubishiTransport
     /// <summary>Executes the EnsureConnectedCoreAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The EnsureConnectedCoreAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_options is null</c>.</exception>
     private async ValueTask EnsureConnectedCoreAsync(CancellationToken cancellationToken)
     {
         if (IsConnected)

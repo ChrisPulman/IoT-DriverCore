@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 #endif
 
 /// <summary>Represents a read-only table of named symbols and the time at which it was loaded.</summary>
+[System.Diagnostics.DebuggerDisplay("SymbolTable: {Symbols}")]
 public sealed class SymbolTable
 {
     /// <summary>Initializes a new instance of the <see cref="SymbolTable"/> class.</summary>
@@ -19,10 +20,7 @@ public sealed class SymbolTable
 
     /// <summary>Initializes a new instance of the <see cref="SymbolTable"/> class.</summary>
     /// <param name="timeProvider">The time provider.</param>
-    public SymbolTable(TimeProvider timeProvider)
-    {
-        LoadedAt = timeProvider.GetUtcNow();
-    }
+    public SymbolTable(TimeProvider timeProvider) => LoadedAt = timeProvider.GetUtcNow();
 
     /// <summary>Gets the collection of symbols indexed by name.</summary>
     public Dictionary<string, Symbol> Symbols { get; } = [];

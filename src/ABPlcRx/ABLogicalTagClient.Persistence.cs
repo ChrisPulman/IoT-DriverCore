@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVELIST_REACTIVE
@@ -17,10 +18,11 @@ public sealed partial class ABLogicalTagClient
     /// <param name="reader">The CSV reader.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The imported definitions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(
         TextReader reader,
-        CancellationToken cancellationToken)
-        => ImportCsvAsync(reader, ',', cancellationToken);
+        CancellationToken cancellationToken) =>
+        ImportCsvAsync(reader, ',', cancellationToken);
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(
@@ -43,6 +45,7 @@ public sealed partial class ABLogicalTagClient
     /// <param name="writer">The CSV writer.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task that completes after export.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer, CancellationToken cancellationToken) =>
         ExportCsvAsync(writer, ',', cancellationToken);
 
@@ -57,6 +60,7 @@ public sealed partial class ABLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(CancellationToken cancellationToken) =>
         GetStore().InitializeAsync(cancellationToken);
 
@@ -64,6 +68,7 @@ public sealed partial class ABLogicalTagClient
     /// <param name="store">The SQLite store.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>A task that completes after schema initialization.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>store</c> is <see langword="null"/>.</exception>
     public async Task InitializeStoreAsync(
         LogicalTagSqliteStore store,
         CancellationToken cancellationToken)
@@ -106,10 +111,12 @@ public sealed partial class ABLogicalTagClient
     /// <param name="tagName">The logical tag name.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The stored tag, or null.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(string tagName, CancellationToken cancellationToken) =>
         GetStore().GetTagAsync(tagName, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync(CancellationToken cancellationToken) =>
         GetStore().ListTagsAsync(cancellationToken);
 
@@ -154,22 +161,26 @@ public sealed partial class ABLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(
         string name,
         CancellationToken cancellationToken) =>
         GetStore().GetGroupAsync(name, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync(CancellationToken cancellationToken) =>
         GetStore().ListGroupsAsync(cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task UpsertGroupAsync(
         LogicalTagGroup group,
         CancellationToken cancellationToken) =>
         GetStore().UpsertGroupAsync(group, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(
         string name,
         CancellationToken cancellationToken) =>
@@ -177,6 +188,7 @@ public sealed partial class ABLogicalTagClient
 
     /// <summary>Gets the configured SQLite store.</summary>
     /// <returns>The configured store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private LogicalTagSqliteStore GetStore()
     {
         ThrowIfDisposed();

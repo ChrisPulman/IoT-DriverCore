@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 namespace IoT.Driver.ModbusRx.DriverTest;
 
 /// <summary>Tests the DummyTemperatureController behavior.</summary>
+[System.Diagnostics.DebuggerDisplay("Temperature = {CurrentTemperature}, Setpoint = {Setpoint}")]
 public class DummyTemperatureController
 {
     /// <summary>The number of samples in the normalized noise range.</summary>
@@ -59,14 +60,13 @@ public class DummyTemperatureController
             ((RandomNumberGenerator.GetInt32(0, NoiseSampleCount) / NoiseSampleMaximum) - NoiseOffset) * NoiseAmplitude;
 
         // Move toward setpoint
-        var delta = (Setpoint - CurrentTemperature) * K;
-
-        CurrentTemperature += delta + noise;
+        CurrentTemperature += ((Setpoint - CurrentTemperature) * K) + noise;
     }
 
     /// <summary>Reads the register.</summary>
     /// <param name="address">The address.</param>
     /// <returns>A ushort.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="address"/> does not identify a controller register.</exception>
     public ushort ReadRegister(ushort address) => address switch
     {
         0 => (ushort)(CurrentTemperature * TemperatureScale), // e.g. 25.3°C → 253

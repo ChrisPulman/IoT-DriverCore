@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
@@ -81,9 +82,9 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         var variables = new List<string>();
         foreach (var property in properties)
         {
-            if (property.Kind != StructuredKind ||
-                string.IsNullOrWhiteSpace(property.MemberAddress) ||
-                ContainsString(variables, property.Address))
+            if (property.Kind != StructuredKind
+                || string.IsNullOrWhiteSpace(property.MemberAddress)
+                || ContainsString(variables, property.Address))
             {
                 continue;
             }
@@ -258,11 +259,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         StringBuilder sb,
         string alias,
         string targetNamespace,
-        string typeName)
-    {
-        _ = sb.Append(UsingDirectivePrefix).Append(alias).Append(" = global::")
+        string typeName) => _ = sb.Append(UsingDirectivePrefix).Append(alias).Append(" = global::")
             .Append(targetNamespace).Append('.').Append(typeName).AppendLine(";");
-    }
 
     /// <summary>Appends a file-scoped namespace when present.</summary>
     /// <param name="sb">The string builder.</param>
@@ -439,5 +437,6 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
     /// <summary>Escapes a string for inclusion in generated C# source.</summary>
     /// <param name="value">The string value to escape.</param>
     /// <returns>The escaped string.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string Escape(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
 }

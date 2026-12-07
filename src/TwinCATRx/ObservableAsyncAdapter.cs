@@ -25,6 +25,7 @@ internal sealed class ObservableAsyncAdapter<T> : IObservableAsync<T>
     /// <param name="observer">The async observer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The async subscription.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>observer is null</c>.</exception>
     public ValueTask<IAsyncDisposable> SubscribeAsync(IObserverAsync<T> observer, CancellationToken cancellationToken)
     {
 #if NET

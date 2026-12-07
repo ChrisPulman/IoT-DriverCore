@@ -27,8 +27,8 @@ internal static class Program
 
     /// <summary>Runs the sample application.</summary>
     /// <param name="args">Command-line arguments.</param>
-    internal static void Main(string[] args)
-    {
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static void Main(string[] args) =>
         new ConsoleMenu(args, level: 0)
            .Add(nameof(MicroLogix), MicroLogix)
            .Add("Close", ConsoleMenu.Close)
@@ -39,7 +39,6 @@ internal static class Program
                config.WriteHeaderAction = static () => Output.WriteLine("Please select a mode:");
            })
            .Show();
-    }
 
     /// <summary>Runs the MicroLogix sample.</summary>
     private static void MicroLogix()

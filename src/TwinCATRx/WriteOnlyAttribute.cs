@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Marks a write-only TwinCAT property.</summary>
+[System.Diagnostics.DebuggerDisplay("WriteOnlyAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class WriteOnlyAttribute : Attribute
 {

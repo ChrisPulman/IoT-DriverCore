@@ -11,11 +11,11 @@ namespace IoT.Driver.TwinCATRx.Core;
 #endif
 
 /// <summary>WriteVariable for ISettings.</summary>
+/// <param name="variable">The variable.</param>
+/// <param name="arraySize">Size of the array.</param>
 /// <remarks>
 /// Initializes a new instance of the <see cref="WriteVariable" /> class.
 /// </remarks>
-/// <param name="variable">The variable.</param>
-/// <param name="arraySize">Size of the array.</param>
 [DataContract]
 [Serializable]
 internal sealed class WriteVariable(string? variable, int arraySize = -1) : IWriteVariable

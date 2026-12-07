@@ -28,19 +28,23 @@ public sealed class ProtocolMessageValidationCoverageTests
 
         await NativeAssert.That(
                 () => request.ValidateResponse(new WriteMultipleCoilsResponse(1, 0x03, 0x09)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => request.ValidateResponse(new WriteMultipleCoilsResponse(1, 0x02, 0x08)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new WriteMultipleCoilsRequest(),
                     [1, Modbus.WriteMultipleCoils, 0, 0x02, 0, 0x09, 0x03, 0x55, 0x01]))
+
             .Throws<FormatException>();
 
         DiscreteCollection? noCoils = null;
         await NativeAssert.That(
                 () => new WriteMultipleCoilsRequest(1, 0, noCoils!))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -58,14 +62,17 @@ public sealed class ProtocolMessageValidationCoverageTests
 
         await NativeAssert.That(
                 () => request.ValidateResponse(new WriteMultipleRegistersResponse(1, 0x03, 1)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => request.ValidateResponse(new WriteMultipleRegistersResponse(1, 0x02, 0x02)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new WriteMultipleRegistersRequest(),
                     [1, Modbus.WriteMultipleRegisters, 0, 0x02, 0, 1, 0x04, 0x12, 0x34]))
+
             .Throws<FormatException>();
     }
 
@@ -88,25 +95,31 @@ public sealed class ProtocolMessageValidationCoverageTests
 
         await NativeAssert.That(
                 () => coil.ValidateResponse(new WriteSingleCoilRequestResponse(1, 0x03, true)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => coil.ValidateResponse(new WriteSingleCoilRequestResponse(1, 0x02, false)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => register.ValidateResponse(new WriteSingleRegisterRequestResponse(1, 0x03, 0x1234)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => register.ValidateResponse(new WriteSingleRegisterRequestResponse(1, 0x02, 0x4321)))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new WriteSingleCoilRequestResponse(),
                     [1, Modbus.WriteSingleCoil, 0, 0x02, 0xff]))
+
             .Throws<FormatException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new WriteSingleRegisterRequestResponse(),
                     [1, Modbus.WriteSingleRegister, 0, 0x02, 0x12]))
+
             .Throws<FormatException>();
 
         coil.Data = [];
@@ -137,11 +150,13 @@ public sealed class ProtocolMessageValidationCoverageTests
                         Modbus.ReadHoldingRegisters,
                         1,
                         new RegisterCollection(0x2a, 0x2b))))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new ReadWriteMultipleRegistersRequest(),
                     [1, Modbus.ReadWriteMultipleRegisters, 0, 0x02, 0, 1, 0, 0x04, 0, 1, 0x03, 0, 0x2a]))
+
             .Throws<FormatException>();
     }
 
@@ -162,7 +177,9 @@ public sealed class ProtocolMessageValidationCoverageTests
         request.ValidateResponse(response);
 
         await NativeAssert.That(
-                () => request.ValidateResponse(new ReadCoilsInputsResponse(Modbus.ReadCoils, 1, 1, new DiscreteCollection(true))))
+                () => request.ValidateResponse(
+            new ReadCoilsInputsResponse(Modbus.ReadCoils, 1, 1, new DiscreteCollection(true))))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 () => request.ValidateResponse(
@@ -170,16 +187,19 @@ public sealed class ProtocolMessageValidationCoverageTests
                         Modbus.ReadHoldingRegisters,
                         1,
                         new RegisterCollection(1, 0x02))))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new ReadHoldingInputRegistersResponse(),
                     [1, Modbus.ReadHoldingRegisters, 1, 0]))
+
             .Throws<FormatException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new ReadHoldingInputRegistersResponse(),
                     [1, Modbus.ReadHoldingRegisters, 0x02, 0]))
+
             .Throws<FormatException>();
     }
 
@@ -199,16 +219,19 @@ public sealed class ProtocolMessageValidationCoverageTests
         await NativeAssert.That(
                 () => request.ValidateResponse(
                     new ReadCoilsInputsResponse(Modbus.ReadCoils, 1, 1, new DiscreteCollection(0x55))))
+
             .Throws<IOException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new ReadCoilsInputsRequest(),
                     [1, Modbus.ReadCoils, 0, 0x02, 0]))
+
             .Throws<FormatException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new ReadCoilsInputsResponse(),
                     [1, Modbus.ReadCoils, 0x02, 0x55]))
+
             .Throws<FormatException>();
     }
 
@@ -224,15 +247,19 @@ public sealed class ProtocolMessageValidationCoverageTests
         await NativeAssert.That(request).IsTypeOf<ReadCoilsInputsRequest>();
         await NativeAssert.That(
                 () => ModbusMessageFactory.CreateModbusMessage(noMessage!, [1, Modbus.ReadCoils, 0, 0x02, 0, 1]))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => ModbusMessageFactory.CreateModbusRequest(noFrame!))
+
             .Throws<FormatException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusRequest([1, 0x63, 0]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
                 () => new ReadCoilsInputsRequest().Initialize(noFrame!))
+
             .Throws<FormatException>();
     }
 
@@ -251,9 +278,11 @@ public sealed class ProtocolMessageValidationCoverageTests
                 static () => ModbusMessageFactory.CreateModbusMessage(
                     new SlaveExceptionResponse(),
                     [1, Modbus.ExceptionOffset, Modbus.IllegalFunction]))
+
             .Throws<FormatException>();
         await NativeAssert.That(
                 static () => ModbusMessageFactory.CreateModbusMessage(new SlaveExceptionResponse(), [1, 0x81]))
+
             .Throws<FormatException>();
     }
 }

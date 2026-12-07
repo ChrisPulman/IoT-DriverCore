@@ -344,17 +344,9 @@ public sealed class PlusWireTests
         array.WriteTo(arrayWriter);
         var decodedArray = S7SymbolicValue.ReadFrom(new(arrayWriter.ToArray()));
         await WireAssert.That(((object?[])decodedArray.Value!).SequenceEqual(ExpectedArrayValues)).IsTrue();
-        Dictionary<uint, object?> languages = new()
-        {
-            [0x409] = "Alarm",
-            [0x407] = "Störung"
-        };
+        Dictionary<uint, object?> languages = new() { [0x409] = "Alarm", [0x407] = "Störung", };
         S7SymbolicValue sparse = new(S7SymbolicDataType.WString, languages, 0x40);
-        Dictionary<uint, S7SymbolicValue> fields = new()
-        {
-            [1] = sparse,
-            [0x2] = new(S7SymbolicDataType.Blob, new S7SymbolicBlob(0x7, BlobVector)),
-        };
+        Dictionary<uint, S7SymbolicValue> fields = new() { [1] = sparse, [0x2] = new(S7SymbolicDataType.Blob, new S7SymbolicBlob(0x7, BlobVector)), };
         var structure = new S7SymbolicValue(S7SymbolicDataType.Struct, new S7SymbolicStruct(0x2a, fields));
         var structureWriter = new PlusWriter();
         structure.WriteTo(structureWriter);
@@ -415,10 +407,7 @@ public sealed class PlusWireTests
     [Test]
     public async Task Object_RelationsChildrenAndMetadata_ArePreserved()
     {
-        var source = new PlusObject(0xc, 0x22, 0x38)
-        {
-            ClassFlags = 0x7
-        };
+        var source = new PlusObject(0xc, 0x22, 0x38) { ClassFlags = 0x7, };
         source.SetMetadata(TypeMetadataVector, NameMetadata);
         source.Relations.Add(0xa64, 0x8);
         source.Attributes.Add(0x14, new(S7SymbolicDataType.DInt, SignedArrayValue));

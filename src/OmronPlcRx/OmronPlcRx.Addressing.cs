@@ -16,6 +16,7 @@ namespace IoT.Driver.OmronPlcRx;
 #endif
 
 /// <summary>Contains PLC tag address parsing helpers.</summary>
+[System.Diagnostics.DebuggerDisplay("OmronPlcRx: {ToString(),nq}")]
 public sealed partial class OmronPlcRx
 {
     /// <summary>Converts a boxed tag value.</summary>
@@ -28,6 +29,8 @@ public sealed partial class OmronPlcRx
     /// <summary>Throws when a string argument is null, empty, or whitespace.</summary>
     /// <param name="value">The value to validate.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentException">The operation reports ArgumentException.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     private static void ThrowIfNullOrWhiteSpace(string? value, string paramName)
     {
         switch (value)
@@ -42,6 +45,7 @@ public sealed partial class OmronPlcRx
     /// <summary>Parses a PLC address.</summary>
     /// <param name="address">Address to parse.</param>
     /// <returns>The memory area, address, and optional bit index.</returns>
+    /// <exception cref="FormatException">Thrown when <c>firstDigit &lt; 0</c>.</exception>
     private static (string Area, ushort Address, byte? BitIndex) ParseAddress(string address)
     {
         var baseForParse = RemoveLengthSpecifier(address);
@@ -95,6 +99,7 @@ public sealed partial class OmronPlcRx
     /// <param name="bitPart">The bit-index text.</param>
     /// <param name="address">The source address.</param>
     /// <returns>The bit index, if present.</returns>
+    /// <exception cref="FormatException">The PLC address or response format is invalid.</exception>
     private static byte? ParseBitIndex(string? bitPart, string address)
     {
         if (bitPart is null)
@@ -154,6 +159,7 @@ public sealed partial class OmronPlcRx
     /// <summary>Converts an address area to a bit memory type.</summary>
     /// <param name="area">Address area.</param>
     /// <returns>The bit memory type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     private static MemoryBitDataType ToBitType(string area) =>
         area switch
         {
@@ -170,6 +176,7 @@ public sealed partial class OmronPlcRx
     /// <summary>Converts an address area to a word memory type.</summary>
     /// <param name="area">Address area.</param>
     /// <returns>The word memory type.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     private static MemoryWordDataType ToWordType(string area) =>
         area switch
         {

@@ -53,8 +53,8 @@ public sealed partial class ModbusReactiveStreamGenerator
         _ = builder.AppendLine(MemberCloseBrace);
         _ = builder.AppendLine();
         _ = builder.AppendLine(
-            "    public global::ReactiveUI.Primitives.Disposables.MultipleDisposable " +
-            "BindGeneratedModbusStreams(global::ReactiveUI.Primitives.Disposables.MultipleDisposable disposables)");
+            "    public global::ReactiveUI.Primitives.Disposables.MultipleDisposable "
+            + "BindGeneratedModbusStreams(global::ReactiveUI.Primitives.Disposables.MultipleDisposable disposables)");
         _ = builder.AppendLine(MemberOpenBrace);
         _ = builder.AppendLine("        if (disposables is null)");
         _ = builder.AppendLine(MemberBodyOpenBrace);

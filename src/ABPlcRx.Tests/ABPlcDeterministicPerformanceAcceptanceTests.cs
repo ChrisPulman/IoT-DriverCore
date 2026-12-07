@@ -45,13 +45,7 @@ public sealed class ABPlcDeterministicPerformanceAcceptanceTests
 
         simulator.ClearOperationLog();
         var writes = await simulator.WriteManyAsync(
-            new Dictionary<string, object?>
-            {
-                [variables[0]] = FirstValue,
-                [variables[1]] = SecondValue,
-                [variables[2]] = ThirdValue,
-                [variables[3]] = FourthValue,
-            },
+            new Dictionary<string, object?> { [variables[0]] = FirstValue, [variables[1]] = SecondValue, [variables[2]] = ThirdValue, [variables[3]] = FourthValue, },
             CancellationToken.None);
         var writeMetrics = simulator.OperationMetrics;
         var writeLog = simulator.OperationLog;

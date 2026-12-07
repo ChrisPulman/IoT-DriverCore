@@ -22,7 +22,11 @@ namespace IoT.Driver.OmronPlcRx.Core.Channels;
 #endif
 
 /// <summary>Represents the b as ec ha nn el type.</summary>
+#if NET11_0_OR_GREATER || NETFRAMEWORK
+internal closed class BaseChannel : IDisposable
+#else
 internal abstract class BaseChannel : IDisposable
+#endif
 {
     /// <summary>Stores the r eq ue st id value.</summary>
     private byte _requestId;
@@ -70,6 +74,8 @@ internal abstract class BaseChannel : IDisposable
     /// <param name="retries">The r et ri es value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="FINSException">The FINS response fails protocol validation.</exception>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
     internal async Task<ProcessRequestResult> ProcessRequestAsync(
         FINSRequest request,
         int timeout,

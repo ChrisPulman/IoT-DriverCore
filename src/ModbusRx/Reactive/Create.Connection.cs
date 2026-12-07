@@ -22,6 +22,7 @@ public static partial class Create
     /// <param name="hostAddress">The host address.</param>
     /// <param name="masterFactory">Creates the protocol-specific master.</param>
     /// <returns>The master and connection-status stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> NetworkIpMaster(
         string hostAddress,
         Func<ModbusIpMaster> masterFactory) =>
@@ -105,6 +106,7 @@ public static partial class Create
     /// <param name="observer">The connection observer.</param>
     /// <param name="state">The connection state.</param>
     /// <returns>The monitor subscription.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IDisposable ObserveMasterConnection<TMaster>(
         IObservable<long> timer,
         IObserver<(bool Connected, Exception? Error, TMaster? Master)> observer,

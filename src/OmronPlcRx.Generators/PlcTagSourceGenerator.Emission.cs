@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
@@ -485,33 +486,27 @@ public sealed partial class PlcTagSourceGenerator
     /// <param name="builder">Generated source builder.</param>
     /// <param name="indent">Member indentation.</param>
     /// <param name="summary">Summary text.</param>
-    private static void EmitGeneratedSummary(StringBuilder builder, string indent, string summary)
-    {
-        Line(builder, $"{indent}/// <summary>{summary}</summary>");
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EmitGeneratedSummary(StringBuilder builder, string indent, string summary) => Line(builder, $"{indent}/// <summary>{summary}</summary>");
 
     /// <summary>Emits XML documentation for a generated parameter.</summary>
     /// <param name="builder">Generated source builder.</param>
     /// <param name="indent">Member indentation.</param>
     /// <param name="name">Parameter name.</param>
     /// <param name="description">Parameter description.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void EmitGeneratedParameter(
         StringBuilder builder,
         string indent,
         string name,
-        string description)
-    {
-        Line(builder, $"{indent}/// <param name=\"{name}\">{description}</param>");
-    }
+        string description) => Line(builder, $"{indent}/// <param name=\"{name}\">{description}</param>");
 
     /// <summary>Emits XML documentation for a generated return value.</summary>
     /// <param name="builder">Generated source builder.</param>
     /// <param name="indent">Member indentation.</param>
     /// <param name="description">Return-value description.</param>
-    private static void EmitGeneratedReturns(StringBuilder builder, string indent, string description)
-    {
-        Line(builder, $"{indent}/// <returns>{description}</returns>");
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void EmitGeneratedReturns(StringBuilder builder, string indent, string description) => Line(builder, $"{indent}/// <returns>{description}</returns>");
 
     /// <summary>Emits a tag value assignment and notifications.</summary>
     /// <param name="builder">Generated source builder.</param>
@@ -603,6 +598,7 @@ public sealed partial class PlcTagSourceGenerator
     /// <summary>Escapes a string for a generated literal.</summary>
     /// <param name="value">Value to escape.</param>
     /// <returns>The escaped value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string Escape(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     /// <summary>Appends a generated source line.</summary>

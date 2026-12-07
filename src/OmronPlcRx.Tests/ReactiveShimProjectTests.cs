@@ -164,6 +164,7 @@ public sealed class ReactiveShimProjectTests
         public Task<T> Task => _completion.Task;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
         /// <inheritdoc />

@@ -15,4 +15,5 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiDeviceValue record.</summary>
 /// <param name="Address">The Address parameter.</param>
 /// <param name="Value">The Value parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiDeviceValue: {ToString(),nq}")]
 public sealed record MitsubishiDeviceValue(MitsubishiDeviceAddress Address, ushort Value);

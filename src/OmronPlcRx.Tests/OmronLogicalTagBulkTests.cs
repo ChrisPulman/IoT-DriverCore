@@ -335,12 +335,8 @@ public sealed class OmronLogicalTagBulkTests
     private static OmronPLCConnection CreateConnection(
         CoreProtocolCoverageTests.TestChannel channel) =>
         new(
-            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1")
-            {
-                Timeout = TimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1") { Timeout = TimeoutMilliseconds, Retries = 0, },
+            channel.Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",

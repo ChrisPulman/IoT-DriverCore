@@ -26,8 +26,8 @@ public sealed partial class S7TagBindingSourceGenerator
                 }
 
                 var attributeName = constructor.ContainingType.ToDisplayString();
-                if (string.Equals(attributeName, BindingAttributeName, StringComparison.Ordinal) ||
-                    string.Equals(attributeName, ReactiveBindingAttributeName, StringComparison.Ordinal))
+                if (string.Equals(attributeName, BindingAttributeName, StringComparison.Ordinal)
+                    || string.Equals(attributeName, ReactiveBindingAttributeName, StringComparison.Ordinal))
                 {
                     return true;
                 }

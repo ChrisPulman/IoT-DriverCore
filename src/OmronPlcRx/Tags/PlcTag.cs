@@ -22,6 +22,7 @@ namespace IoT.Driver.OmronPlcRx.Tags;
 /// or
 /// address.
 /// </exception>
+[System.Diagnostics.DebuggerDisplay("PlcTag: {TagName}")]
 public class PlcTag<T>(string tagName, string address) : IPlcTag
 {
     /// <summary>Gets the Tag Name.</summary>

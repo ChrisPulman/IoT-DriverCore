@@ -273,7 +273,7 @@ public sealed class S7PlcRxConnectionRegressionTests
         private readonly bool _fragmentHandshakeResponses;
 
         /// <summary>Indicates whether the server has been disposed.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Stores the completed handshake count.</summary>
         private int _handshakeCount;
@@ -303,12 +303,11 @@ public sealed class S7PlcRxConnectionRegressionTests
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
-            _disposed = true;
             _cancellationTokenSource.Cancel();
 #if NETFRAMEWORK
             _listenerLifetime.Dispose();

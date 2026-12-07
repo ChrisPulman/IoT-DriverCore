@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// over time. The statistics provided can assist in monitoring system health, diagnosing issues, and optimizing
 /// performance. All properties are read-write, allowing for aggregation and updating of statistics as needed. This
 /// class is not thread-safe; synchronize access if used concurrently.</remarks>
+[System.Diagnostics.DebuggerDisplay("PerformanceStatistics: {PLCIdentifier}")]
 public sealed class PerformanceStatistics
 {
     /// <summary>Gets or sets the PLC identifier.</summary>

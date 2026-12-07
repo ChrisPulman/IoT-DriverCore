@@ -14,11 +14,11 @@ namespace IoT.Driver.S7PlcRx.SourceGeneration;
 public enum S7TagDirection
 {
     /// <summary>Reads and writes the PLC tag.</summary>
-    ReadWrite,
+    ReadWrite = 0,
 
     /// <summary>Reads the PLC tag only.</summary>
-    ReadOnly,
+    ReadOnly = 1,
 
     /// <summary>Writes the PLC tag only.</summary>
-    WriteOnly,
+    WriteOnly = 2,
 }

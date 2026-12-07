@@ -23,8 +23,8 @@ public class SimulationDataProviderTests
 
     /// <summary>Gets a value indicating whether the tests are running in CI environment.</summary>
     private static bool IsRunningInCI =>
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) ||
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
 
     /// <summary>Tests that SimulationDataProvider can be created and disposed.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
@@ -211,7 +211,9 @@ public class SimulationDataProviderTests
         // Use retry logic similar to ModbusServer tests for better reliability
         var maxRetries = IsRunningInCI ? Num.Value6 : Num.Value3;
         var baseWaitTime = IsRunningInCI
+
             ? TimeSpan.FromMilliseconds(Num.Value400)
+
             : TimeSpan.FromMilliseconds(Num.Value250);
         var dataChanged = false;
 
@@ -245,7 +247,9 @@ public class SimulationDataProviderTests
 
         // Use longer wait times for .NET Framework 4.8 CI reliability
         var baseWaitTime = IsRunningInCI
+
             ? TimeSpan.FromMilliseconds(Num.Value400)
+
             : TimeSpan.FromMilliseconds(Num.Value250);
         var maxRetries = IsRunningInCI ? Num.Value4 : Num.Value2;
 
@@ -290,8 +294,8 @@ public class SimulationDataProviderTests
         var values2 = CopyFirst(dataStore2, Num.Value10);
 
         // More flexible assertion - different simulation types should produce different results
-        var patternsAreDifferent = !SequenceEqual(values1, values2) ||
-                                  CountDistinct(values1) != CountDistinct(values2);
+        var patternsAreDifferent = !SequenceEqual(values1, values2)
+                                  || CountDistinct(values1) != CountDistinct(values2);
 
         await TUnit.Assertions.Assert.That(patternsAreDifferent).IsTrue();
     }

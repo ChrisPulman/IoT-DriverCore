@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Represents an immutable value read from or written to a logical tag.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagValue: {TagName}")]
 public sealed class LogicalTagValue
 {
     /// <summary>Initializes a new instance of the <see cref="LogicalTagValue"/> class without a quality code.</summary>

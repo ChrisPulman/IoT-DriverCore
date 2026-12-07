@@ -20,6 +20,7 @@ namespace IoT.Driver.OmronPlcRx;
 /// <param name="remoteNodeId">Remote PLC FINS node identifier.</param>
 /// <param name="connectionMethod">Transport to use.</param>
 /// <param name="remoteHost">PLC hostname, IP address, or serial port name.</param>
+[System.Diagnostics.DebuggerDisplay("OmronConnectionOptions: {LocalNodeId}")]
 public sealed class OmronConnectionOptions(
     byte localNodeId,
     byte remoteNodeId,

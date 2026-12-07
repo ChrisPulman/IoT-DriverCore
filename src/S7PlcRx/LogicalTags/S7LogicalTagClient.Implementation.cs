@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.LogicalTags;
@@ -16,6 +17,29 @@ namespace IoT.Driver.S7PlcRx.LogicalTags;
 /// <summary>Contains the runtime implementation of <see cref="S7LogicalTagClient"/>.</summary>
 public sealed partial class S7LogicalTagClient
 {
+    /// <summary>Resolves the runtime type represented by a logical tag.</summary>
+    /// <param name="tag">The logical tag.</param>
+    /// <returns>The runtime type.</returns>
+    internal static Type ResolveType(LogicalTag tag)
+    {
+        var normalized = tag.DataType.Trim().ToUpperInvariant().Replace("SYSTEM.", string.Empty);
+        var array = normalized.EndsWith("[]", StringComparison.Ordinal);
+        var scalar = ResolveScalarType(
+            array ? normalized[..^ArrayTypeSuffixLength] : normalized,
+            tag.DataType);
+        return array && scalar != typeof(object) ? scalar.MakeArrayType() : scalar;
+    }
+
+    /// <summary>Resolves a non-array S7 data type.</summary>
+    /// <param name="normalized">The normalized type name.</param>
+    /// <param name="originalDataType">The original type name.</param>
+    /// <returns>The runtime type.</returns>
+    internal static Type ResolveScalarType(string normalized, string originalDataType) =>
+        TypeMap.TryGetValue(normalized, out var scalar)
+            ? scalar
+            : Type.GetType(originalDataType, throwOnError: false, ignoreCase: true)
+                ?? typeof(object);
+
     /// <summary>Enumerates a source while honoring cancellation.</summary>
     /// <typeparam name="T">The element type.</typeparam>
     /// <param name="source">The source sequence.</param>
@@ -36,6 +60,7 @@ public sealed partial class S7LogicalTagClient
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The normalized value.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static string Required(string value, string parameterName) =>
         string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException("A non-empty value is required.", parameterName)
@@ -48,29 +73,6 @@ public sealed partial class S7LogicalTagClient
     /// <returns>The logical tag value.</returns>
     private static LogicalTagValue CreateValue(string name, object? value, TimeProvider timeProvider) =>
         new(name, value, timeProvider.GetUtcNow(), "Good");
-
-    /// <summary>Resolves the runtime type represented by a logical tag.</summary>
-    /// <param name="tag">The logical tag.</param>
-    /// <returns>The runtime type.</returns>
-    private static Type ResolveType(LogicalTag tag)
-    {
-        var normalized = tag.DataType.Trim().ToUpperInvariant().Replace("SYSTEM.", string.Empty);
-        var array = normalized.EndsWith("[]", StringComparison.Ordinal);
-        var scalar = ResolveScalarType(
-            array ? normalized[..^ArrayTypeSuffixLength] : normalized,
-            tag.DataType);
-        return array && scalar != typeof(object) ? scalar.MakeArrayType() : scalar;
-    }
-
-    /// <summary>Resolves a non-array S7 data type.</summary>
-    /// <param name="normalized">The normalized type name.</param>
-    /// <param name="originalDataType">The original type name.</param>
-    /// <returns>The runtime type.</returns>
-    private static Type ResolveScalarType(string normalized, string originalDataType) =>
-        TypeMap.TryGetValue(normalized, out var scalar)
-            ? scalar
-            : Type.GetType(originalDataType, throwOnError: false, ignoreCase: true)
-                ?? typeof(object);
 
     /// <summary>Gets the configured length for an array tag.</summary>
     /// <param name="tag">The logical tag.</param>
@@ -86,6 +88,7 @@ public sealed partial class S7LogicalTagClient
     /// <param name="value">The value to convert.</param>
     /// <param name="targetType">The target type.</param>
     /// <returns>The converted value.</returns>
+    /// <exception cref="InvalidCastException">Thrown when <c>targetType.IsArray</c>.</exception>
     private static object? ConvertValue(object? value, Type targetType)
     {
         if (value is null || targetType == typeof(object) || targetType.IsInstanceOfType(value))
@@ -104,12 +107,14 @@ public sealed partial class S7LogicalTagClient
 
     /// <summary>Finds the generic S7 read operation.</summary>
     /// <returns>The matching method.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MethodInfo GetReadAsyncMethod() => GetSingleGenericMethod(
         nameof(IRxS7.ReadAsync),
         static candidate => candidate.GetParameters().Length == 2);
 
     /// <summary>Finds the generic S7 value-write operation.</summary>
     /// <returns>The matching method.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MethodInfo GetValueMethod() => GetSingleGenericMethod(
         nameof(IRxS7.Value),
         static candidate => candidate.ReturnType == typeof(void));
@@ -118,6 +123,7 @@ public sealed partial class S7LogicalTagClient
     /// <param name="methodName">The operation name.</param>
     /// <param name="matches">Tests whether a candidate is the requested operation.</param>
     /// <returns>The single matching method.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>method is not null</c>.</exception>
     private static MethodInfo GetSingleGenericMethod(
         string methodName,
         Func<MethodInfo, bool> matches)
@@ -246,6 +252,8 @@ public sealed partial class S7LogicalTagClient
     /// <param name="results">The result buffer.</param>
     /// <param name="parameterName">The caller parameter name.</param>
     /// <returns>The pending write items.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values[index]</c> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_plc.TagList[definition!.Name]</c> is <see langword="null"/>.</exception>
     private List<(
         int Index,
         LogicalTagValue Requested,
@@ -374,7 +382,7 @@ public sealed partial class S7LogicalTagClient
     /// <param name="e">The change event arguments.</param>
     private void OnCatalogChanged(object? sender, LogicalTagChangedEventArgs e)
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
@@ -430,6 +438,7 @@ public sealed partial class S7LogicalTagClient
     /// <param name="tag">The logical tag.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The current tag value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_plc.TagList[tag.Name]</c> is <see langword="null"/>.</exception>
     private async Task<object?> ReadValueAsync(LogicalTag tag, CancellationToken cancellationToken)
     {
         if (_plc is RxS7 rx)
@@ -468,6 +477,7 @@ public sealed partial class S7LogicalTagClient
 
     /// <summary>Gets the configured persistence store.</summary>
     /// <returns>The configured persistence store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private LogicalTagSqliteStore GetStore()
     {
         ThrowIfDisposed();
@@ -477,9 +487,10 @@ public sealed partial class S7LogicalTagClient
     }
 
     /// <summary>Throws when the client has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
-        if (!_disposed)
+        if (Volatile.Read(ref _disposed) == 0)
         {
             return;
         }

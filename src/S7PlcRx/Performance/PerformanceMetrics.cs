@@ -13,6 +13,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// status, tag activity, performance rates, and error metrics. It is typically used to monitor and analyze PLC
 /// performance in industrial automation scenarios. All properties are read-write, allowing metrics to be set or updated
 /// as needed.</remarks>
+[System.Diagnostics.DebuggerDisplay("PerformanceMetrics: {PLCIdentifier}")]
 public sealed class PerformanceMetrics
 {
     /// <summary>Gets or sets the PLC identifier.</summary>

@@ -5,7 +5,6 @@
 #if NET9_0_OR_GREATER
 using System.Diagnostics.CodeAnalysis;
 #endif
-using System.Reflection;
 using CP.Collections;
 using IoT.Driver.TwinCATRx;
 using IoT.Driver.TwinCATRx.Core;
@@ -145,26 +144,17 @@ public class LeanRxClientCoverageTests
 #endif
     public async Task Static_Helper_Methods_Handle_Supported_And_Unsupported_TypesAsync()
     {
-        var buildName = GetPrivateStaticMethod("BuildDataTypesFileName");
-        var resolveType = GetPrivateStaticMethod("TryResolvePlcType");
-
-        var dottedName = (string?)buildName.Invoke(null, [ScalarVariable]);
-        var plainName = (string?)buildName.Invoke(null, ["Scalar"]);
-        object?[] supportedArguments = ["DINT", null];
-        object?[] unsupportedArguments = ["NOT_A_PLC_TYPE", null];
-        var supported = resolveType.Invoke(null, supportedArguments) is bool supportedValue
-            ? supportedValue
-            : throw new InvalidOperationException("The supported type result was not Boolean.");
-        var unsupported = resolveType.Invoke(null, unsupportedArguments) is bool unsupportedValue
-            ? unsupportedValue
-            : throw new InvalidOperationException("The unsupported type result was not Boolean.");
+        var dottedName = RxTcAdsClient.BuildDataTypesFileName(ScalarVariable);
+        var plainName = RxTcAdsClient.BuildDataTypesFileName("Scalar");
+        var supported = RxTcAdsClient.TryResolvePlcType("DINT", out var supportedType);
+        var unsupported = RxTcAdsClient.TryResolvePlcType("NOT_A_PLC_TYPE", out var unsupportedType);
 
         await TUnitAssert.That(dottedName).IsEqualTo("PLC_Scalar");
         await TUnitAssert.That(plainName).IsEqualTo("PLC_Scalar");
         await TUnitAssert.That(supported).IsTrue();
-        await TUnitAssert.That(supportedArguments[1]).IsEqualTo(typeof(int));
+        await TUnitAssert.That(supportedType).IsEqualTo(typeof(int));
         await TUnitAssert.That(unsupported).IsFalse();
-        await TUnitAssert.That(unsupportedArguments[1]).IsNull();
+        await TUnitAssert.That(unsupportedType).IsNull();
     }
 
     /// <summary>Verifies configured notification lengths are used for array reads.</summary>
@@ -317,29 +307,48 @@ public class LeanRxClientCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <returns>The field value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static T GetPrivateField<T>(object instance, string name) =>
         ClientConnectionTestState.Get<T>(instance, name);
 
-    /// <summary>Gets a private static method.</summary>
-    /// <param name="name">The method name.</param>
-    /// <returns>The method.</returns>
-    private static MethodInfo GetPrivateStaticMethod(string name) =>
-        typeof(RxTcAdsClient).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)
-        ?? throw new InvalidOperationException($"Private method was not found: {name}");
-
     /// <summary>Initializes the client's local disposable collection without creating an ADS client.</summary>
     /// <param name="client">The client.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void InitializeCleanup(RxTcAdsClient client) => ClientConnectionTestState.Activate(client);
 
-    /// <summary>Sets a property, including non-public setters, for deterministic state setup.</summary>
+    /// <summary>Sets typed internal state for deterministic setup.</summary>
     /// <param name="instance">The containing instance.</param>
     /// <param name="propertyName">The property name.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The property name is unsupported.</exception>
     private static void SetProperty(object instance, string propertyName, object value)
     {
-        var property = instance.GetType().GetProperty(propertyName, BindingFlags.Instance | BindingFlags.Public)
-            ?? throw new MissingMemberException(instance.GetType().FullName, propertyName);
-        property.SetValue(instance, value);
+        var client = (RxTcAdsClient)instance;
+        switch (propertyName)
+        {
+            case "Settings":
+            {
+                client.Settings = (ISettings)value!;
+                break;
+            }
+
+            case "Connected":
+            {
+                client.Connected = (bool)value!;
+                break;
+            }
+
+            case "IsPaused":
+            {
+                client.IsPaused = (bool)value!;
+                break;
+            }
+
+            default:
+            {
+                throw new ArgumentOutOfRangeException(nameof(instance));
+            }
+        }
     }
 
     /// <summary>Simple reflected structure used by HashTableRx.</summary>

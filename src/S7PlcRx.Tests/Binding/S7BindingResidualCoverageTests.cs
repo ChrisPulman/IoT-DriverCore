@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Binding;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.PlcTypes;
@@ -245,15 +245,6 @@ public sealed class S7BindingResidualCoverageTests
     /// <summary>Defines the fixed writable text.</summary>
     private const string WrittenText = "RX";
 
-    /// <summary>Defines the reflected scalar encoder method name.</summary>
-    private const string ToScalarBytesMethodName = "ToScalarBytes";
-
-    /// <summary>Defines the reflected array encoder method name.</summary>
-    private const string ToArrayBytesMethodName = "ToArrayBytes";
-
-    /// <summary>Defines the reflected asynchronous write-flush method name.</summary>
-    private const string FlushWritesAsyncMethodName = "FlushWritesAsync";
-
     /// <summary>Defines the unsupported scalar binding name.</summary>
     private const string UnsupportedScalarTagName = "UnsupportedScalar";
 
@@ -345,7 +336,7 @@ public sealed class S7BindingResidualCoverageTests
         using var plc = new DeterministicPlc();
         plc.SetReadBuffer(GroupedWriteTagName, [0]);
         var definitions = CreateWriteDefinitions();
-        using var binding = S7TagRuntimeBinding.Bind(plc, definitions, static (_, _) => { });
+        var binding = S7TagRuntimeBinding.Bind(plc, definitions, static (_, _) => { });
 
         QueueSupportedWrites(binding);
 
@@ -357,10 +348,10 @@ public sealed class S7BindingResidualCoverageTests
 
         await Task.Delay(PostDisposeDelayMilliseconds);
         binding.Write(BitTagName, false);
-        await InvokePrivateBindingTaskAsync(binding, FlushWritesAsyncMethodName);
-        await WaitUntilAsync(() => TryGetLastWriteNamed(plc.Writes, SingleBitWriteTagName, out var latest) &&
-            latest.Value is byte[] candidate &&
-            !Bit.FromByte(candidate[0], 1));
+        await binding.FlushWritesAsync();
+        await WaitUntilAsync(() => TryGetLastWriteNamed(plc.Writes, SingleBitWriteTagName, out var latest)
+            && latest.Value is byte[] candidate
+            && !Bit.FromByte(candidate[0], 1));
         var clearedBitBytes = (byte[])GetLastWriteNamed(plc.Writes, SingleBitWriteTagName).Value!;
         await TUnit.Assertions.Assert.That(Bit.FromByte(clearedBitBytes[0], 1)).IsFalse();
 
@@ -405,16 +396,9 @@ public sealed class S7BindingResidualCoverageTests
 
         await WaitUntilAsync(() => applied.Count == definitions.Length);
 
-        var scalarEncoder = GetPrivateStaticMethod(ToScalarBytesMethodName);
-        var arrayEncoder = GetPrivateStaticMethod(ToArrayBytesMethodName);
-        var falseBytes = (byte[])scalarEncoder.Invoke(null, [typeof(bool), false])!;
-        var unsupportedScalar = (byte[])scalarEncoder.Invoke(
-            null,
-            [typeof(decimal), decimal.Zero])!;
-        var unsupportedArray = (byte[])arrayEncoder.Invoke(
-            null,
-            [typeof(decimal[]), Array.Empty<decimal>()])!;
-
+        var falseBytes = S7TagRuntimeBinding.ToScalarBytes(typeof(bool), false);
+        var unsupportedScalar = S7TagRuntimeBinding.ToScalarBytes(typeof(decimal), decimal.Zero);
+        var unsupportedArray = S7TagRuntimeBinding.ToArrayBytes(typeof(decimal[]), Array.Empty<decimal>());
         await TUnit.Assertions.Assert.That(applied[UnsupportedScalarTagName]).IsTrue();
         await TUnit.Assertions.Assert.That(applied[UnsupportedArrayTagName]).IsTrue();
         await TUnit.Assertions.Assert.That(falseBytes).IsEquivalentTo((byte[])[0]);
@@ -705,42 +689,18 @@ public sealed class S7BindingResidualCoverageTests
     /// <param name="plc">The deterministic PLC.</param>
     /// <param name="address">The invalid address.</param>
     /// <returns>The binding when validation unexpectedly accepts the address.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static S7TagRuntimeBinding BindInvalid(IRxS7 plc, string address) =>
         S7TagRuntimeBinding.Bind(
             plc,
             [new S7TagDefinition("Invalid", address, typeof(int), 0, S7TagDirection.WriteOnly, 1)],
             static (_, _) => { });
 
-    /// <summary>Gets a private static runtime-binding helper method.</summary>
-    /// <param name="methodName">The helper method name.</param>
-    /// <returns>The reflected helper method.</returns>
-    private static MethodInfo GetPrivateStaticMethod(string methodName) =>
-        typeof(S7TagRuntimeBinding).GetMethod(
-            methodName,
-            BindingFlags.Static | BindingFlags.NonPublic) ??
-        throw new InvalidOperationException($"{methodName} was not found.");
-
-    /// <summary>Invokes a private asynchronous runtime-binding method.</summary>
-    /// <param name="binding">The runtime binding.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <returns>A task representing the private operation.</returns>
-    private static async Task InvokePrivateBindingTaskAsync(
-        S7TagRuntimeBinding binding,
-        string methodName)
-    {
-        var method = typeof(S7TagRuntimeBinding).GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException($"{methodName} was not found.");
-        var task = (Task?)method.Invoke(binding, null) ??
-            throw new InvalidOperationException($"{methodName} did not return a task.");
-        await task.ConfigureAwait(false);
-    }
-
     /// <summary>Copies bytes into a larger PLC range.</summary>
     /// <param name="source">The bytes to copy.</param>
     /// <param name="destination">The destination PLC range.</param>
     /// <param name="offset">The destination offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Copy(byte[] source, byte[] destination, int offset) =>
         source.CopyTo(destination, offset);
 
@@ -748,6 +708,7 @@ public sealed class S7BindingResidualCoverageTests
     /// <param name="writes">The recorded writes.</param>
     /// <param name="tagName">The tag name to locate.</param>
     /// <returns><see langword="true"/> when the tag name was recorded; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool ContainsWriteNamed(
         ConcurrentQueue<(string Name, object? Value)> writes,
         string tagName) =>
@@ -784,13 +745,15 @@ public sealed class S7BindingResidualCoverageTests
         var found = false;
         foreach (var candidate in writes)
         {
-            if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
                     System.Text.Encoding.UTF8.GetBytes(candidate.Name),
                     System.Text.Encoding.UTF8.GetBytes(tagName)))
             {
-                write = candidate;
-                found = true;
+                continue;
             }
+
+            write = candidate;
+            found = true;
         }
 
         return found;
@@ -839,6 +802,7 @@ public sealed class S7BindingResidualCoverageTests
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -894,9 +858,11 @@ public sealed class S7BindingResidualCoverageTests
 
         /// <summary>Publishes through the retained observer to model a misbehaving source after unsubscription.</summary>
         /// <param name="value">The retained value to publish.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void PublishRetained(T value) => _lastObserver?.OnNext(value);
 
         /// <summary>Completes through the retained observer to model disposal racing a terminal notification.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CompleteRetained() => _lastObserver?.OnCompleted();
     }
 
@@ -908,6 +874,7 @@ public sealed class S7BindingResidualCoverageTests
         private Action? _callback = callback;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Interlocked.Exchange(ref _callback, null)?.Invoke();
     }
 
@@ -991,9 +958,11 @@ public sealed class S7BindingResidualCoverageTests
         public void SetReadBuffer(string tagName, byte[] bytes) => _readBuffers[tagName] = bytes;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => Observable.Empty<T?>();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) =>
             ReadAsync(tag, CancellationToken.None);
 
@@ -1028,12 +997,10 @@ public sealed class S7BindingResidualCoverageTests
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => Observable.Return<string[]>([]);
 
         /// <inheritdoc />
-        public void Dispose()
-        {
-            IsDisposed = true;
-        }
+        public void Dispose() => IsDisposed = true;
     }
 }

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Serial.Tests;
 
 /// <summary>Targeted deterministic coverage for serial connection and wrapper edge paths.</summary>
@@ -143,9 +145,9 @@ public sealed class SerialPortDeterministicCoverageTests
     public async Task InMemoryConnection_GuardsInvalidLifecycleAndSegmentsAsync()
     {
         var link = new InMemorySerialLink();
-        using var first = new InMemorySerialPortConnection(link, 0, Encoding.ASCII, "\n", Hundred);
+        var first = new InMemorySerialPortConnection(link, 0, Encoding.ASCII, "\n", Hundred);
         using var duplicate = new InMemorySerialPortConnection(link, 0, Encoding.ASCII, "\n", Hundred);
-        using var second = new InMemorySerialPortConnection(link, 1, Encoding.ASCII, "\n", Hundred);
+        var second = new InMemorySerialPortConnection(link, 1, Encoding.ASCII, "\n", Hundred);
         first.Open();
         second.Open();
         var buffer = new byte[Two];
@@ -196,7 +198,7 @@ public sealed class SerialPortDeterministicCoverageTests
     public async Task OpenConnection_WhenUnderlyingEndpointCloses_ReportsAllWriteFailuresAsync()
     {
         var link = new InMemorySerialLink();
-        using var connection = new InMemorySerialPortConnection(link, 0, Encoding.ASCII, "\n", Hundred);
+        var connection = new InMemorySerialPortConnection(link, 0, Encoding.ASCII, "\n", Hundred);
         using var port = new SerialPortRx(_ => connection);
         var errors = new List<Exception>();
         using var subscription = port.ErrorReceived.Subscribe(errors.Add);
@@ -306,7 +308,7 @@ public sealed class SerialPortDeterministicCoverageTests
     {
         using var port = new SerialPort(MissingPortName);
         var runtime = new FakeSerialPortRuntime();
-        using var connection = new SystemSerialPortConnection(port, runtime);
+        var connection = new SystemSerialPortConnection(port, runtime);
         var dataEvents = 0;
         var errors = new List<Exception>();
         connection.DataReceived += (_, _) => dataEvents++;
@@ -494,21 +496,13 @@ public sealed class SerialPortDeterministicCoverageTests
         var errors = new List<Exception>();
         observedRuntime.DataReceived += (_, _) => dataReceived++;
         observedRuntime.ErrorReceived += (_, error) => errors.Add(error.Exception);
-        var dataMethod = typeof(SystemSerialPortRuntime).GetMethod(
-            "OnDataReceived",
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new MissingMethodException(nameof(SystemSerialPortRuntime), "OnDataReceived");
-        var errorMethod = typeof(SystemSerialPortRuntime).GetMethod(
-            "OnErrorReceived",
-            BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new MissingMethodException(nameof(SystemSerialPortRuntime), "OnErrorReceived");
         var dataArgs = CreateSerialEventArgs(typeof(SerialDataReceivedEventArgs), SerialData.Chars);
         var errorArgs = CreateSerialEventArgs(typeof(SerialErrorReceivedEventArgs), SerialError.RXOver);
 
-        _ = dataMethod.Invoke(observedRuntime, [port, dataArgs]);
-        _ = errorMethod.Invoke(observedRuntime, [port, errorArgs]);
-        _ = dataMethod.Invoke(unobservedRuntime, [port, dataArgs]);
-        _ = errorMethod.Invoke(unobservedRuntime, [port, errorArgs]);
+        observedRuntime.OnDataReceived(port, (SerialDataReceivedEventArgs)dataArgs);
+        observedRuntime.OnErrorReceived(port, (SerialErrorReceivedEventArgs)errorArgs);
+        unobservedRuntime.OnDataReceived(port, (SerialDataReceivedEventArgs)dataArgs);
+        unobservedRuntime.OnErrorReceived(port, (SerialErrorReceivedEventArgs)errorArgs);
 
         await Assert.That(dataReceived).IsEqualTo(1);
         await Assert.That(errors.Count).IsEqualTo(1);
@@ -539,22 +533,21 @@ public sealed class SerialPortDeterministicCoverageTests
     /// <param name="eventArgsType">The serial event-argument type.</param>
     /// <param name="eventKind">The serial event kind.</param>
     /// <returns>The framework event argument.</returns>
+    /// <exception cref="InvalidOperationException">The serial event argument could not be constructed.</exception>
     private static object CreateSerialEventArgs(Type eventArgsType, object eventKind) =>
         Activator.CreateInstance(
             eventArgsType,
             BindingFlags.Instance | BindingFlags.NonPublic,
             binder: null,
             args: [eventKind],
-            culture: null) ??
-        throw new InvalidOperationException($"Unable to construct {eventArgsType.Name}.");
+            culture: null)
+        ?? throw new InvalidOperationException($"Unable to construct {eventArgsType.Name}.");
 
     /// <summary>Ignores a connection error event.</summary>
     /// <param name="sender">The event sender.</param>
     /// <param name="eventArgs">The connection error arguments.</param>
-    private static void IgnoreError(object? sender, SerialPortConnectionErrorEventArgs eventArgs)
-    {
-        IgnoreEvent(sender, eventArgs);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void IgnoreError(object? sender, SerialPortConnectionErrorEventArgs eventArgs) => IgnoreEvent(sender, eventArgs);
 
     /// <summary>Owns an explicit event subscription.</summary>
     private sealed class EventSubscription : IDisposable
@@ -572,6 +565,7 @@ public sealed class SerialPortDeterministicCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _unsubscribe();
     }
 
@@ -591,10 +585,12 @@ public sealed class SerialPortDeterministicCoverageTests
         public void Dispose() => IsDisposed = true;
 
         /// <summary>Raises an available-data notification.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void RaiseDataReceived() => DataReceived?.Invoke(this, EventArgs.Empty);
 
         /// <summary>Raises a connection-error notification.</summary>
         /// <param name="exception">The deterministic connection error.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void RaiseError(Exception exception) => ErrorReceived?.Invoke(this, new SerialPortConnectionErrorEventArgs(exception));
     }
 }

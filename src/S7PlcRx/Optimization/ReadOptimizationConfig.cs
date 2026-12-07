@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Optimization;
 /// <remarks>Use this class to fine-tune the performance characteristics of read operations in scenarios where
 /// data is organized into block groups. Adjusting these settings can help balance throughput, latency, and resource
 /// usage based on application requirements.</remarks>
+[System.Diagnostics.DebuggerDisplay("ReadOptimizationConfig: {EnableParallelReads}")]
 public sealed class ReadOptimizationConfig
 {
     /// <summary>Gets or sets whether parallel reads within data block groups are enabled.</summary>

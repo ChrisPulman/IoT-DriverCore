@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVELIST_REACTIVE
@@ -44,17 +45,12 @@ public class PlcTagWrapper
 
     /// <summary>Gets the debugger display text.</summary>
     [System.Diagnostics.DebuggerBrowsable(System.Diagnostics.DebuggerBrowsableState.Never)]
-    private string DebuggerDisplay
-    {
-        get
-        {
-            return ToString() ?? string.Empty;
-        }
-    }
+    private string DebuggerDisplay => ToString() ?? string.Empty;
 
     /// <summary>Get bit from index.</summary>
     /// <param name="index">The index.</param>
     /// <returns>A Value.</returns>
+    /// <exception cref="ArgumentException">The operation cannot complete because its input or current state is invalid.</exception>
     public bool GetBit(int index) => (Convert.ToInt64(GetNumericValue()) & (1L << index)) != 0;
 
     /// <summary>Get bit array from value.</summary>
@@ -93,31 +89,37 @@ public class PlcTagWrapper
     /// <summary>Get local value Float32.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public float GetFloat32(int offset) => _native.GetFloat32(_tag.Handle, offset);
 
     /// <summary>Get local value Float.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double GetFloat64(int offset) => _native.GetFloat64(_tag.Handle, offset);
 
     /// <summary>Get local value Int16.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public short GetInt16(int offset) => _native.GetInt16(_tag.Handle, offset);
 
     /// <summary>Get local value Int32.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetInt32(int offset) => _native.GetInt32(_tag.Handle, offset);
 
     /// <summary>Get local value Int64.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public long GetInt64(int offset) => _native.GetInt64(_tag.Handle, offset);
 
     /// <summary>Get local value Int8.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public sbyte GetInt8(int offset) => _native.GetInt8(_tag.Handle, offset);
 
     /// <summary>Get local value String.</summary>
@@ -163,21 +165,25 @@ public class PlcTagWrapper
     /// <summary>Get local value UInt16.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ushort GetUInt16(int offset) => _native.GetUInt16(_tag.Handle, offset);
 
     /// <summary>Get local value UInt32.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint GetUInt32(int offset) => _native.GetUInt32(_tag.Handle, offset);
 
     /// <summary>Get local value UInt64.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ulong GetUInt64(int offset) => _native.GetUInt64(_tag.Handle, offset);
 
     /// <summary>Get local value UInt8.</summary>
     /// <param name="offset">The offset.</param>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte GetUInt8(int offset) => _native.GetUInt8(_tag.Handle, offset);
 
     /// <summary>Set bit from index and value.</summary>
@@ -222,41 +228,49 @@ public class PlcTagWrapper
     /// <summary>Set local value Bool.</summary>
     /// <param name="value">if set to <c>true</c> [value].</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetBool(bool value, int offset) => SetUInt8(value ? (byte)1 : (byte)0, offset);
 
     /// <summary>Set local value Float32.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetFloat32(float value, int offset) => _native.SetFloat32(_tag.Handle, offset, value);
 
     /// <summary>Set local value Float.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetFloat64(double value, int offset) => _native.SetFloat64(_tag.Handle, offset, value);
 
     /// <summary>Set local value Int16.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetInt16(short value, int offset) => _native.SetInt16(_tag.Handle, offset, value);
 
     /// <summary>Set local value Int32.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetInt32(int value, int offset) => _native.SetInt32(_tag.Handle, offset, value);
 
     /// <summary>Set local value Int64.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetInt64(long value, int offset) => _native.SetInt64(_tag.Handle, offset, value);
 
     /// <summary>Set local value Int8.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetInt8(sbyte value, int offset) => _native.SetInt8(_tag.Handle, offset, value);
 
     /// <summary>Set local value String.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>string.IsNullOrWhiteSpace(value) || value.Length &gt; MaxLengthString</c>.</exception>
     public void SetString(string value, int offset)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaxLengthString)
@@ -304,21 +318,25 @@ public class PlcTagWrapper
     /// <summary>Set local value UInt16.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetUInt16(ushort value, int offset) => _native.SetUInt16(_tag.Handle, offset, value);
 
     /// <summary>Set local value UInt32.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetUInt32(uint value, int offset) => _native.SetUInt32(_tag.Handle, offset, value);
 
     /// <summary>Set local value UInt64.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetUInt64(ulong value, int offset) => _native.SetUInt64(_tag.Handle, offset, value);
 
     /// <summary>Set local value UInt8.</summary>
     /// <param name="value">The value.</param>
     /// <param name="offset">The offset.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void SetUInt8(byte value, int offset) => _native.SetUInt8(_tag.Handle, offset, value);
 
     /// <summary>Get local value.</summary>
@@ -461,6 +479,7 @@ public class PlcTagWrapper
     /// <summary>Gets the numeric value used by bit helpers.</summary>
     /// <param name="offset">The PLC data offset.</param>
     /// <returns>The numeric value.</returns>
+    /// <exception cref="ArgumentException">The tag has an unsupported data type.</exception>
     private object? GetNumericValue(int offset = 0) => Type.GetTypeCode(_tag.TypeValue) switch
     {
         TypeCode.Boolean => GetBool(offset),

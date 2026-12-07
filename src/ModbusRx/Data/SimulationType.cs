@@ -12,17 +12,17 @@ namespace IoT.Driver.ModbusRx.Data;
 public enum SimulationType
 {
     /// <summary>Random values.</summary>
-    Random,
+    Random = 0,
 
     /// <summary>Counting up pattern.</summary>
-    CountingUp,
+    CountingUp = 1,
 
     /// <summary>Counting down pattern.</summary>
-    CountingDown,
+    CountingDown = 2,
 
     /// <summary>Sine wave pattern.</summary>
-    SineWave,
+    SineWave = 3,
 
     /// <summary>Square wave pattern.</summary>
-    SquareWave,
+    SquareWave = 4,
 }

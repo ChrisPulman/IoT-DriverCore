@@ -3,10 +3,12 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace IoT.Driver.Core;
 
 /// <summary>Implements logical-tag contracts over a composed memory image, transfer planner, script, and clock.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulatorLogicalTagClient: {Memory}")]
 public sealed class SimulatorLogicalTagClient : ILogicalTagClient
 {
     /// <summary>The quality assigned to successful values.</summary>
@@ -36,6 +38,8 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     /// <param name="planner">The capability-aware planner used for every batch.</param>
     /// <param name="script">The deterministic operation script.</param>
     /// <param name="clock">The clock used to timestamp logical reads and writes.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>bindings is null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>binding is null</c>.</exception>
     public SimulatorLogicalTagClient(
         IEnumerable<SimulatorTagBinding> bindings,
         SimulatorMemoryImage memory,
@@ -211,6 +215,7 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<LogicalTagValue> Observe(string tagName) => ObserveMany([tagName]);
 
     /// <inheritdoc/>
@@ -232,12 +237,14 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken) =>
         new ObservableAsyncEnumerable<LogicalTagValue>(Observe(tagName), cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken) =>
@@ -247,6 +254,7 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     /// <param name="tagNames">The source collection.</param>
     /// <param name="parameterName">The source parameter name.</param>
     /// <returns>The validated names.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tagNames is null</c>.</exception>
     private static string[] ValidateNames(IReadOnlyCollection<string> tagNames, string parameterName)
     {
         if (tagNames is null)
@@ -301,12 +309,14 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     /// <param name="tagName">The tag name.</param>
     /// <param name="reason">The failure reason.</param>
     /// <returns>The failed result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static TagOperationResult<LogicalTagValue> Failure(string tagName, string reason) =>
         TagOperationResult<LogicalTagValue>.Failure($"Tag '{tagName}' {reason}.");
 
     /// <summary>Converts a populated result array to an immutable collection.</summary>
     /// <param name="results">The populated result array.</param>
     /// <returns>The immutable results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ReadOnlyCollection<TagOperationResult<LogicalTagValue>> ToReadOnlyResults(
         TagOperationResult<LogicalTagValue>?[] results) =>
         CreateReadOnlyResults(results);
@@ -314,6 +324,7 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
     /// <summary>Validates populated results and returns an immutable collection.</summary>
     /// <param name="results">The populated result array.</param>
     /// <returns>The immutable results.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>results[index]</c> is <see langword="null"/>.</exception>
     private static ReadOnlyCollection<TagOperationResult<LogicalTagValue>> CreateReadOnlyResults(
         TagOperationResult<LogicalTagValue>?[] results)
     {
@@ -432,9 +443,11 @@ public sealed class SimulatorLogicalTagClient : ILogicalTagClient
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => _observer.OnCompleted();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => _observer.OnError(error);
 
         /// <inheritdoc/>

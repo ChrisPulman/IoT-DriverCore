@@ -11,6 +11,7 @@ namespace IoT.Driver.ModbusRx.Utility;
 /// <summary>A data type that can store one of two possible strongly typed options.</summary>
 /// <typeparam name="TA">The type of option A.</typeparam>
 /// <typeparam name="TB">The type of option B.</typeparam>
+[System.Diagnostics.DebuggerDisplay("DiscriminatedUnion: {A}")]
 public class DiscriminatedUnion<TA, TB>
 {
     /// <summary>Stores the option A value.</summary>

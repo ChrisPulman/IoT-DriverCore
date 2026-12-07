@@ -19,6 +19,7 @@ namespace IoT.Driver.ModbusRx.IO;
 #endif
 
 /// <summary>High-performance buffer manager for Modbus message processing with cross-platform compatibility.</summary>
+[System.Diagnostics.DebuggerDisplay("Rents = {_rentOperations}, Returns = {_returnOperations}")]
 public sealed class ModbusBufferManager : IDisposable
 {
 #if NET8_0_OR_GREATER
@@ -223,6 +224,7 @@ public sealed class ModbusBufferManager : IDisposable
     /// <summary>Returns a byte buffer to the pool.</summary>
     /// <param name="buffer">The buffer to return.</param>
     /// <param name="clearArray">Whether to clear the array.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void ReturnByteBuffer(byte[] buffer, bool clearArray) =>
 #if NET8_0_OR_GREATER
         ReturnBuffer(buffer, clearArray, _bytePool.Return);
@@ -291,8 +293,5 @@ public sealed class ModbusBufferManager : IDisposable
     }
 
     /// <summary>Throws when this buffer manager has been disposed.</summary>
-    private void ThrowIfDisposed()
-    {
-        _ = ModbusGuard.IsNotDisposed(_disposed, nameof(ModbusBufferManager));
-    }
+    private void ThrowIfDisposed() => _ = ModbusGuard.IsNotDisposed(_disposed, nameof(ModbusBufferManager));
 }

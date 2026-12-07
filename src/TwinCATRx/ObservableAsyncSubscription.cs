@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 
 #if REACTIVE_SHIM
@@ -53,14 +54,17 @@ internal sealed class ObservableAsyncSubscription<T> : IObserver<T>, IAsyncDispo
     }
 
     /// <summary>Notifies the async observer that the sequence completed.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnCompleted() => QueueObserver(() => _observer.OnCompletedAsync(Result.Success));
 
     /// <summary>Notifies the async observer that the sequence failed.</summary>
     /// <param name="error">The observable error.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnError(Exception error) => QueueObserver(() => _observer.OnErrorResumeAsync(error, _source.Token));
 
     /// <summary>Notifies the async observer that the sequence produced a value.</summary>
     /// <param name="value">The observable value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnNext(T value) => QueueObserver(() => _observer.OnNextAsync(value, _source.Token));
 
     /// <summary>Disposes the async subscription.</summary>

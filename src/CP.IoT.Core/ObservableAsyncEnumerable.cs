@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Core;
 
 /// <summary>Adapts an observable to an independently subscribed asynchronous enumeration.</summary>
@@ -24,6 +26,7 @@ internal sealed class ObservableAsyncEnumerable<T> : IAsyncEnumerable<T>
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default) =>
         Enumerator.Create(_source, _cancellationToken, cancellationToken);
 
@@ -97,9 +100,11 @@ internal sealed class ObservableAsyncEnumerable<T> : IAsyncEnumerable<T>
         public ValueTask<bool> MoveNextAsync() => new(MoveNextCoreAsync());
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Stop(null);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Stop(error ?? throw new ArgumentNullException(nameof(error)));
 
         /// <inheritdoc/>
@@ -188,6 +193,7 @@ internal sealed class ObservableAsyncEnumerable<T> : IAsyncEnumerable<T>
         }
 
         /// <summary>Transitions to a cancelled terminal state.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void Cancel() => Stop(new OperationCanceledException(_cancellationToken));
 
         /// <summary>Transitions to a terminal state exactly once.</summary>

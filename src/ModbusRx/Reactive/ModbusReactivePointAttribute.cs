@@ -10,6 +10,7 @@ namespace IoT.Driver.ModbusRx;
 
 /// <summary>Base attribute for a generated Modbus point.</summary>
 /// <param name="address">The zero-based Modbus address.</param>
+[System.Diagnostics.DebuggerDisplay("ModbusReactivePointAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class ModbusReactivePointAttribute(ushort address = 0) : Attribute
 {

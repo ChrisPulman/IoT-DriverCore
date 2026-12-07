@@ -23,6 +23,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Error">The Error parameter.</param>
 /// <param name="ErrorCode">The ErrorCode parameter.</param>
 /// <param name="Exception">The Exception parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiReactiveValue: {ToString(),nq}")]
 public sealed record MitsubishiReactiveValue<T>(
     T? Value,
     DateTimeOffset TimestampUtc,

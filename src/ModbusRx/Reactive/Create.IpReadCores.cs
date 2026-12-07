@@ -33,6 +33,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing data or an error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IObservable<(bool[]? Data, Exception? Error)> ReadCoilsCore(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -50,6 +51,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing data or an error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IObservable<(ushort[]? Data, Exception? Error)> ReadHoldingRegistersCore(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -68,6 +70,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing data or an error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IObservable<(ushort[]? Data, Exception? Error)> ReadInputRegistersCore(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -85,6 +88,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing data or an error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IObservable<(bool[]? Data, Exception? Error)> ReadInputsCore(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -110,18 +114,9 @@ public static partial class Create
         int dataBits,
         Parity parity,
         StopBits stopBits,
-        Handshake handshake)
-    {
-        return SerialPortFactoryOverride is not null
+        Handshake handshake) => SerialPortFactoryOverride is not null
             ? SerialPortFactoryOverride(port, baudRate, dataBits, parity, stopBits, handshake)
-            : new(port, baudRate)
-            {
-                DataBits = dataBits,
-                Parity = parity,
-                StopBits = stopBits,
-                Handshake = handshake,
-            };
-    }
+            : new(port, baudRate) { DataBits = dataBits, Parity = parity, StopBits = stopBits, Handshake = handshake, };
 
     /// <summary>Gets the current available-port observation source.</summary>
     /// <returns>The available serial-port name snapshots.</returns>

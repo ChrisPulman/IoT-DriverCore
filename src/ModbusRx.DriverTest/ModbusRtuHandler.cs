@@ -7,11 +7,9 @@ using System.Buffers.Binary;
 namespace IoT.Driver.ModbusRx.DriverTest;
 
 /// <summary>Handles Modbus RTU request frames for the test emulator.</summary>
-/// <remarks>
-/// Initializes a new instance of the <see cref="ModbusRtuHandler"/> class.
-/// </remarks>
 /// <param name="controller">The controller.</param>
 /// <param name="slaveId">The slave identifier.</param>
+[System.Diagnostics.DebuggerDisplay("Slave ID = {_slaveId}")]
 public class ModbusRtuHandler(DummyTemperatureController controller, byte slaveId)
 {
     /// <summary>The minimum valid request frame length.</summary>

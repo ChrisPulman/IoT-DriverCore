@@ -148,6 +148,7 @@ public sealed partial class S7SymbolicClient
     /// <param name="paths">The paths.</param>
     /// <param name="cycle">The cycle.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7SymbolicSubscription> SubscribeAsync(string[] paths, TimeSpan cycle) => SubscribeAsync(paths, cycle, CancellationToken.None);
 
     /// <summary>Creates a credit controlled PLC variable subscription.</summary>
@@ -155,6 +156,9 @@ public sealed partial class S7SymbolicClient
     /// <param name="cycle">The cycle.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>paths.Length == 0 || paths.Length &gt; MaximumSubscriptionItems</c>.</exception>
+    /// <exception cref="InvalidDataException">Thrown when <c>result.Length == 0 || result[0] == 0</c>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public async Task<S7SymbolicSubscription> SubscribeAsync(string[] paths, TimeSpan cycle, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -201,12 +205,14 @@ public sealed partial class S7SymbolicClient
     /// <summary>Requests RUN or STOP from the PLC execution unit.</summary>
     /// <param name="state">The state.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task SetOperatingStateAsync(S7OperatingState state) => SetOperatingStateAsync(state, CancellationToken.None);
 
     /// <summary>Requests RUN or STOP from the PLC execution unit.</summary>
     /// <param name="state">The state.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>state is not S7OperatingState.Stop and not S7OperatingState.Run</c>.</exception>
     public Task SetOperatingStateAsync(S7OperatingState state, CancellationToken cancellationToken)
     {
         if (state is not S7OperatingState.Stop and not S7OperatingState.Run)
@@ -219,6 +225,7 @@ public sealed partial class S7SymbolicClient
 
     /// <summary>Reads the execution unit operating state request attribute.</summary>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7OperatingState> GetRequestedOperatingStateAsync() => GetRequestedOperatingStateAsync(CancellationToken.None);
 
     /// <summary>Reads the execution unit operating state request attribute.</summary>
@@ -233,12 +240,14 @@ public sealed partial class S7SymbolicClient
     /// <summary>Reads PLC comment metadata including localized strings and compressed comment blobs.</summary>
     /// <param name="objectId">The object id.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<S7SymbolicAlarmMetadata>> GetCommentsAsync(uint objectId) => GetCommentsAsync(objectId, CancellationToken.None);
 
     /// <summary>Reads PLC comment metadata including localized strings and compressed comment blobs.</summary>
     /// <param name="objectId">The object id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>objectId == 0</c>.</exception>
     public async Task<IReadOnlyList<S7SymbolicAlarmMetadata>> GetCommentsAsync(uint objectId, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -256,12 +265,14 @@ public sealed partial class S7SymbolicClient
     /// <summary>Browses alarm definitions and their localized text and associated value metadata.</summary>
     /// <param name="languageId">The language id.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<S7SymbolicAlarmMetadata>> BrowseAlarmsAsync(uint languageId) => BrowseAlarmsAsync(languageId, CancellationToken.None);
 
     /// <summary>Browses alarm definitions and their localized text and associated value metadata.</summary>
     /// <param name="languageId">The language id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>languageId &gt; ushort.MaxValue</c>.</exception>
     public async Task<IReadOnlyList<S7SymbolicAlarmMetadata>> BrowseAlarmsAsync(uint languageId, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -280,12 +291,15 @@ public sealed partial class S7SymbolicClient
     /// <summary>Subscribes to PLC alarms and requests alarm texts for the specified LCID.</summary>
     /// <param name="languageId">The language id.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7SymbolicAlarmSubscription> SubscribeAlarmsAsync(uint languageId) => SubscribeAlarmsAsync(languageId, CancellationToken.None);
 
     /// <summary>Subscribes to PLC alarms and requests alarm texts for the specified LCID.</summary>
     /// <param name="languageId">The language id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>result.Length == 0 || result[0] == 0</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     public async Task<S7SymbolicAlarmSubscription> SubscribeAlarmsAsync(uint languageId, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -362,6 +376,7 @@ public sealed partial class S7SymbolicClient
     /// <param name="notification">The PLC notification.</param>
     /// <param name="symbols">The subscribed symbols.</param>
     /// <returns>The changes and access errors.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>value.Key == 0 || value.Key &gt; symbols.Length</c>.</exception>
     private static IEnumerable<S7SymbolicChange> ProjectChanges(PlusNotification notification, S7Symbol[] symbols)
     {
         foreach (var value in notification.Values)
@@ -392,12 +407,7 @@ public sealed partial class S7SymbolicClient
     /// <returns>The subscription addresses.</returns>
     private static List<uint> BuildReferenceList(S7Symbol[] symbols)
     {
-        var addresses = new List<uint>
-        {
-            0x80010000,
-            0,
-            (uint)symbols.Length
-        };
+        var addresses = new List<uint> { 0x80010000, 0, (uint)symbols.Length, };
         for (var i = 0; i < symbols.Length; i++)
         {
             var address = symbols[i].Address;
@@ -418,6 +428,7 @@ public sealed partial class S7SymbolicClient
     /// <param name="cycle">The cycle.</param>
     /// <param name="alarm">The alarm.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>relation &gt; 0x3ffe</c>.</exception>
     private PlusObject SubscriptionObject(uint cycle, bool alarm)
     {
         var relation = Interlocked.Increment(ref _subscriptionRelation);
@@ -446,6 +457,8 @@ public sealed partial class S7SymbolicClient
     /// <param name="paths">The requested paths.</param>
     /// <param name="cancellationToken">The request cancellation.</param>
     /// <returns>The resolved symbols.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>paths[i] is null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(paths[i])</c>.</exception>
     private async Task<S7Symbol[]> ResolveSubscriptionSymbolsAsync(string[] paths, CancellationToken cancellationToken)
     {
         var symbols = new S7Symbol[paths.Length];

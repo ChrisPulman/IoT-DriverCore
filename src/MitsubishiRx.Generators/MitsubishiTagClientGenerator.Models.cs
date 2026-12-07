@@ -109,8 +109,8 @@ public sealed partial class MitsubishiTagClientGenerator
         /// <param name="element">Source element.</param>
         /// <param name="propertyName">Property name.</param>
         /// <returns>The property value, when present.</returns>
-        private static string? GetStringProperty(JsonElement element, string propertyName)
-            => element.TryGetProperty(propertyName, out var value) ? value.GetString() : null;
+        private static string? GetStringProperty(JsonElement element, string propertyName) =>
+            element.TryGetProperty(propertyName, out var value) ? value.GetString() : null;
 
         /// <summary>Gets an array property from a JSON element.</summary>
         /// <param name="element">Source element.</param>

@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Provides manually advanced UTC time and deterministic, non-blocking delays.</summary>
+[System.Diagnostics.DebuggerDisplay("ManualSimulatorClock: {UtcNow}")]
 public sealed class ManualSimulatorClock : ISimulatorClock
 {
     /// <summary>Protects clock and pending-delay state.</summary>
@@ -71,6 +72,7 @@ public sealed class ManualSimulatorClock : ISimulatorClock
 
     /// <summary>Advances the clock by a non-negative duration and completes every due delay.</summary>
     /// <param name="duration">The duration by which to advance.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>duration &lt; TimeSpan.Zero</c>.</exception>
     public void AdvanceBy(TimeSpan duration)
     {
         if (duration < TimeSpan.Zero)
@@ -83,6 +85,7 @@ public sealed class ManualSimulatorClock : ISimulatorClock
 
     /// <summary>Advances the clock to an equal or later instant and completes every due delay.</summary>
     /// <param name="utcNow">The target instant, normalized to UTC.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>target &lt; _utcNow</c>.</exception>
     public void AdvanceTo(DateTimeOffset utcNow)
     {
         var target = utcNow.ToUniversalTime();

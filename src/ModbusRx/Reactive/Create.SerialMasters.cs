@@ -31,6 +31,7 @@ namespace IoT.Driver.ModbusRx;
         /// <param name="handshake">The handshake.</param>
         /// <returns>An observable stream of connection status and the RTU master.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when port is null or whitespace.</exception>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> SerialRtuMaster(
             string port,
             int baudRate,
@@ -108,6 +109,7 @@ namespace IoT.Driver.ModbusRx;
         /// <param name="handshake">The handshake.</param>
         /// <returns>An observable stream of connection status and the ASCII master.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when port is null or whitespace.</exception>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> SerialAsciiMaster(
             string port,
             int baudRate,

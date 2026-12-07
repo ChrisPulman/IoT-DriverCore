@@ -141,6 +141,7 @@ internal sealed class MitsubishiProtocolEncodingTests
 
     /// <summary>Executes the ReadWordsAsyncParsesAscii3EResponse operation.</summary>
     /// <returns>The ReadWordsAsyncParsesAscii3EResponse operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.IsSucceed</c>.</exception>
     [Test]
     internal async Task ReadWordsAsyncParsesAscii3EResponseAsync()
     {

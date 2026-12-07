@@ -69,19 +69,19 @@ public sealed partial class ModbusReactiveStreamGenerator : IIncrementalGenerato
     private enum ModbusPointKind
     {
         /// <summary>No supported Modbus point attribute was found.</summary>
-        None,
+        None = 0,
 
         /// <summary>A holding register point.</summary>
-        HoldingRegister,
+        HoldingRegister = 1,
 
         /// <summary>An input register point.</summary>
-        InputRegister,
+        InputRegister = 2,
 
         /// <summary>A coil point.</summary>
-        Coil,
+        Coil = 3,
 
         /// <summary>A discrete input point.</summary>
-        DiscreteInput,
+        DiscreteInput = 4,
     }
 
     /// <inheritdoc/>
@@ -174,8 +174,8 @@ public sealed partial class ModbusReactiveStreamGenerator : IIncrementalGenerato
     /// <param name="attribute">The point attribute.</param>
     /// <returns>The configured Modbus address.</returns>
     private static ushort GetPointAddress(AttributeData attribute) =>
-        !attribute.ConstructorArguments.IsEmpty &&
-        attribute.ConstructorArguments[0].Value is ushort typedAddress
+        !attribute.ConstructorArguments.IsEmpty
+        && attribute.ConstructorArguments[0].Value is ushort typedAddress
             ? typedAddress
             : (ushort)0;
 
@@ -320,6 +320,7 @@ public sealed partial class ModbusReactiveStreamGenerator : IIncrementalGenerato
     /// <summary>Gets the Create API read method name for a Modbus point kind.</summary>
     /// <param name="kind">The point kind.</param>
     /// <returns>The read method name.</returns>
+    /// <exception cref="InvalidOperationException">The point kind is unsupported.</exception>
     private static string GetReadMethod(ModbusPointKind kind) =>
         kind switch
         {

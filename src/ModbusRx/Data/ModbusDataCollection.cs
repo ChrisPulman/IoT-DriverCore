@@ -13,6 +13,7 @@ namespace IoT.Driver.ModbusRx.Data;
 /// <summary>A 1 origin collection represetative of the Modbus Data Model.</summary>
 /// <typeparam name="TData">The type of the data.</typeparam>
 /// <seealso cref="System.Collections.ObjectModel.Collection&lt;TData&gt;" />
+[System.Diagnostics.DebuggerDisplay("ModbusDataCollection: {ModbusDataType}")]
 public class ModbusDataCollection<TData> : Collection<TData>
     where TData : struct
 {
@@ -120,6 +121,7 @@ public class ModbusDataCollection<TData> : Collection<TData>
     }
 
     /// <summary>Ensures that the collection element type is supported.</summary>
+    /// <exception cref="NotSupportedException">The requested operation or value type is unsupported.</exception>
     private static void EnsureSupportedType()
     {
         if (typeof(TData).Equals(typeof(bool)) || typeof(TData).Equals(typeof(ushort)))

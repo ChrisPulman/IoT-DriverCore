@@ -292,8 +292,8 @@ public partial class RxS7 : IRxS7
         _timeProvider = timeProvider;
         Guard.NotNull(options, nameof(options));
 
-        var connection = options.Connection ??
-            throw new ArgumentNullException(nameof(options), "Connection options cannot be null.");
+        var connection = options.Connection
+            ?? throw new ArgumentNullException(nameof(options), "Connection options cannot be null.");
         var watchdog = options.Watchdog;
         if (watchdog is not null)
         {
@@ -431,13 +431,13 @@ public partial class RxS7 : IRxS7
     /// Returns an observable sequence that emits the current and future values of the specified variable, cast to the
     /// specified type.
     /// </summary>
-    /// <remarks>The returned observable is hot and shared among all subscribers. Subscribers receive the most
-    /// recent value and all subsequent updates. If the variable does not exist or its value cannot be cast to the
-    /// specified type, the observable emits null.</remarks>
     /// <typeparam name="T">The type to which the variable's value is cast in the observable sequence.</typeparam>
     /// <param name="tag">The typed logical tag key to observe.</param>
     /// <returns>An observable sequence of values of type T, or null if the variable value cannot be cast to
     /// T. The sequence emits a new value each time the variable changes.</returns>
+    /// <remarks>The returned observable is hot and shared among all subscribers. Subscribers receive the most
+    /// recent value and all subsequent updates. If the variable does not exist or its value cannot be cast to the
+    /// specified type, the observable emits null.</remarks>
     public IObservable<T?> Observe<T>(LogicalTagKey<T> tag)
     {
         Guard.NotNull(tag, nameof(tag));
@@ -450,13 +450,13 @@ public partial class RxS7 : IRxS7
     }
 
     /// <summary>Asynchronously retrieves the specified variable's value cast to the requested type.</summary>
-    /// <remarks>If the variable's type is not known, it is set to the requested type <typeparamref name="T"/>
-    /// before retrieving the value. The method waits for an internal pause condition to be met before
-    /// proceeding.</remarks>
     /// <typeparam name="T">The type to which the variable's value is cast and returned.</typeparam>
     /// <param name="tag">The typed logical tag key to read.</param>
     /// <returns>A value of type <typeparamref name="T"/> if the variable exists and can be cast to the specified type;
     /// otherwise, <see langword="default"/>.</returns>
+    /// <remarks>If the variable's type is not known, it is set to the requested type <typeparamref name="T"/>
+    /// before retrieving the value. The method waits for an internal pause condition to be met before
+    /// proceeding.</remarks>
     public async Task<T?> ReadAsync<T>(LogicalTagKey<T> tag)
     {
         Guard.NotNull(tag, nameof(tag));
@@ -490,11 +490,11 @@ public partial class RxS7 : IRxS7
     }
 
     /// <summary>Sets a variable value when it exists and the value is compatible with its type.</summary>
-    /// <remarks>If the variable does not exist or the value is null, this method does nothing. The value is
-    /// only set if its type matches the variable's expected type or if the type parameter is object.</remarks>
     /// <typeparam name="T">The type of the value to assign to the variable.</typeparam>
     /// <param name="variable">The name of the variable whose value is to be set. Cannot be null.</param>
     /// <param name="value">The value to assign to the variable. Must be compatible with the variable's type.</param>
+    /// <remarks>If the variable does not exist or the value is null, this method does nothing. The value is
+    /// only set if its type matches the variable's expected type or if the type parameter is object.</remarks>
     public void Value<T>(string? variable, T? value)
     {
         if (variable is null)

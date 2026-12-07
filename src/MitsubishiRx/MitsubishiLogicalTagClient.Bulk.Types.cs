@@ -155,7 +155,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="Address">The parsed Mitsubishi device address.</param>
     /// <param name="Value">The optional write value.</param>
     /// <param name="Word">The optional encoded write word.</param>
-    private sealed record BulkWordRequest(
+    internal sealed record BulkWordRequest(
         int Index,
         LogicalTag Tag,
         MitsubishiTagDefinition Definition,

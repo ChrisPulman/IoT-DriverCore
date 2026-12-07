@@ -4,6 +4,7 @@
 
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -20,6 +21,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// Provides a deterministic, in-memory Mitsubishi transport for simulations,
 /// examples, integration tests, and applications that do not have a physical PLC.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiSimulatorTransport: {IsConnected}")]
 public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
 {
     /// <summary>Stores the number of bytes in a protocol word.</summary>
@@ -95,6 +97,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     /// <summary>Initializes a new instance of the <see cref="MitsubishiSimulatorTransport"/> class.</summary>
     /// <param name="memory">The stateful device-memory image.</param>
     /// <param name="responseFactory">The optional deterministic response factory.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>memory</c> is <see langword="null"/>.</exception>
     private MitsubishiSimulatorTransport(
         MitsubishiSimulatorMemory memory,
         Func<MitsubishiTransportRequest, byte[]>? responseFactory)
@@ -172,6 +175,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
 
     /// <summary>Queues a response to be returned by the next exchange.</summary>
     /// <param name="response">The complete wire response.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EnqueueResponse(ReadOnlySpan<byte> response) =>
         _script.Enqueue(SimulatorExchange.FromResponse(response.ToArray()));
 
@@ -192,6 +196,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     }
 
     /// <summary>Clears the captured request history.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void ClearRequests() => _requests.Clear();
 
     /// <inheritdoc/>
@@ -320,18 +325,16 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     private static byte[] CreateMcResponse(
         MitsubishiClientOptions options,
         ReadOnlySpan<byte> payload,
-        ushort endCode)
-    {
-        return options.DataCode == CommunicationDataCode.Ascii
+        ushort endCode) => options.DataCode == CommunicationDataCode.Ascii
             ? CreateMcAsciiResponse(options, payload, endCode)
             : CreateMcBinaryResponse(options, payload, endCode);
-    }
 
     /// <summary>Creates a binary MC protocol response.</summary>
     /// <param name="options">The client options.</param>
     /// <param name="payload">The decoded payload.</param>
     /// <param name="endCode">The PLC end code.</param>
     /// <returns>The complete response.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] CreateMcBinaryResponse(
         MitsubishiClientOptions options,
         ReadOnlySpan<byte> payload,
@@ -389,6 +392,8 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     /// <param name="payload">The decoded payload.</param>
     /// <param name="endCode">The PLC end code.</param>
     /// <returns>The complete response.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>(payload.Length &amp; 1) != 0</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] CreateMcAsciiResponse(
         MitsubishiClientOptions options,
         ReadOnlySpan<byte> payload,
@@ -425,6 +430,8 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     /// <param name="payload">The decoded payload.</param>
     /// <param name="endCode">The PLC end code.</param>
     /// <returns>The complete response.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>options.FrameType != MitsubishiFrameType.FourC</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] CreateSerialResponse(
         MitsubishiClientOptions options,
         ReadOnlySpan<byte> payload,
@@ -509,13 +516,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
         body.Add(0x03);
 
         var byteCount = checked((ushort)(body.Count - ProtocolWordByteCount));
-        var response = new List<byte>
-        {
-            0x10,
-            0x02,
-            (byte)(byteCount & 0xFF),
-            (byte)(byteCount >> 8),
-        };
+        var response = new List<byte> { 0x10, 0x02, (byte)(byteCount & 0xFF), (byte)(byteCount >> 8), };
         response.AddRange(body);
         response.AddRange(
             Encoding.ASCII.GetBytes(
@@ -558,6 +559,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
     }
 
     /// <summary>Throws when the simulator has been disposed.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     /// <summary>Adapts a concurrent request queue to a stable read-only list view.</summary>
@@ -568,6 +570,7 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
 
         /// <summary>Initializes a new instance of the <see cref="RequestQueueView"/> class.</summary>
         /// <param name="queue">The queue to expose.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <c>queue</c> is <see langword="null"/>.</exception>
         internal RequestQueueView(ConcurrentQueue<MitsubishiTransportRequest> queue) =>
             _queue = queue ?? throw new ArgumentNullException(nameof(queue));
 
@@ -596,9 +599,11 @@ public sealed partial class MitsubishiSimulatorTransport : IMitsubishiTransport
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IEnumerator<MitsubishiTransportRequest> GetEnumerator() => _queue.GetEnumerator();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 

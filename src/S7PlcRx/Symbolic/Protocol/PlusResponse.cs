@@ -15,6 +15,8 @@ internal sealed class PlusResponse
 {
     /// <summary>Initializes a new instance of the <see cref="PlusResponse"/> class.</summary>
     /// <param name="message">The message.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>Body.Byte() != 0x32</c>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     internal PlusResponse(PlusMessage message)
     {
 #if NET6_0_OR_GREATER

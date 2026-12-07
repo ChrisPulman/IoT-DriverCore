@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -154,8 +156,8 @@ public static class ObservableAsyncBridgeExtensions
                         new ObserverAsyncAdapter<T>(_observer),
                         _cancellation.Token)
                     .ConfigureAwait(false);
-                if (Interlocked.CompareExchange(ref _subscription, subscription, null) is not null ||
-                    Volatile.Read(ref _disposed) != 0)
+                if (Interlocked.CompareExchange(ref _subscription, subscription, null) is not null
+                    || Volatile.Read(ref _disposed) != 0)
                 {
                     await subscription.DisposeAsync().ConfigureAwait(false);
                 }
@@ -180,6 +182,7 @@ public static class ObservableAsyncBridgeExtensions
     {
         /// <summary>Disposes the observer adapter.</summary>
         /// <returns>A completed value task.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <summary>Forwards completion or failure to the wrapped observer.</summary>

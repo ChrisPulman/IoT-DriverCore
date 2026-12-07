@@ -133,14 +133,12 @@ public class TwinCatRxExtensionsRxTests
     /// <summary>Verifies StructureReady rejects null receivers.</summary>
     /// <returns>The test task.</returns>
     [Test]
-    public async Task StructureReady_Throws_On_NullAsync()
-    {
-        await TUnitAssert.That(static () => LeanTwinCatRxExtensions.StructureReady((HashTableRx)null!))
+    public async Task StructureReady_Throws_On_NullAsync() => await TUnitAssert.That(static () => ((HashTableRx)null!).StructureReady())
             .Throws<ArgumentNullException>();
-    }
 
     /// <summary>Verifies structure cloning creates a distinct table.</summary>
     /// <returns>The test task.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>LeanTwinCatRxExtensions.CreateStruct(client, ".Any")</c> is <see langword="null"/>.</exception>
 #if NET9_0_OR_GREATER
     [RequiresUnreferencedCode("HashTableRx.SetStructure may use reflection over fields and properties.")]
 #endif

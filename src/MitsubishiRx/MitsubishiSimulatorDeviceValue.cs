@@ -17,6 +17,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Number">The numeric device address.</param>
 /// <param name="Kind">The device value kind.</param>
 /// <param name="Value">The stored raw value.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiSimulatorDeviceValue: {ToString(),nq}")]
 public sealed record MitsubishiSimulatorDeviceValue(
     string Symbol,
     int Number,

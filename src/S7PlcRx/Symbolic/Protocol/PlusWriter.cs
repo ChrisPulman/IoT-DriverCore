@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic.Protocol;
 #else
@@ -22,6 +24,7 @@ internal sealed class PlusWriter
 
     /// <summary>Initializes a new instance of the <see cref="PlusWriter"/> class.</summary>
     /// <param name="capacity">The number of bytes to reserve before writing.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>capacity is &lt; 0 or &gt; S7SymbolicValue.MaximumLength</c>.</exception>
     internal PlusWriter(int capacity)
     {
 #if NET8_0_OR_GREATER
@@ -38,10 +41,12 @@ internal sealed class PlusWriter
 
     /// <summary>Provides byte.</summary>
     /// <param name="value">The value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Byte(byte value) => _buffer.Add(value);
 
     /// <summary>Provides bytes.</summary>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value is null</c>.</exception>
     internal void Bytes(byte[] value)
     {
 #if NET6_0_OR_GREATER
@@ -92,28 +97,33 @@ internal sealed class PlusWriter
 
     /// <summary>Provides var u int32.</summary>
     /// <param name="value">The value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void VarUInt32(uint value) => WriteUnsigned(value, false);
 
     /// <summary>Provides var u int64.</summary>
     /// <param name="value">The value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void VarUInt64(ulong value) => WriteUnsigned(value, true);
 
     /// <summary>Provides var int32.</summary>
     /// <param name="value">The value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void VarInt32(int value) => WriteSigned(value, false);
 
     /// <summary>Provides var int64.</summary>
     /// <param name="value">The value.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void VarInt64(long value) => WriteSigned(value, true);
 
     /// <summary>Provides to array.</summary>
     /// <returns>The decoded or converted result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal byte[] ToArray() => _buffer.ToArray();
 
     /// <summary>Provides encode signed groups.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="bytes">The bytes.</param>
     /// <param name="value">The value.</param>
+    /// <returns>The decoded or converted result.</returns>
     private static int EncodeSignedGroups(byte[] bytes, long value)
     {
         var count = 0;

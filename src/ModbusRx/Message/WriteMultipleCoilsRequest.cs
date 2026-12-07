@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Message;
 #endif
 
 /// <summary>Write Multiple Coils request.</summary>
+[System.Diagnostics.DebuggerDisplay("WriteMultipleCoilsRequest: {ByteCount}")]
 public class WriteMultipleCoilsRequest : AbstractModbusMessageWithData<DiscreteCollection>, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="WriteMultipleCoilsRequest"/> class.</summary>
@@ -87,15 +88,15 @@ public class WriteMultipleCoilsRequest : AbstractModbusMessageWithData<DiscreteC
 
         if (StartAddress != typedResponse?.StartAddress)
         {
-            var msg = $"Unexpected start address in response. Expected {StartAddress}, " +
-                $"received {typedResponse?.StartAddress}.";
+            var msg = $"Unexpected start address in response. Expected {StartAddress}, "
+                + $"received {typedResponse?.StartAddress}.";
             throw new IOException(msg);
         }
 
         if (NumberOfPoints != typedResponse.NumberOfPoints)
         {
-            var msg = $"Unexpected number of points in response. Expected {NumberOfPoints}, " +
-                $"received {typedResponse.NumberOfPoints}.";
+            var msg = $"Unexpected number of points in response. Expected {NumberOfPoints}, "
+                + $"received {typedResponse.NumberOfPoints}.";
             throw new IOException(msg);
         }
     }

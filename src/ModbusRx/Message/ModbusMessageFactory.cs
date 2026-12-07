@@ -19,13 +19,11 @@ public static class ModbusMessageFactory
     /// <param name="message">The message instance to initialize.</param>
     /// <param name="frame">Bytes of Modbus frame.</param>
     /// <returns>New Modbus message based on type and frame bytes.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>message is null</c>.</exception>
     public static T CreateModbusMessage<T>(T message, byte[] frame)
         where T : IModbusMessage
     {
-        if (message is null)
-        {
-            throw new ArgumentNullException(nameof(message));
-        }
+        _ = ArgumentGuard.NotNull<object>(message, nameof(message));
 
         message.Initialize(frame);
 
@@ -35,6 +33,8 @@ public static class ModbusMessageFactory
     /// <summary>Create a Modbus request.</summary>
     /// <param name="frame">Bytes of Modbus frame.</param>
     /// <returns>Modbus request.</returns>
+    /// <exception cref="FormatException">Thrown when <c>frame is null || frame.Length &lt; MinRequestFrameLength</c>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="frame"/> is invalid.</exception>
     public static IModbusMessage CreateModbusRequest(byte[] frame)
     {
         if (frame is null || frame.Length < MinRequestFrameLength)

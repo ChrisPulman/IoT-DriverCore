@@ -87,15 +87,15 @@
     <PackageId Condition="'$(MSBuildProjectName)' == 'TwinCATRx.Generators'">IoT-Driver.TwinCATRx.Generators</PackageId>
   </PropertyGroup>
 
-  <!-- TwinCAT's ADS core supports the original .NET Framework 4.6.2 target. -->
+  <!-- TwinCAT's ADS core targets .NET Framework 4.7 and later and current .NET. -->
   <PropertyGroup>
-    <CoreTargetFrameworks>net462;net472;net48;net481;net8.0;net9.0;net10.0;net11.0</CoreTargetFrameworks>
+    <CoreTargetFrameworks>net47;net471;net472;net48;net481;net10.0;net11.0</CoreTargetFrameworks>
   </PropertyGroup>
 
   <!-- SerialPortRx is cross-platform on modern .NET and adds Windows-only targets when applicable. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SerialPortRx' or '$(MSBuildProjectName)' == 'SerialPortRx.Reactive' or '$(MSBuildProjectName)' == 'SerialPortRx.Generators'">
-    <NetCoreTargetFrameworks>net8.0;net9.0;net10.0;net11.0</NetCoreTargetFrameworks>
-    <NetFrameworkTargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net462;net472;net481;net8.0-windows10.0.19041.0;net9.0-windows10.0.19041.0;net10.0-windows10.0.19041.0;net11.0-windows10.0.19041.0</NetFrameworkTargetFrameworks>
+    <NetCoreTargetFrameworks>net10.0;net11.0</NetCoreTargetFrameworks>
+    <NetFrameworkTargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net47;net471;net472;net48;net481;net10.0-windows10.0.19041.0;net11.0-windows10.0.19041.0</NetFrameworkTargetFrameworks>
     <LibraryTargetFrameworks>$(NetCoreTargetFrameworks)</LibraryTargetFrameworks>
     <LibraryTargetFrameworks Condition="'$(NetFrameworkTargetFrameworks)' != ''">$(LibraryTargetFrameworks);$(NetFrameworkTargetFrameworks)</LibraryTargetFrameworks>
   </PropertyGroup>
@@ -227,7 +227,7 @@
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'SerialPortRx' or '$(MSBuildProjectName)' == 'SerialPortRx.Reactive'">
     <Description>Reactive, cross-platform serial-port driver with asynchronous observable streams and source-generated helpers.</Description>
-    <PackageReleaseNotes>Cross-platform serial communication for .NET 8 through .NET 11 with Windows-specific framework targets, async observables, and generated streams.</PackageReleaseNotes>
+    <PackageReleaseNotes>Cross-platform serial communication for .NET 10 and .NET 11 with Windows-specific framework targets, async observables, and generated streams.</PackageReleaseNotes>
     <PackageTags>SerialPort;serial;cross-platform;IoT;reactive;observable;async;source generator</PackageTags>
     <PackageIcon>serial-port-rx.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>

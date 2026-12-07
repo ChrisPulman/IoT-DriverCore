@@ -53,6 +53,7 @@ internal static partial class MitsubishiProtocolEncoding
     /// <param name="length">The length parameter.</param>
     /// <param name="values">The values parameter.</param>
     /// <returns>The EncodeMemoryAccess operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>options.FrameType == MitsubishiFrameType.OneE</c>.</exception>
     internal static byte[] EncodeMemoryAccess(
         MitsubishiClientOptions options,
         ushort command,
@@ -240,8 +241,7 @@ internal static partial class MitsubishiProtocolEncoding
         var text = Encoding.ASCII.GetString(response);
         var result = new Responce<byte[]> { Response = text };
         var isFourE = text.StartsWith("D4", StringComparison.OrdinalIgnoreCase);
-        var expectedPrefixLength = isFourE ? Thirty : TwentyTwo;
-        if (text.Length < expectedPrefixLength)
+        if (text.Length < (isFourE ? Thirty : TwentyTwo))
         {
             return result.Fail("3E/4E ASCII response too short.");
         }
@@ -250,8 +250,7 @@ internal static partial class MitsubishiProtocolEncoding
         var endCode = Convert.ToInt32(text.Substring(isFourE ? TwentySix : Eighteen, Four), Sixteen);
         var payloadLength = Math.Max(0, responseDataLength - Two) * Two;
         var payloadStart = isFourE ? Thirty : TwentyTwo;
-        var remaining = text.Length - payloadStart;
-        payloadStart = AdjustAsciiPayloadStart(payloadStart, remaining, payloadLength);
+        payloadStart = AdjustAsciiPayloadStart(payloadStart, text.Length - payloadStart, payloadLength);
 
         if (text.Length < payloadStart + payloadLength)
         {

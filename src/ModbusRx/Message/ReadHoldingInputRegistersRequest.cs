@@ -13,6 +13,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides ReadHoldingInputRegistersRequest functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusRequest" />
+[System.Diagnostics.DebuggerDisplay("ReadHoldingInputRegistersRequest: {StartAddress}")]
 public class ReadHoldingInputRegistersRequest : AbstractModbusMessage, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="ReadHoldingInputRegistersRequest"/> class.</summary>
@@ -66,10 +67,10 @@ public class ReadHoldingInputRegistersRequest : AbstractModbusMessage, IModbusRe
     }
 
     /// <inheritdoc/>
-    public override string ToString()
-        => $"Read {NumberOfPoints} " +
-            $"{(FunctionCode == Modbus.ReadHoldingRegisters ? "holding" : "input")} " +
-            $"registers starting at address {StartAddress}.";
+    public override string ToString() =>
+        $"Read {NumberOfPoints} "
+            + $"{(FunctionCode == Modbus.ReadHoldingRegisters ? "holding" : "input")} "
+            + $"registers starting at address {StartAddress}.";
 
     /// <inheritdoc/>
     public void ValidateResponse(IModbusMessage response)

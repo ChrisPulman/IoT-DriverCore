@@ -55,9 +55,7 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
 
     /// <summary>Appends the owned client connection method.</summary>
     /// <param name="sb">The string builder.</param>
-    private static void AppendConnectMethod(StringBuilder sb)
-    {
-        _ = sb.AppendLine(Net5OrGreaterDirective)
+    private static void AppendConnectMethod(StringBuilder sb) => _ = sb.AppendLine(Net5OrGreaterDirective)
             .AppendLine("    [RequiresDynamicCode(\"RxTcAdsClient generates PLC structure types at runtime.\")]")
             .Append(RequiresUnreferencedCodePrefix).Append('"').Append(ClientReflectionWarning).AppendLine("\")]")
             .AppendLine(EndIfDirective)
@@ -71,7 +69,6 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine("        return cleanup;")
             .AppendLine(ClassCloseBrace)
             .AppendLine();
-    }
 
     /// <summary>Appends the client binding method.</summary>
     /// <param name="sb">The string builder.</param>
@@ -150,9 +147,9 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
 
             foreach (var property in properties)
             {
-                if (property.Kind != StructuredKind ||
-                    !string.Equals(property.Address, variable, StringComparison.OrdinalIgnoreCase) ||
-                    string.IsNullOrWhiteSpace(property.MemberAddress))
+                if (property.Kind != StructuredKind
+                    || !string.Equals(property.Address, variable, StringComparison.OrdinalIgnoreCase)
+                    || string.IsNullOrWhiteSpace(property.MemberAddress))
                 {
                     continue;
                 }
@@ -175,8 +172,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
     {
         foreach (var property in properties)
         {
-            if (property.Kind == WriteOnlyKind ||
-                (property.Kind == StructuredKind && !string.IsNullOrWhiteSpace(property.MemberAddress)))
+            if (property.Kind == WriteOnlyKind
+                || (property.Kind == StructuredKind && !string.IsNullOrWhiteSpace(property.MemberAddress)))
             {
                 continue;
             }
@@ -266,12 +263,12 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine(ClassCloseBrace)
             .AppendLine()
             .AppendLine("    private TwinCatRxClientContract RequireTwinCatRxClient() =>")
-            .AppendLine("        _twinCatRxClient ?? throw new InvalidOperationException(" +
-                "\"The generated TwinCATRx class is not bound to a PLC client.\");")
+            .AppendLine("        _twinCatRxClient ?? throw new InvalidOperationException("
+                + "\"The generated TwinCATRx class is not bound to a PLC client.\");")
             .AppendLine()
             .AppendLine("    private TwinCatRxLogicalTags RequireTwinCatRxLogicalTags() =>")
-            .AppendLine("        _twinCatRxLogicalTags ?? throw new InvalidOperationException(" +
-                "\"The generated TwinCATRx class is not bound to a PLC client.\");")
+            .AppendLine("        _twinCatRxLogicalTags ?? throw new InvalidOperationException("
+                + "\"The generated TwinCATRx class is not bound to a PLC client.\");")
             .AppendLine();
 
         AppendStructuredWriteCollector(sb, structuredWriteProperties);
@@ -315,8 +312,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         _ = sb.AppendLine(
                 "    private void WriteTwinCatRxValue(TwinCatRxClientContract client, string tag, object? value)")
             .AppendLine(ClassOpenBrace)
-            .AppendLine("        var checkedValue = value ?? throw new ArgumentNullException(nameof(value), " +
-                "\"TwinCATRx write values cannot be null.\");");
+            .AppendLine("        var checkedValue = value ?? throw new ArgumentNullException(nameof(value), "
+                + "\"TwinCATRx write values cannot be null.\");");
 
         foreach (var property in writeProperties)
         {
@@ -327,8 +324,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         }
 
         _ = sb.AppendLine(
-                "        throw new ArgumentOutOfRangeException(nameof(tag), tag, " +
-                "\"Unknown TwinCATRx generated write tag.\");")
+                "        throw new ArgumentOutOfRangeException(nameof(tag), tag, "
+                + "\"Unknown TwinCATRx generated write tag.\");")
             .AppendLine(ClassCloseBrace)
             .AppendLine();
     }
@@ -383,8 +380,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .Append(GeneratedStructuredWriteListPrefix)
             .AppendLine("string WriteAddress, object Value, string? Id)>> structuredWrites)")
             .AppendLine(ClassOpenBrace)
-            .AppendLine("        var checkedValue = value ?? throw new ArgumentNullException(nameof(value), " +
-                "\"TwinCATRx write values cannot be null.\");");
+            .AppendLine("        var checkedValue = value ?? throw new ArgumentNullException(nameof(value), "
+                + "\"TwinCATRx write values cannot be null.\");");
 
         foreach (var property in properties)
         {
@@ -478,9 +475,9 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine("        values.Add((memberAddress, writeAddress, value, id));")
             .AppendLine(ClassCloseBrace)
             .AppendLine()
-            .AppendLine("    private bool TryWriteTwinCatRxStructure(string variable, " +
-                "System.Collections.Generic.IReadOnlyList<(string MemberAddress, string WriteAddress, object Value, " +
-                "string? Id)> values)")
+            .AppendLine("    private bool TryWriteTwinCatRxStructure(string variable, "
+                + "System.Collections.Generic.IReadOnlyList<(string MemberAddress, string WriteAddress, object Value, "
+                + "string? Id)> values)")
             .AppendLine(ClassOpenBrace)
             .AppendLine("        if (!_twinCatRxStructures.TryGetValue(variable, out var structure))")
             .AppendLine(BlockOpenBrace)
@@ -514,13 +511,10 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
 
     /// <summary>Appends the generated trimming annotation used by structured HashTableRx writes.</summary>
     /// <param name="sb">The string builder.</param>
-    private static void AppendRequiresUnreferencedCodeAttribute(StringBuilder sb)
-    {
-        _ = sb.AppendLine(Net5OrGreaterDirective)
+    private static void AppendRequiresUnreferencedCodeAttribute(StringBuilder sb) => _ = sb.AppendLine(Net5OrGreaterDirective)
             .AppendLine(
                 $"{RequiresUnreferencedCodePrefix}\"Structured writes use HashTableRx structure materialization.\")]")
             .AppendLine(EndIfDirective);
-    }
 
     /// <summary>Appends a nullable string literal to generated source.</summary>
     /// <param name="sb">The string builder.</param>

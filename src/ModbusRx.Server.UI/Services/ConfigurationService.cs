@@ -2,17 +2,19 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.ModbusRx.Server.UI.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace IoT.Driver.ModbusRx.Server.UI.Services;
 
 /// <summary>Service for managing Modbus client configurations.</summary>
+/// <param name="context">The database context.</param>
+/// <param name="timeProvider">The clock used to timestamp configuration changes.</param>
 /// <remarks>
 /// Initializes a new instance of the <see cref="ConfigurationService"/> class.
 /// </remarks>
-/// <param name="context">The database context.</param>
-/// <param name="timeProvider">The clock used to timestamp configuration changes.</param>
+[System.Diagnostics.DebuggerDisplay("ConfigurationService: {_timeProvider}")]
 public class ConfigurationService(ModbusServerContext context, TimeProvider timeProvider)
 {
     /// <summary>The clock used to timestamp configuration changes.</summary>
@@ -20,6 +22,7 @@ public class ConfigurationService(ModbusServerContext context, TimeProvider time
 
     /// <summary>Gets all client configurations.</summary>
     /// <returns>A list of client configurations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<List<ModbusClientConfiguration>> GetClientConfigurationsAsync() => context.ClientConfigurations
         .OrderBy(c => c.Name)
         .ToListAsync();
@@ -100,6 +103,7 @@ public class ConfigurationService(ModbusServerContext context, TimeProvider time
 
     /// <summary>Gets enabled client configurations.</summary>
     /// <returns>A list of enabled client configurations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<List<ModbusClientConfiguration>> GetEnabledClientConfigurationsAsync() => context.ClientConfigurations
         .Where(c => c.IsEnabled)
         .OrderBy(c => c.Name)

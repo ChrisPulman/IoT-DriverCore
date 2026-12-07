@@ -34,18 +34,11 @@ public class CodeGeneratorTests
     [Test]
     public async Task CreateCsharpCodeFile_Throws_On_SimpleTypeAsync()
     {
-        var cg = new CodeGenerator();
-        var method = typeof(CodeGenerator).GetMethod(
-            "CreateCsharpCodeFile",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        await TUnitAssert.That(method).IsNotNull();
-        var sb = new System.Text.StringBuilder();
+        using var cg = new CodeGenerator();
+        var builder = new System.Text.StringBuilder();
         var fake = new FakeNodeEmulator();
-        var ex = await TUnitAssert.That(
-                () => method!.Invoke(cg, [sb, fake, "TwinCATRx", false]))
-            .Throws<System.Reflection.TargetInvocationException>();
-        await TUnitAssert.That(ex).IsNotNull();
-        await TUnitAssert.That(ex!.InnerException is SimpleTypeException).IsTrue();
+        await TUnitAssert.That(() => cg.CreateCsharpCodeFile(ref builder, fake, "TwinCATRx", false))
+            .Throws<SimpleTypeException>();
     }
 
     /// <summary>CreateCSharpCodeString returns empty for simple nodes.</summary>

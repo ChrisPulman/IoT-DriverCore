@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="CrissCross.WPF.UI" />
+    <PackageReference Include="ReactiveUI.Primitives.Wpf" />
     <PackageReference Include="ReactiveUI.SourceGenerators">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

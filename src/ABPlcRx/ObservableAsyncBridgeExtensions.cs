@@ -1,6 +1,7 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
 using PrimitivesResult = ReactiveUI.Primitives.Result;
 
 #if REACTIVELIST_REACTIVE
@@ -56,16 +57,19 @@ public static class ObservableAsyncBridgeExtensions
         CancellationToken cancellationToken) : IObserver<T>
     {
         /// <summary>Forwards completion to the async observer.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() =>
             observer.OnCompletedAsync(PrimitivesResult.Success).AsTask().GetAwaiter().GetResult();
 
         /// <summary>Forwards errors to the async observer.</summary>
         /// <param name="error">The observed error.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) =>
             observer.OnErrorResumeAsync(error, cancellationToken).AsTask().GetAwaiter().GetResult();
 
         /// <summary>Forwards values to the async observer.</summary>
         /// <param name="value">The observed value.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) =>
             observer.OnNextAsync(value, cancellationToken).AsTask().GetAwaiter().GetResult();
     }

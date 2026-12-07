@@ -20,6 +20,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Number">The Number parameter.</param>
 /// <param name="Notation">The Notation parameter.</param>
 /// <param name="Original">The Original parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiDeviceAddress: {Descriptor}")]
 public sealed partial record MitsubishiDeviceAddress(
     string Symbol,
     int Number,
@@ -59,6 +60,8 @@ public sealed partial record MitsubishiDeviceAddress(
     /// <param name="value">The value parameter.</param>
     /// <param name="addressNotation">The addressNotation parameter.</param>
     /// <returns>The Parse operation result.</returns>
+    /// <exception cref="FormatException">Thrown when <c>!match.Success</c>.</exception>
+    /// <exception cref="NotSupportedException">Thrown when <c>!DeviceMetadataLookup.TryGetValue(symbol, out var metadata)</c>.</exception>
     public static MitsubishiDeviceAddress Parse(
         string value,
         XyAddressNotation addressNotation)

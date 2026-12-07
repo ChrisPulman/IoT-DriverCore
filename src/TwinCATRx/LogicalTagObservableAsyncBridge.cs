@@ -26,7 +26,7 @@ internal static class LogicalTagObservableAsyncBridge
         using var signal = new SemaphoreSlim(0);
         Exception? sourceError = null;
         var completed = false;
-        using IDisposable subscription = ObservableBridgeExtensions.SubscribeTo(
+        using var subscription = ObservableBridgeExtensions.SubscribeTo(
             source,
             value =>
             {

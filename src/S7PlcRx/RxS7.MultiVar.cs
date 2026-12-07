@@ -26,7 +26,7 @@ public partial class RxS7
     /// <summary>Returns whether the value is null, empty, or contains only whitespace.</summary>
     /// <param name="value">The value to inspect.</param>
     /// <returns>true when no non-whitespace text is present; otherwise, false.</returns>
-    private static bool HasNoText(string? value)
+    internal static bool HasNoText(string? value)
     {
         if (value is null)
         {
@@ -47,7 +47,7 @@ public partial class RxS7
     /// <summary>Disposes a semaphore while preserving debug diagnostics.</summary>
     /// <param name="semaphore">The semaphore to dispose.</param>
     /// <param name="name">The semaphore diagnostic name.</param>
-    private static void DisposeSemaphore(SemaphoreSlim semaphore, string name)
+    internal static void DisposeSemaphore(SemaphoreSlim semaphore, string name)
     {
         try
         {
@@ -58,6 +58,29 @@ public partial class RxS7
         {
             Debug.WriteLine($"{name} disposal failed. {ex}");
         }
+    }
+
+    /// <summary>Checks parsed multi-var write response results.</summary>
+    /// <param name="receiveBuffer">The response buffer.</param>
+    /// <param name="itemCount">The expected item count.</param>
+    /// <returns>true when all write results succeeded; otherwise, false.</returns>
+    internal static bool AreMultiVarWriteResultsSuccessful(byte[] receiveBuffer, int itemCount)
+    {
+        var results = S7MultiVar.ParseWriteVarResponse(receiveBuffer, itemCount);
+        if (results.Count != itemCount)
+        {
+            return false;
+        }
+
+        foreach (var result in results)
+        {
+            if (result.ReturnCode != 0xFF)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Builds read-var request items from tags.</summary>
@@ -79,8 +102,8 @@ public partial class RxS7
         for (var i = 0; i < tags.Count; i++)
         {
             var tag = tags[i];
-            if (tag is null || string.IsNullOrWhiteSpace(tag.Name) ||
-                !TryParseDbAddressForMultiVar(tag, out var db, out var startByte, out var varType, out var countBytes))
+            if (tag is null || string.IsNullOrWhiteSpace(tag.Name)
+                || !TryParseDbAddressForMultiVar(tag, out var db, out var startByte, out var varType, out var countBytes))
             {
                 return false;
             }
@@ -126,29 +149,6 @@ public partial class RxS7
                 transportSize,
                 data,
                 tag.Name!));
-        }
-
-        return true;
-    }
-
-    /// <summary>Checks parsed multi-var write response results.</summary>
-    /// <param name="receiveBuffer">The response buffer.</param>
-    /// <param name="itemCount">The expected item count.</param>
-    /// <returns>true when all write results succeeded; otherwise, false.</returns>
-    private static bool AreMultiVarWriteResultsSuccessful(byte[] receiveBuffer, int itemCount)
-    {
-        var results = S7MultiVar.ParseWriteVarResponse(receiveBuffer, itemCount);
-        if (results.Count != itemCount)
-        {
-            return false;
-        }
-
-        foreach (var result in results)
-        {
-            if (result.ReturnCode != 0xFF)
-            {
-                return false;
-            }
         }
 
         return true;
@@ -213,9 +213,6 @@ public partial class RxS7
     }
 
     /// <summary>Serializes the specified tag's new value into a byte array suitable for transport.</summary>
-    /// <remarks>The method supports serialization for common primitive types, arrays of bytes, and strings.
-    /// If the tag's type is not supported or the new value is null, the method returns false and outputs an empty
-    /// array.</remarks>
     /// <param name="tag">The tag whose new value is to be serialized. The tag's type and new value determine
     /// the serialization format.</param>
     /// <param name="transportSize">When this method returns, contains the transport size code associated with
@@ -229,13 +226,16 @@ public partial class RxS7
     /// if
     /// serialization succeeds; otherwise, an empty array.</param>
     /// <returns>true if the tag's new value was successfully serialized; otherwise, false.</returns>
+    /// <remarks>The method supports serialization for common primitive types, arrays of bytes, and strings.
+    /// If the tag's type is not supported or the new value is null, the method returns false and outputs an empty
+    /// array.</remarks>
     private static bool TrySerializeTagNewValue(Tag tag, out byte transportSize, out byte[] data)
     {
         transportSize = ByteTransportSize;
         data = [];
 
-        return tag.NewValue is not null &&
-            (TrySerializeScalarTagValue(tag, out data) || TrySerializeArrayTagValue(tag, out data));
+        return tag.NewValue is not null
+            && (TrySerializeScalarTagValue(tag, out data) || TrySerializeArrayTagValue(tag, out data));
     }
 
     /// <summary>Attempts to serialize a scalar tag value.</summary>

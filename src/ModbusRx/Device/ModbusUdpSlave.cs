@@ -33,6 +33,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus UDP slave device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusUdpSlave: {_udpClient}")]
 public sealed class ModbusUdpSlave : ModbusSlave
 {
     /// <summary>Stores the udp Client value.</summary>

@@ -25,6 +25,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Signed">The Signed parameter.</param>
 /// <param name="ByteOrder">The ByteOrder parameter.</param>
 /// <param name="Notes">The Notes parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagDefinition: {ToString(),nq}")]
 public sealed record MitsubishiTagDefinition(
     string Name,
     string Address,

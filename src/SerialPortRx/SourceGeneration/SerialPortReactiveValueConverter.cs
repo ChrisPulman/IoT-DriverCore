@@ -136,6 +136,7 @@ public static class SerialPortReactiveValueConverter
     /// <summary>Converts text into a character.</summary>
     /// <param name="value">The text value.</param>
     /// <returns>The converted character.</returns>
+    /// <exception cref="FormatException">Thrown when <c>value.Length != 1</c>.</exception>
     private static char ConvertChar(string value)
     {
         if (value.Length != 1)
@@ -149,6 +150,7 @@ public static class SerialPortReactiveValueConverter
     /// <summary>Converts text into a Boolean value.</summary>
     /// <param name="value">The text value.</param>
     /// <returns>The converted Boolean value.</returns>
+    /// <exception cref="FormatException">The value is neither a Boolean literal nor 0 or 1.</exception>
     private static bool ConvertBoolean(string value) =>
         bool.TryParse(value, out var boolValue)
             ? boolValue

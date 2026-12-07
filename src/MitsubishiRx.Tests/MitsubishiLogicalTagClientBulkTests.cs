@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -102,11 +103,13 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
         var readsSucceeded = true;
         foreach (var result in reads)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                readsSucceeded = false;
-                break;
+                continue;
             }
+
+            readsSucceeded = false;
+            break;
         }
 
         await Assert.That(readsSucceeded)
@@ -162,11 +165,13 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
         var writesSucceeded = true;
         foreach (var result in writes)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                writesSucceeded = false;
-                break;
+                continue;
             }
+
+            writesSucceeded = false;
+            break;
         }
 
         await Assert.That(writesSucceeded)
@@ -317,11 +322,13 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
         var readsSucceeded = true;
         foreach (var result in reads)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                readsSucceeded = false;
-                break;
+                continue;
             }
+
+            readsSucceeded = false;
+            break;
         }
 
         await TUnit.Assertions.Assert.That(readsSucceeded)
@@ -359,11 +366,13 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
         var writesSucceeded = true;
         foreach (var result in writes)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                writesSucceeded = false;
-                break;
+                continue;
             }
+
+            writesSucceeded = false;
+            break;
         }
 
         await Assert.That(writesSucceeded)
@@ -386,11 +395,13 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
         var readsSucceeded = true;
         foreach (var result in reads)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                readsSucceeded = false;
-                break;
+                continue;
             }
+
+            readsSucceeded = false;
+            break;
         }
 
         await Assert.That(readsSucceeded).IsTrue();
@@ -435,6 +446,7 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
 
     /// <summary>Registers tags spanning gaps and Mitsubishi word memory areas.</summary>
     /// <param name="logical">The logical client.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void RegisterGappedTags(MitsubishiLogicalTagClient logical) =>
         logical.RegisterRange(
         [
@@ -446,6 +458,7 @@ internal sealed class MitsubishiLogicalTagClientBulkTests
 
     /// <summary>Registers tags used to verify indexed failure correlation.</summary>
     /// <param name="logical">The logical client.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void RegisterFailureTags(MitsubishiLogicalTagClient logical) =>
         logical.RegisterRange(
         [

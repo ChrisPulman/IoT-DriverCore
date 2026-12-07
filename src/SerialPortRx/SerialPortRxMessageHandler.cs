@@ -73,10 +73,13 @@ public sealed class SerialPortRxMessageHandler : IDisposable
     /// </value>
     public Func<Task>? PollingTasks { get; set; }
 
+    /// <summary>Gets the number of requests awaiting response lines.</summary>
+    internal int PendingRequestCount => _pending.Count;
+
     /// <summary>Requests the asynchronous.</summary>
     /// <param name="cmd">The command.</param>
-    /// <exception cref="InvalidOperationException">Not connected.</exception>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Not connected.</exception>
     public async Task RequestAsync(string cmd)
     {
         if (!_port.IsOpen)
@@ -86,7 +89,7 @@ public sealed class SerialPortRxMessageHandler : IDisposable
 
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         PendingRequest request = new(cmd, static _ => { }, tcs);
-        _pending.Enqueue(request);
+        RegisterPendingRequest(request);
         await SendCommandAsync(cmd).ConfigureAwait(false);
 
         var timeoutMs = Math.Max(
@@ -102,7 +105,7 @@ public sealed class SerialPortRxMessageHandler : IDisposable
             },
             (tcs, cts.Token));
 #else
-        await using var registration = cts.Token.Register(
+        await using var registration = cts.Token.UnsafeRegister(
             static state =>
             {
                 var (completion, token) = ((TaskCompletionSource<bool>, CancellationToken))state!;
@@ -129,7 +132,7 @@ public sealed class SerialPortRxMessageHandler : IDisposable
 
         var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         PendingRequest request = new(cmd, apply, tcs);
-        _pending.Enqueue(request);
+        RegisterPendingRequest(request);
         await SendCommandAsync(cmd).ConfigureAwait(false);
 
         // Respect read timeout if set, else default to 3000ms
@@ -146,7 +149,7 @@ public sealed class SerialPortRxMessageHandler : IDisposable
             },
             (tcs, cts.Token));
 #else
-        await using var registration = cts.Token.Register(
+        await using var registration = cts.Token.UnsafeRegister(
             static state =>
             {
                 var (completion, token) = ((TaskCompletionSource<bool>, CancellationToken))state!;
@@ -271,18 +274,15 @@ public sealed class SerialPortRxMessageHandler : IDisposable
         _disposables.Dispose();
     }
 
-    /// <summary>Determines whether a response matches a sent command echo.</summary>
-    /// <param name="trimmed">The trimmed response line.</param>
-    /// <param name="sent">The sent command text.</param>
-    /// <returns><see langword="true"/> when the response matches the sent command.</returns>
-    private static bool IsEchoMatch(string trimmed, string sent) =>
-        string.Equals(trimmed, sent, StringComparison.OrdinalIgnoreCase) ||
-        (trimmed.Length >= sent.Length && trimmed.EndsWith(sent, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Queues a request for correlation with the next matching response.</summary>
+    /// <param name="request">The request awaiting a response.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void RegisterPendingRequest(PendingRequest request) => _pending.Enqueue(request);
 
     /// <summary>Processes a received response line.</summary>
     /// <param name="response">The received response line.</param>
     /// <param name="errorLine">The configured error prefixes.</param>
-    private void OnLineReceived(string response, string[]? errorLine)
+    internal void OnLineReceived(string response, string[]? errorLine)
     {
         if (string.IsNullOrWhiteSpace(response))
         {
@@ -302,6 +302,14 @@ public sealed class SerialPortRxMessageHandler : IDisposable
 
         CompleteNextPending(trimmed);
     }
+
+    /// <summary>Determines whether a response matches a sent command echo.</summary>
+    /// <param name="trimmed">The trimmed response line.</param>
+    /// <param name="sent">The sent command text.</param>
+    /// <returns><see langword="true"/> when the response matches the sent command.</returns>
+    private static bool IsEchoMatch(string trimmed, string sent) =>
+        string.Equals(trimmed, sent, StringComparison.OrdinalIgnoreCase)
+        || (trimmed.Length >= sent.Length && trimmed.EndsWith(sent, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Determines whether a received line is an echo for the pending command.</summary>
     /// <param name="trimmed">The trimmed response line.</param>
@@ -345,15 +353,17 @@ public sealed class SerialPortRxMessageHandler : IDisposable
     {
         foreach (var error in errorLine ?? [])
         {
-            if (!string.IsNullOrWhiteSpace(error) && trimmed.StartsWith(error, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(error) || !trimmed.StartsWith(error, StringComparison.OrdinalIgnoreCase))
             {
-                if (_pending.TryDequeue(out var errPending))
-                {
-                    _ = errPending.Completion.TrySetException(new InvalidOperationException(trimmed));
-                }
-
-                return true;
+                continue;
             }
+
+            if (_pending.TryDequeue(out var errPending))
+            {
+                _ = errPending.Completion.TrySetException(new InvalidOperationException(trimmed));
+            }
+
+            return true;
         }
 
         return false;

@@ -13,6 +13,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides ReadCoilsInputsRequest functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusRequest" />
+[System.Diagnostics.DebuggerDisplay("ReadCoilsInputsRequest: {StartAddress}")]
 public class ReadCoilsInputsRequest : AbstractModbusMessage, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="ReadCoilsInputsRequest"/> class.</summary>
@@ -63,8 +64,8 @@ public class ReadCoilsInputsRequest : AbstractModbusMessage, IModbusRequest
 
     /// <inheritdoc/>
     public override string ToString() =>
-        $"Read {NumberOfPoints} " +
-        $"{(FunctionCode == Modbus.ReadCoils ? "coils" : "inputs")} starting at address {StartAddress}.";
+        $"Read {NumberOfPoints} "
+        + $"{(FunctionCode == Modbus.ReadCoils ? "coils" : "inputs")} starting at address {StartAddress}.";
 
     /// <inheritdoc/>
     public void ValidateResponse(IModbusMessage response)

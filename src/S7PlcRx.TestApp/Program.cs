@@ -30,12 +30,10 @@ public static class Program
 
     /// <summary>Runs the S7 mock-server sample application.</summary>
     /// <returns>A task that represents the application lifetime.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>rc != 0</c>.</exception>
     public static async Task Main()
     {
-        using var server = new MockServer
-        {
-            DefaultDb1Size = DefaultDataBlockSize,
-        };
+        using var server = new MockServer { DefaultDb1Size = DefaultDataBlockSize, };
 
         var rc = server.Start();
 
@@ -83,6 +81,9 @@ public static class Program
     /// <param name="size">The required data block size.</param>
     /// <param name="plc">The S7 client used to map seed values.</param>
     /// <returns>The populated data block.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The size must be positive.</exception>
+    /// <exception cref="ArgumentNullException">The PLC is null.</exception>
+    /// <exception cref="InvalidOperationException">A seed type is unsupported.</exception>
     private static byte[] BuildGlobalVariablesSeedData(int size, RxS7 plc)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
@@ -112,6 +113,7 @@ public static class Program
     /// <summary>Reads an embedded line-delimited resource.</summary>
     /// <param name="resourceName">The manifest resource name.</param>
     /// <returns>The resource lines.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>typeof(Program).Assembly.GetManifestResourceStream(resourceName)</c> is <see langword="null"/>.</exception>
     private static List<string> ReadEmbeddedLines(string resourceName)
     {
         using var stream = typeof(Program).Assembly.GetManifestResourceStream(resourceName)
@@ -132,6 +134,8 @@ public static class Program
     /// <param name="timeProvider">The time source for waveform generation.</param>
     /// <param name="cancellationToken">The token that stops the simulation.</param>
     /// <returns>A task that represents the simulation loop.</returns>
+    /// <exception cref="ArgumentNullException">The PLC or time provider is null.</exception>
+    /// <exception cref="InvalidOperationException">A simulation formula is unsupported.</exception>
     private static async Task SimulateGlobalVariablesAsync(
         RxS7 plc,
         TimeProvider timeProvider,
@@ -182,6 +186,7 @@ public static class Program
 
             await Task.Delay(
                 System.TimeSpan.FromMilliseconds(UpdateIntervalMilliseconds),
+                timeProvider,
                 cancellationToken).ConfigureAwait(false);
         }
     }

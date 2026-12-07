@@ -9,6 +9,7 @@ namespace IoT.Driver.S7PlcRx.Core;
 #endif
 
 /// <summary>Describes an operation and its status, duration, and metadata.</summary>
+[System.Diagnostics.DebuggerDisplay("OperationDetail: {TagName}")]
 public class OperationDetail
 {
     /// <summary>Gets or sets the tag name.</summary>

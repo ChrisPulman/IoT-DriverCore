@@ -7,6 +7,7 @@ using ReactiveUI;
 namespace IoT.Driver.ModbusRx.Server.UI.Visualization;
 
 /// <summary>Data model for register display using ReactiveUI.</summary>
+[System.Diagnostics.DebuggerDisplay("RegisterData: {Address}")]
 public partial class RegisterData : ReactiveObject
 {
     /// <summary>The current register value.</summary>

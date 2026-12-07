@@ -29,10 +29,7 @@ public sealed class TwinCatCommonLogicalTagSetupContractTests
             var store = new LogicalTagSqliteStore($"Data Source={databasePath};Pooling=False");
             using var concrete = new TwinCatLogicalTagClient(native, catalog, store);
             var group = new LogicalTagGroup("Process", "Process values");
-            var tag = new LogicalTag("Counter", ".Machine.Counter", "DINT", new LogicalTagOptions
-            {
-                GroupName = group.Name,
-            });
+            var tag = new LogicalTag("Counter", ".Machine.Counter", "DINT", new LogicalTagOptions { GroupName = group.Name, });
 
             await TUnitAssert.That(typeof(IManagedLogicalTagClient).IsAssignableFrom(concrete.GetType())).IsTrue();
             await concrete.InitializeStoreAsync(CancellationToken.None);
@@ -47,8 +44,8 @@ public sealed class TwinCatCommonLogicalTagSetupContractTests
             await TUnitAssert.That(storedGroups.Count).IsEqualTo(1);
 
             using var reader = new StringReader(
-                "Name;Address;DataType;GroupName;Description;Metadata;AccessMode;ScanIntervalMilliseconds\r\n" +
-                "Enabled;.Machine.Enabled;BOOL;Process;Enabled state;;ReadWrite;\r\n");
+                "Name;Address;DataType;GroupName;Description;Metadata;AccessMode;ScanIntervalMilliseconds\r\n"
+                + "Enabled;.Machine.Enabled;BOOL;Process;Enabled state;;ReadWrite;\r\n");
             var imported = await concrete.ImportCsvAsync(reader, ';', CancellationToken.None);
 #if NET8_0_OR_GREATER
             await using var writer = new StringWriter();

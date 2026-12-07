@@ -45,10 +45,10 @@ internal sealed class PerformanceCounter
     internal long TotalErrors { get; private set; }
 
     /// <summary>Records the response time of an operation and updates the total operation count.</summary>
-    /// <remarks>Only the most recent 100 response times are retained for analysis. This method is
-    /// thread-safe.</remarks>
     /// <param name="responseTime">The duration taken to complete the operation. Represents the response time to be
     /// recorded.</param>
+    /// <remarks>Only the most recent 100 response times are retained for analysis. This method is
+    /// thread-safe.</remarks>
     internal void RecordOperation(TimeSpan responseTime)
     {
         lock (_lock)
@@ -76,10 +76,10 @@ internal sealed class PerformanceCounter
     }
 
     /// <summary>Calculates the average number of operations performed per second since tracking began.</summary>
-    /// <remarks>This method is thread-safe. The returned value reflects the current rate based on the total
-    /// operations and elapsed time since the start of tracking.</remarks>
     /// <returns>The average operations per second as a double. Returns 0 if no time has elapsed since tracking
     /// started.</returns>
+    /// <remarks>This method is thread-safe. The returned value reflects the current rate based on the total
+    /// operations and elapsed time since the start of tracking.</remarks>
     internal double GetOperationsPerSecond()
     {
         lock (_lock)
@@ -90,11 +90,11 @@ internal sealed class PerformanceCounter
     }
 
     /// <summary>Calculates the average response time from the recorded response times.</summary>
-    /// <remarks>This method is thread-safe. The returned value reflects the current set of recorded response
-    /// times at the moment of invocation.</remarks>
     /// <returns>The average response time, in milliseconds, of all recorded responses. Returns 0 if no response times
     /// have been
     /// recorded.</returns>
+    /// <remarks>This method is thread-safe. The returned value reflects the current set of recorded response
+    /// times at the moment of invocation.</remarks>
     internal double GetAverageResponseTime()
     {
         lock (_lock)
@@ -104,10 +104,10 @@ internal sealed class PerformanceCounter
     }
 
     /// <summary>Calculates the error rate as the proportion of errors to total operations and errors.</summary>
-    /// <remarks>The error rate is computed as TotalErrors divided by the sum of TotalOperations and
-    /// TotalErrors. This method is thread-safe.</remarks>
     /// <returns>A double value representing the error rate. Returns 0 if there are no recorded operations or
     /// errors.</returns>
+    /// <remarks>The error rate is computed as TotalErrors divided by the sum of TotalOperations and
+    /// TotalErrors. This method is thread-safe.</remarks>
     internal double GetErrorRate()
     {
         lock (_lock)

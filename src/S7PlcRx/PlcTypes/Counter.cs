@@ -29,6 +29,7 @@ public static class Counter
     /// representing the value in the
     /// expected byte order.</param>
     /// <returns>A 16-bit unsigned integer represented by the first two bytes of the array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Reads an unsigned 16-bit value from bytes at an index.</summary>
@@ -36,6 +37,7 @@ public static class Counter
     /// <param name="start">The zero-based index in the array at which to begin reading bytes. Must be within
     /// the bounds of the array.</param>
     /// <returns>A 16-bit unsigned integer represented by the bytes at the specified position in the array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>
@@ -60,31 +62,32 @@ public static class Counter
     }
 
     /// <summary>Creates an unsigned 16-bit value from low and high bytes.</summary>
-    /// <remarks>The returned value is constructed by placing <paramref name="highValue"/> in the high-order
-    /// position and <paramref name="lowValue"/> in the low-order position. This is commonly used when converting from
-    /// little-endian byte representations.</remarks>
     /// <param name="lowValue">The low-order byte of the resulting 16-bit unsigned integer.</param>
     /// <param name="highValue">The high-order byte of the resulting 16-bit unsigned integer.</param>
     /// <returns>A 16-bit unsigned integer composed from the specified low and high bytes.</returns>
+    /// <remarks>The returned value is constructed by placing <paramref name="highValue"/> in the high-order
+    /// position and <paramref name="lowValue"/> in the low-order position. This is commonly used when converting from
+    /// little-endian byte representations.</remarks>
     public static ushort FromBytes(byte lowValue, byte highValue) => (ushort)((highValue << 8) | lowValue);
 
     /// <summary>Converts a byte array to an array of 16-bit unsigned integers.</summary>
-    /// <remarks>Each pair of bytes in the input array is interpreted as a single 16-bit unsigned integer. The
-    /// conversion uses the default byte order of the platform.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of 2.</param>
     /// <returns>An array of <see cref="ushort"/> values representing the converted data from the input byte
     /// array.</returns>
+    /// <remarks>Each pair of bytes in the input array is interpreted as a single 16-bit unsigned integer. The
+    /// conversion uses the default byte order of the platform.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts a read-only span of bytes to an array of 16-bit unsigned integers.</summary>
-    /// <remarks>Each pair of bytes in <paramref name="bytes"/> is interpreted as a single 16-bit unsigned
-    /// integer. If the length of <paramref name="bytes"/> is not a multiple of 2, any remaining bytes are
-    /// ignored.</remarks>
     /// <param name="bytes">A read-only span of bytes containing the data to convert. The length must be a
     /// multiple of 2.</param>
     /// <returns>An array of <see cref="ushort"/> values parsed from the specified byte span. The array length
     /// is half the length
     /// of <paramref name="bytes"/>.</returns>
+    /// <remarks>Each pair of bytes in <paramref name="bytes"/> is interpreted as a single 16-bit unsigned
+    /// integer. If the length of <paramref name="bytes"/> is not a multiple of 2, any remaining bytes are
+    /// ignored.</remarks>
     public static ushort[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 2;
@@ -100,14 +103,14 @@ public static class Counter
     }
 
     /// <summary>Writes an unsigned 16-bit value in big-endian order.</summary>
-    /// <remarks>This method encodes the value in big-endian format, with the most significant byte first.
-    /// This is consistent with the representation used by S7 types.</remarks>
     /// <param name="value">The 16-bit unsigned integer to write to the destination span.</param>
     /// <param name="destination">The span of bytes that receives the big-endian representation of the value.
     /// Must have a length of at least 2
     /// bytes.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="destination"/> is less than 2 bytes in
     /// length.</exception>
+    /// <remarks>This method encodes the value in big-endian format, with the most significant byte first.
+    /// This is consistent with the representation used by S7 types.</remarks>
     public static void ToSpan(ushort value, Span<byte> destination)
     {
         if (destination.Length < 2)
@@ -124,15 +127,15 @@ public static class Counter
     /// Copies the contents of a span of 16-bit unsigned integers into a span of bytes, encoding each value as two bytes
     /// in little-endian order.
     /// </summary>
-    /// <remarks>Each <see cref="ushort"/> value in <paramref name="values"/> is encoded as two bytes in
-    /// little-endian format and written sequentially to <paramref name="destination"/>. The method does not allocate
-    /// additional memory.</remarks>
     /// <param name="values">The read-only span of 16-bit unsigned integers to copy from.</param>
     /// <param name="destination">The span of bytes to copy the encoded values into. Must be at least twice
     /// the length of <paramref
     /// name="values"/>.</param>
     /// <exception cref="ArgumentException">Thrown when <paramref name="destination"/> is not large enough to
     /// hold the encoded bytes.</exception>
+    /// <remarks>Each <see cref="ushort"/> value in <paramref name="values"/> is encoded as two bytes in
+    /// little-endian format and written sequentially to <paramref name="destination"/>. The method does not allocate
+    /// additional memory.</remarks>
     public static void ToSpan(ReadOnlySpan<ushort> values, Span<byte> destination)
     {
         if (destination.Length < values.Length * TypeLengthInBytes)

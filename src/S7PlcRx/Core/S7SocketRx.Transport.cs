@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Core;
@@ -46,8 +47,9 @@ internal partial class S7SocketRx
     /// <param name="size">The s i z e value.</param>
     /// <param name="offset">The o ff s e t value.</param>
     /// <returns>The resulting value.</returns>
-    private int ReceiveRaw(Tag? tag, byte[] buffer, int size, int offset = 0)
-        => ReceiveCore(tag, buffer, size, offset, traceOperation: false);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private int ReceiveRaw(Tag? tag, byte[] buffer, int size, int offset = 0) =>
+        ReceiveCore(tag, buffer, size, offset, traceOperation: false);
 
     /// <summary>Stores the r ec ei ve co r e value.</summary>
     /// <param name="tag">The t a g value.</param>
@@ -87,8 +89,8 @@ internal partial class S7SocketRx
                 {
                     var result = buffer[S7ResponseReturnCodeOffset] == S7ReturnCodeSuccess ? Success : Failed;
                     Debug.WriteLine(
-                        $"{_timeProvider.GetUtcNow().LocalDateTime} Read Tag: {tag.Name} value: {tag.Value} {result} " +
-                        $"({received} bytes, {elapsed.TotalMilliseconds}ms)");
+                        $"{_timeProvider.GetUtcNow().LocalDateTime} Read Tag: {tag.Name} value: {tag.Value} {result} "
+                        + $"({received} bytes, {elapsed.TotalMilliseconds}ms)");
                 }
 
                 return received;
@@ -110,14 +112,14 @@ internal partial class S7SocketRx
     /// Attempts to establish and optimize a connection to a Siemens PLC using multiple TSAP profiles for maximum
     /// compatibility.
     /// </summary>
+    /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the
+    /// connection
+    /// is successfully established and initialized; otherwise, <see langword="false"/>.</returns>
     /// <remarks>This method tries several known TSAP profiles to improve the likelihood of connecting to
     /// different Siemens PLC models. It configures socket options for optimal performance and handles connection
     /// retries internally. If the connection cannot be established with any profile, the method returns <see
     /// langword="false"/>. This method is thread-safe and should not be called concurrently with other connection
     /// initialization methods.</remarks>
-    /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the
-    /// connection
-    /// is successfully established and initialized; otherwise, <see langword="false"/>.</returns>
     private async Task<bool> InitializeSiemensConnectionOptimizedAsync()
     {
         var lockTaken = false;
@@ -300,7 +302,7 @@ internal partial class S7SocketRx
             var total = 0;
             while (total < size)
             {
-                var receiveState = (socket, buffer, offset: offset + total, size: size - total);
+                var receiveState = (socket, buffer, Offset: offset + total, Size: size - total);
                 var received = await Task.Factory.FromAsync(
                     static (callback, state) =>
                     {
@@ -396,10 +398,6 @@ internal partial class S7SocketRx
 
 #else
     /// <summary>Performs an optimized handshake sequence using the modern socket API.</summary>
-    /// <remarks>This method sends and receives protocol-specific handshake messages to establish a
-    /// connection. If any step in the handshake fails, the method logs an error and returns <see langword="false"/>.
-    /// The method does not throw exceptions for handshake failures; instead, it returns <see langword="false"/> to
-    /// indicate failure.</remarks>
     /// <param name="socket">The connected socket used for the handshake.</param>
     /// <param name="receiveBuffer">
     /// A buffer used to receive handshake response data from the remote endpoint. Must be large enough to hold the
@@ -409,6 +407,10 @@ internal partial class S7SocketRx
     /// <returns>A task that represents the asynchronous operation. The task result is <see langword="true"/> if the
     /// handshake
     /// completes successfully; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>This method sends and receives protocol-specific handshake messages to establish a
+    /// connection. If any step in the handshake fails, the method logs an error and returns <see langword="false"/>.
+    /// The method does not throw exceptions for handshake failures; instead, it returns <see langword="false"/> to
+    /// indicate failure.</remarks>
     private async Task<bool> PerformOptimizedHandshakeModernAsync(
         Socket socket,
         byte[] receiveBuffer,

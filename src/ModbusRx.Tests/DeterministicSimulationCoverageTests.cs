@@ -153,42 +153,53 @@ public sealed class DeterministicSimulationCoverageTests
 
         await NativeAssert.That(
                 DataStoreExtensions.ReadHoldingRegistersOptimized(source, FirstAddress, ThreeValues))
+
             .IsEquivalentTo([FirstRegisterValue, SecondRegisterValue, ThirdRegisterValue]);
         await NativeAssert.That(DataStoreExtensions.ReadCoilsOptimized(source, FirstAddress, ThreeValues))
+
             .IsEquivalentTo([true, false, true]);
         await NativeAssert.That(
                 DataStoreExtensions.ReadInputRegistersOptimized(source, FirstAddress, SecondAddress))
+
             .IsEquivalentTo([FirstInputValue, SecondInputValue]);
         await NativeAssert.That(DataStoreExtensions.ReadInputsOptimized(source, FirstAddress, SecondAddress))
+
             .IsEquivalentTo([true, false]);
 
         DataStoreExtensions.BulkCopyHoldingRegisters(source, destination, FirstAddress, ThreeValues);
         DataStoreExtensions.BulkCopyCoils(source, destination, FirstAddress, ThreeValues);
         await NativeAssert.That(
                 DataStoreExtensions.CompareHoldingRegisters(source, destination, FirstAddress, ThreeValues))
+
             .IsTrue();
 
         destination.HoldingRegisters[SecondAddress] = DifferentRegisterValue;
         await NativeAssert.That(
                 DataStoreExtensions.CompareHoldingRegisters(source, destination, FirstAddress, ThreeValues))
+
             .IsFalse();
 
         DataStoreExtensions.ClearHoldingRegisters(source, FirstAddress, ThreeValues);
         DataStoreExtensions.ClearCoils(source, FirstAddress, ThreeValues);
         await NativeAssert.That(
                 DataStoreExtensions.ReadHoldingRegistersOptimized(source, FirstAddress, ThreeValues))
+
             .IsEquivalentTo([ZeroRegister, ZeroRegister, ZeroRegister]);
         await NativeAssert.That(DataStoreExtensions.ReadCoilsOptimized(source, FirstAddress, ThreeValues))
+
             .IsEquivalentTo([false, false, false]);
 
         await NativeAssert.That(
                 static () => DataStoreExtensions.ReadHoldingRegistersOptimized(null!, 0, 1))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyHoldingRegisters(source, null!, 0, 1))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyCoils(null!, destination, 0, 1))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -211,15 +222,14 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(ModbusDataExtensions.PackBooleans(null!)).IsEmpty();
         await NativeAssert.That(ModbusDataExtensions.UnpackBooleans(null!, 1)).IsEmpty();
         await NativeAssert.That(ModbusDataExtensions.UnpackBooleans([1], 0)).IsEmpty();
-        await NativeAssert.That(ModbusDataExtensions.FastEquals(packed, (byte[])packed.Clone())).IsTrue();
+        await NativeAssert.That(ModbusDataExtensions.FastEquals(packed, (byte[])packed.Clone()))
+            .IsTrue();
         await NativeAssert.That(ModbusDataExtensions.FastEquals(packed, [1])).IsFalse();
         await NativeAssert.That(ModbusDataExtensions.FastEquals(null!, null!)).IsTrue();
 
         var scalarBooleans = new[] { true };
-        await NativeAssert.That(ModbusDataExtensions.UnpackBooleans(
-                ModbusDataExtensions.PackBooleans(scalarBooleans),
-                scalarBooleans.Length))
-            .IsEquivalentTo(scalarBooleans);
+        var scalarRoundTrip = ModbusDataExtensions.UnpackBooleans(ModbusDataExtensions.PackBooleans(scalarBooleans), scalarBooleans.Length);
+        await NativeAssert.That(scalarRoundTrip).IsEquivalentTo(scalarBooleans);
 
         var vectorBytes = new byte[Vector<byte>.Count + VectorTailLength];
         for (var index = 0; index < vectorBytes.Length; index++)
@@ -231,8 +241,10 @@ public sealed class DeterministicSimulationCoverageTests
         vectorDifference[FirstAddress] = (byte)SecondAddress;
         var tailDifference = (byte[])vectorBytes.Clone();
         tailDifference[^1] = (byte)SecondAddress;
-        await NativeAssert.That(ModbusDataExtensions.FastEquals(vectorBytes, (byte[])vectorBytes.Clone())).IsTrue();
-        await NativeAssert.That(ModbusDataExtensions.FastEquals(vectorBytes, vectorDifference)).IsFalse();
+        await NativeAssert.That(ModbusDataExtensions.FastEquals(vectorBytes, (byte[])vectorBytes.Clone()))
+            .IsTrue();
+        await NativeAssert.That(ModbusDataExtensions.FastEquals(vectorBytes, vectorDifference))
+            .IsFalse();
         await NativeAssert.That(ModbusDataExtensions.FastEquals(vectorBytes, tailDifference)).IsFalse();
 
         foreach (var swapWords in new[] { false, true })
@@ -258,6 +270,7 @@ public sealed class DeterministicSimulationCoverageTests
                     [FirstAddress, SecondAddress, ThreeValues],
                     0,
                     false))
+
             .Throws<ArgumentException>();
     }
 
@@ -281,15 +294,18 @@ public sealed class DeterministicSimulationCoverageTests
 
         await NativeAssert.That(
                 provider.GenerateBooleanPattern(StoreSize, BooleanPattern.AllTrue))
+
             .IsEquivalentTo(Enumerable.Repeat(true, StoreSize));
         await NativeAssert.That(
                 provider.GenerateBooleanPattern(StoreSize, BooleanPattern.AllFalse))
+
             .IsEquivalentTo(Enumerable.Repeat(false, StoreSize));
         var alternating = provider.GenerateBooleanPattern(StoreSize, BooleanPattern.Alternating);
         await NativeAssert.That(alternating[0]).IsTrue();
         await NativeAssert.That(alternating[FirstAddress]).IsFalse();
         await NativeAssert.That(
                 provider.GenerateBooleanPattern(StoreSize, BooleanPattern.Random).Length)
+
             .IsEqualTo(StoreSize);
 
         await NativeAssert.That(() => provider.LoadTestPattern(null!, TestPattern.AllZeros))
@@ -317,6 +333,7 @@ public sealed class DeterministicSimulationCoverageTests
 
         await NativeAssert.That(
                 () => provider.Start(null!, dormantInterval, SimulationType.CountingUp))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -336,12 +353,14 @@ public sealed class DeterministicSimulationCoverageTests
                 {
                     await NativeAssert.That((float)decoded)
                         .IsEqualTo(expectedFloat)
+
                         .Because($"{sample.Value.GetType()} must round-trip with {byteOrder}.");
                 }
                 else
                 {
                     await NativeAssert.That(ValuesEqual(sample.Value, decoded))
                         .IsTrue()
+
                         .Because($"{sample.Value.GetType()} must round-trip with {byteOrder}.");
                 }
             }
@@ -354,6 +373,7 @@ public sealed class DeterministicSimulationCoverageTests
             ModbusByteOrder.BigEndian,
             ModbusDataArea.DiscreteInput);
         await NativeAssert.That((bool)ModbusTagCodec.Decode(boolTag, ModbusTagCodec.Encode(boolTag, true), 0))
+
             .IsTrue();
         await NativeAssert.That(
                 ValuesEqual(
@@ -362,6 +382,7 @@ public sealed class DeterministicSimulationCoverageTests
                         boolArrayTag,
                         ModbusTagCodec.Encode(boolArrayTag, CodecBooleanInputValues),
                         0)))
+
             .IsTrue();
     }
 
@@ -372,18 +393,21 @@ public sealed class DeterministicSimulationCoverageTests
     {
         await NativeAssert.That(
                 static () => ModbusTagCodec.ValidateType(ModbusDataArea.Coil, FirstAddress, typeof(int)))
+
             .Throws<NotSupportedException>();
         await NativeAssert.That(
                 static () => ModbusTagCodec.ValidateType(
                     ModbusDataArea.HoldingRegister,
                     FirstAddress,
                     typeof(decimal)))
+
             .Throws<NotSupportedException>();
         await NativeAssert.That(
                 static () => ModbusTagCodec.ValidateType(
                     ModbusDataArea.HoldingRegister,
                     FirstAddress,
                     typeof(int)))
+
             .Throws<ArgumentException>();
 
         var scalarTag = CreateCodecTag(FirstAddress, typeof(ushort), ModbusByteOrder.BigEndian);
@@ -472,6 +496,7 @@ public sealed class DeterministicSimulationCoverageTests
                     static () => [],
                     0,
                     FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => dataStore.ReadDataOptimized<RegisterCollection, ushort>(
@@ -479,6 +504,7 @@ public sealed class DeterministicSimulationCoverageTests
                     null!,
                     0,
                     FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => dataStore.ReadDataOptimized<RegisterCollection, ushort>(
@@ -486,15 +512,18 @@ public sealed class DeterministicSimulationCoverageTests
                     static () => [],
                     StoreSize,
                     FirstAddress))
+
             .Throws<InvalidModbusRequestException>();
         await NativeAssert.That(
                 () => dataStore.WriteDataOptimized([FirstRegisterValue], null!, 0))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => dataStore.WriteDataOptimized(
                     [FirstRegisterValue, SecondRegisterValue],
                     dataStore.HoldingRegisters,
                     StoreSize))
+
             .Throws<InvalidModbusRequestException>();
     }
 
@@ -518,37 +547,51 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(dataStore.CoilDiscretes[ThreeValues]).IsTrue();
         await NativeAssert.That(
                 static () => DataStoreExtensions.ReadInputRegistersOptimized(null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(static () => DataStoreExtensions.ReadCoilsOptimized(null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(static () => DataStoreExtensions.ReadInputsOptimized(null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => DataStoreExtensions.WriteHoldingRegistersOptimized(null!, 0, []))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(static () => DataStoreExtensions.WriteCoilsOptimized(null!, 0, []))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyHoldingRegisters(null!, dataStore, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyHoldingRegisters(dataStore, null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyCoils(null!, dataStore, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.BulkCopyCoils(dataStore, null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
-        await NativeAssert.That(static () => DataStoreExtensions.ClearHoldingRegisters(null!, 0, FirstAddress))
+        await NativeAssert.That(
+            static () => DataStoreExtensions.ClearHoldingRegisters(null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(static () => DataStoreExtensions.ClearCoils(null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.CompareHoldingRegisters(null!, dataStore, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 () => DataStoreExtensions.CompareHoldingRegisters(dataStore, null!, 0, FirstAddress))
+
             .Throws<ArgumentNullException>();
     }
 
@@ -568,11 +611,13 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(comparer.Equals(null, equal)).IsFalse();
         await NativeAssert.That(comparer.Equals(first, equal)).IsTrue();
         await NativeAssert.That(comparer.Equals(first, [FirstAddress])).IsFalse();
-        await NativeAssert.That(comparer.Equals(first, [FirstAddress, SecondAddress, FourPoints])).IsFalse();
+        await NativeAssert.That(comparer.Equals(first, [FirstAddress, SecondAddress, FourPoints]))
+            .IsFalse();
         await NativeAssert.That(comparer.GetHashCode(null!)).IsEqualTo(0);
 
         int[] sliceSource = [FirstAddress, SecondAddress, ThreeValues];
         await NativeAssert.That(SequenceExtensions.Slice(sliceSource, FirstAddress, TwoPoints))
+
             .IsEquivalentTo([SecondAddress, ThreeValues]);
         await NativeAssert.That(SequenceExtensions.Slice(sliceSource, 0, FirstAddress))
             .IsEquivalentTo([(int)FirstAddress]);
@@ -585,6 +630,7 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(() => SequenceExtensions.Slice(sliceSource, 0, -1))
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(() => SequenceExtensions.Slice(sliceSource, SecondAddress, TwoPoints))
+
             .Throws<ArgumentOutOfRangeException>();
 
         await AssertInvalidRequestConstructorsAsync();
@@ -595,7 +641,7 @@ public sealed class DeterministicSimulationCoverageTests
     [TUnit.Core.Test]
     public async Task BufferManager_RentCopyReturnAndDisposeAsync()
     {
-        using var manager = new ModbusBufferManager();
+        var manager = new ModbusBufferManager();
         var bytes = manager.RentByteBuffer(ByteBufferLength);
         var words = manager.RentUshortBuffer(SmallBufferLength);
         var bits = manager.RentBoolBuffer(SmallBufferLength);
@@ -615,36 +661,42 @@ public sealed class DeterministicSimulationCoverageTests
                     destination,
                     0,
                     StoreSize))
+
             .IsEqualTo(ThreeValues);
         await NativeAssert.That(destination)
             .IsEquivalentTo([SecondAddress, ThreeValues, SmallBufferLength]);
         await NativeAssert.That(
                 ModbusBufferManager.CopyData((int[]?)null!, 0, destination, 0, FirstAddress))
+
             .IsEqualTo(0);
         await NativeAssert.That(
                 ModbusBufferManager.CopyData([FirstAddress], SecondAddress, destination, 0, FirstAddress))
+
             .IsEqualTo(0);
         await NativeAssert.That(
                 ModbusBufferManager.CompareArrays((int[]?)null!, (int[]?)null!))
+
             .IsTrue();
         await NativeAssert.That(
                 ModbusBufferManager.CompareArrays(
                     [FirstAddress, SecondAddress],
                     [FirstAddress, SecondAddress]))
+
             .IsTrue();
         await NativeAssert.That(
                 ModbusBufferManager.CompareArrays(
                     [FirstAddress, SecondAddress],
                     [FirstAddress, ThreeValues]))
+
             .IsFalse();
         await NativeAssert.That(
                 ModbusBufferManager.CompareArrays([FirstAddress], [FirstAddress, SecondAddress]))
+
             .IsFalse();
 
         ModbusBufferManager.ClearArray(destination);
         ModbusBufferManager.ClearArray((int[]?)null!);
         await NativeAssert.That(destination).IsEquivalentTo(new int[ThreeValues]);
-
         manager.Dispose();
         manager.ReturnByteBuffer([], true);
         await NativeAssert.That(() => manager.RentByteBuffer(1)).Throws<ObjectDisposedException>();
@@ -680,6 +732,7 @@ public sealed class DeterministicSimulationCoverageTests
         registerCrc.CopyTo(registerResponse, registerData.Length);
         await NativeAssert.That(
                 OptimizedModbusMessageFactory.ParseReadHoldingRegistersResponse(registerResponse))
+
             .IsEquivalentTo([FramedRegisterOne, FramedRegisterTwo]);
 
         byte[] coilData =
@@ -695,6 +748,7 @@ public sealed class DeterministicSimulationCoverageTests
         coilData.CopyTo(coilResponse, 0);
         coilCrc.CopyTo(coilResponse, coilData.Length);
         await NativeAssert.That(OptimizedModbusMessageFactory.ParseReadCoilsResponse(coilResponse, NineCoils))
+
             .IsEquivalentTo([true, false, true, false, true, false, true, false, true]);
 
         var corrupted = (byte[])frames[0].Clone();
@@ -704,6 +758,7 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(
                 OptimizedModbusMessageFactory.ValidateMessageCrc(
                     [SlaveAddress, CoilResponseByteCount, RegisterResponseByteCount]))
+
             .IsFalse();
     }
 
@@ -717,18 +772,22 @@ public sealed class DeterministicSimulationCoverageTests
                     SlaveAddress,
                     0,
                     null!))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => OptimizedModbusMessageFactory.CreateWriteMultipleCoilsRequest(SlaveAddress, 0, null!))
+
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
                 static () => OptimizedModbusMessageFactory.ParseReadHoldingRegistersResponse(
                     [SlaveAddress, Modbus.ReadHoldingRegisters, CoilResponseByteCount, 0]))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(
                 static () => OptimizedModbusMessageFactory.ParseReadCoilsResponse(
                     [SlaveAddress, Modbus.ReadCoils, CoilResponseByteCount, SlaveAddress],
                     SlaveAddress))
+
             .Throws<ArgumentException>();
     }
 
@@ -753,6 +812,7 @@ public sealed class DeterministicSimulationCoverageTests
 
         var words = new ushort[SecondAddress];
         await NativeAssert.That(ModbusUtility.NetworkBytesToHostUInt16([0x12, 0x34, 0x56, 0x78], words))
+
             .IsEqualTo(SecondAddress);
         await NativeAssert.That(words)
             .IsEquivalentTo([FramedRegisterOne, FramedRegisterTwo]);
@@ -780,6 +840,7 @@ public sealed class DeterministicSimulationCoverageTests
         await NativeAssert.That(static () => ModbusUtility.NetworkBytesToHostUInt16([1]))
             .Throws<FormatException>();
         await NativeAssert.That(static () => ModbusUtility.WriteDouble(1, new ushort[3], false))
+
             .Throws<ArgumentException>();
         await NativeAssert.That(static () => ModbusUtility.ReadSingle(new ushort[1], false))
             .Throws<ArgumentException>();
@@ -821,7 +882,7 @@ public sealed class DeterministicSimulationCoverageTests
     /// <summary>Creates representative optimized RTU request frames.</summary>
     /// <returns>The created request frames.</returns>
     private static byte[][] CreateValidOptimizedFrames() =>
-    [
+        [
         OptimizedModbusMessageFactory.CreateReadHoldingRegistersRequest(
             SlaveAddress,
             SecondAddress,
@@ -852,7 +913,7 @@ public sealed class DeterministicSimulationCoverageTests
     /// <summary>Creates one request for every supported slave dispatch branch.</summary>
     /// <returns>The protocol requests.</returns>
     private static IModbusMessage[] CreateSlaveDispatchRequests() =>
-    [
+        [
         new ReadCoilsInputsRequest(Modbus.ReadCoils, SlaveAddress, 0, TwoPoints),
         new ReadCoilsInputsRequest(Modbus.ReadInputs, SlaveAddress, 0, TwoPoints),
         new ReadHoldingInputRegistersRequest(Modbus.ReadHoldingRegisters, SlaveAddress, 0, TwoPoints),
@@ -902,7 +963,7 @@ public sealed class DeterministicSimulationCoverageTests
     /// <summary>Creates representative supported register values and their point counts.</summary>
     /// <returns>The codec samples.</returns>
     private static (object Value, ushort Count)[] CreateRegisterCodecSamples() =>
-    [
+        [
         (FramedRegisterOne, FirstAddress),
         ((short)-FirstRegisterValue, FirstAddress),
         (ExpectedUInt32, TwoPoints),

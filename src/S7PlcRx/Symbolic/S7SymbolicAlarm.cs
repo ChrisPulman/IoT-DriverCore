@@ -14,6 +14,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>An alarm notification containing PLC metadata.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicAlarm: {Timestamp}")]
 public sealed class S7SymbolicAlarm
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicAlarm"/> class.</summary>

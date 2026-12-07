@@ -6,6 +6,7 @@ namespace IoT.Driver.Core;
 
 /// <summary>Associates an executor result with its original planner input index.</summary>
 /// <typeparam name="T">The executor result type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("TagIndexedResult: {InputIndex}")]
 public sealed class TagIndexedResult<T>
 {
     /// <summary>Initializes a new instance of the <see cref="TagIndexedResult{T}"/> class.</summary>

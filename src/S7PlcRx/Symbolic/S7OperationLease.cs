@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Symbolic;
 #else
@@ -19,8 +21,10 @@ internal sealed class S7OperationLease : IDisposable
     internal S7OperationLease(S7OperationGate gate) => _gate = gate;
 
     /// <summary>Returns the borrowed permit if this lease has not already been released.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Dispose() => Interlocked.Exchange(ref _gate, null)?.ReleaseAcquired();
 
     /// <summary>Returns the borrowed operation permit.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IDisposable.Dispose() => Dispose();
 }

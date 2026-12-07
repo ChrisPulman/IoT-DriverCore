@@ -32,8 +32,8 @@ public static class Program
             foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.*"))
             {
                 var name = Path.GetFileName(file);
-                if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
-                    name.Equals("snap7.dll", StringComparison.OrdinalIgnoreCase))
+                if (name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("snap7.dll", StringComparison.OrdinalIgnoreCase))
                 {
                     Trace.WriteLine($"  {name}");
                 }

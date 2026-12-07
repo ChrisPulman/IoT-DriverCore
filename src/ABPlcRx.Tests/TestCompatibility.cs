@@ -12,6 +12,7 @@ internal static class TestCompatibility
     /// <param name="task">The task to await.</param>
     /// <param name="timeout">The maximum wait interval.</param>
     /// <returns>The completed task result.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>completed != task</c>.</exception>
     internal static async Task<T> WaitAsync<T>(Task<T> task, TimeSpan timeout)
     {
         var completed = await Task.WhenAny(task, Task.Delay(timeout)).ConfigureAwait(false);

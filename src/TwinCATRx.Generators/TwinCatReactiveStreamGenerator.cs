@@ -148,10 +148,10 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
     private enum ApiSurface
     {
         /// <summary>The lean ReactiveUI.Primitives surface.</summary>
-        Lean,
+        Lean = 0,
 
         /// <summary>The System.Reactive-compatible surface.</summary>
-        Reactive,
+        Reactive = 1,
     }
 
     /// <summary>Initializes the incremental generator pipeline.</summary>

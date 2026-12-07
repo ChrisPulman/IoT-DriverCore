@@ -14,7 +14,7 @@ namespace IoT.Driver.ModbusRx.UnitTests;
 
 /// <summary>Deterministic connection-state coverage using loopback and deliberately absent serial ports.</summary>
 [TUnit.Core.NotInParallel]
-public sealed class ReactiveConnectionCoverageTests
+    public sealed class ReactiveConnectionCoverageTests
 {
     /// <summary>A serial port name that is deliberately absent.</summary>
     private const string MissingPort = "COM65535";
@@ -66,6 +66,7 @@ public sealed class ReactiveConnectionCoverageTests
         {
             using var subscription = Create.TcpIpMaster(IPAddress.Loopback.ToString(), port)
                 .Where(static state => state.Connected)
+
                 .Subscribe(_ => connected.TrySetResult(true));
             var completed = await Task.WhenAny(connected.Task, Task.Delay(ConnectionTimeout));
 
@@ -92,7 +93,9 @@ public sealed class ReactiveConnectionCoverageTests
                 Parity.None,
                 StopBits.One,
                 Handshake.None)
+
             .Skip(1)
+
             .FirstAsync();
         var ascii = await Create.SerialAsciiMaster(
                 MissingPort,
@@ -101,7 +104,9 @@ public sealed class ReactiveConnectionCoverageTests
                 Parity.None,
                 StopBits.One,
                 Handshake.None)
+
             .Skip(1)
+
             .FirstAsync();
 
         await NativeAssert.That(rtu.Connected).IsFalse();
@@ -116,7 +121,9 @@ public sealed class ReactiveConnectionCoverageTests
                         Parity.None,
                         StopBits.One,
                         Handshake.None)
-                    .FirstAsync())
+
+            .FirstAsync())
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
                 static async () => await Create.SerialAsciiMaster(
@@ -126,7 +133,9 @@ public sealed class ReactiveConnectionCoverageTests
                         Parity.None,
                         StopBits.One,
                         Handshake.None)
-                    .FirstAsync())
+
+            .FirstAsync())
+
             .Throws<ArgumentOutOfRangeException>();
     }
 
@@ -138,14 +147,19 @@ public sealed class ReactiveConnectionCoverageTests
         await NativeAssert.That(static () => Create.TcpIpSlave(string.Empty, 0, UnitId))
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => Create.TcpIpSlave(IPAddress.Loopback.ToString(), -1, UnitId))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => Create.TcpIpSlave(IPAddress.Loopback.ToString(), 0, 0))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => Create.UdpIpSlave(string.Empty, 0, UnitId))
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(static () => Create.UdpIpSlave(IPAddress.Loopback.ToString(), -1, UnitId))
+
             .Throws<ArgumentOutOfRangeException>();
-        await NativeAssert.That(static () => Create.UdpIpSlave(IPAddress.Loopback.ToString(), 0, InvalidUnitId))
+        await NativeAssert.That(
+            static () => Create.UdpIpSlave(IPAddress.Loopback.ToString(), 0, InvalidUnitId))
+
             .Throws<ArgumentOutOfRangeException>();
         await AssertSerialSlaveGuardsAsync(Create.SerialRtuSlave);
         await AssertSerialSlaveGuardsAsync(Create.SerialAsciiSlave);
@@ -237,9 +251,11 @@ public sealed class ReactiveConnectionCoverageTests
             .WaitAsync(ConnectionTimeout);
         var holdingRegisters = await Create.ReadHoldingRegistersCore(source, 0, UnitId, interval)
             .FirstAsync()
+
             .WaitAsync(ConnectionTimeout);
         var inputRegisters = await Create.ReadInputRegistersCore(source, 0, UnitId, interval)
             .FirstAsync()
+
             .WaitAsync(ConnectionTimeout);
 
         await NativeAssert.That(coils.Error).IsNull();
@@ -289,6 +305,7 @@ public sealed class ReactiveConnectionCoverageTests
                 Parity.None,
                 StopBits.One,
                 Handshake.None)
+
             .Subscribe(_ => emissions++);
         using var ascii = Create.SerialAsciiSlave(
                 MissingPort,
@@ -298,6 +315,7 @@ public sealed class ReactiveConnectionCoverageTests
                 Parity.None,
                 StopBits.One,
                 Handshake.None)
+
             .Subscribe(_ => emissions++);
 
         await Task.Delay(SerialPollDelay);
@@ -387,7 +405,9 @@ public sealed class ReactiveConnectionCoverageTests
                     Parity.None,
                     StopBits.One,
                     Handshake.None)
+
                 .Skip(1)
+
                 .FirstAsync();
             var ascii = await Create.SerialAsciiMaster(
                     InMemoryPort,
@@ -396,10 +416,13 @@ public sealed class ReactiveConnectionCoverageTests
                     Parity.None,
                     StopBits.One,
                     Handshake.None)
+
                 .Skip(1)
+
                 .FirstAsync();
             var networkFailure = await Create.SerialIpMaster(InMemoryPort, BaudRate)
                 .Where(static state => state.Error?.InnerException is not null)
+
                 .FirstAsync();
 
             await NativeAssert.That(rtu.Error?.InnerException).IsTypeOf<IOException>();
@@ -425,10 +448,19 @@ public sealed class ReactiveConnectionCoverageTests
         Func<string, byte, int, int, Parity, StopBits, Handshake, IObservable<ModbusSerialSlave>> factory)
     {
         await NativeAssert.That(
-                () => factory(string.Empty, UnitId, BaudRate, DataBits, Parity.None, StopBits.One, Handshake.None))
+                () => factory(
+            string.Empty,
+            UnitId,
+            BaudRate,
+            DataBits,
+            Parity.None,
+            StopBits.One,
+            Handshake.None))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
                 () => factory(MissingPort, 0, BaudRate, DataBits, Parity.None, StopBits.One, Handshake.None))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
                 () => factory(
@@ -439,9 +471,18 @@ public sealed class ReactiveConnectionCoverageTests
                     Parity.None,
                     StopBits.One,
                     Handshake.None))
+
             .Throws<ArgumentOutOfRangeException>();
         await NativeAssert.That(
-                factory(MissingPort, UnitId, BaudRate, DataBits, Parity.None, StopBits.One, Handshake.None))
+                factory(
+            MissingPort,
+            UnitId,
+            BaudRate,
+            DataBits,
+            Parity.None,
+            StopBits.One,
+            Handshake.None))
+
             .IsNotNull();
     }
 
@@ -457,9 +498,9 @@ public sealed class ReactiveConnectionCoverageTests
         var connected = new TaskCompletionSource<IModbusSerialMaster>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = source().Subscribe(state =>
-            _ = state.Connected &&
-                state.Master is not null &&
-                connected.TrySetResult(state.Master));
+            _ = state.Connected
+                && state.Master is not null
+                && connected.TrySetResult(state.Master));
 
         await NativeAssert.That(await connected.Task.WaitAsync(ConnectionTimeout)).IsNotNull();
     }

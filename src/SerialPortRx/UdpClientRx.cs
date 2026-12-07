@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -43,7 +45,7 @@ public class UdpClientRx : IReceiveBatchPortRx
     private CompositeDisposable _disposablePort = [];
 
     /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>The first unread byte in the reusable receive buffer.</summary>
     private int _bufferStart;
@@ -193,22 +195,26 @@ public class UdpClientRx : IReceiveBatchPortRx
     /// <summary>Connects the specified hostname.</summary>
     /// <param name="hostname">The hostname.</param>
     /// <param name="port">The port.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(string hostname, int port) =>
         _udpClient.Connect(hostname, port);
 
     /// <summary>Connects the specified addr.</summary>
     /// <param name="addr">The addr.</param>
     /// <param name="port">The port.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(IPAddress addr, int port) =>
         _udpClient.Connect(addr, port);
 
     /// <summary>Connects the specified end point.</summary>
     /// <param name="endPoint">The end point.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Connect(IPEndPoint endPoint) =>
         _udpClient.Connect(endPoint);
 
     /// <summary>Returns a UDP datagram asynchronously that was sent by a remote host.</summary>
     /// <returns>The task object representing the asynchronous operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<UdpReceiveResult> ReceiveAsync() => _udpClient.ReceiveAsync();
 
     /// <summary>Opens this instance.</summary>
@@ -226,6 +232,7 @@ public class UdpClientRx : IReceiveBatchPortRx
     }
 
     /// <summary>Closes this instance.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Close() => _disposablePort.Dispose();
 
     /// <summary>Writes the specified buffer.</summary>
@@ -246,6 +253,7 @@ public class UdpClientRx : IReceiveBatchPortRx
     /// <param name="bytes">The bytes.</param>
     /// <param name="endPoint">The end point.</param>
     /// <returns>A Task of int.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<int> SendAsync(byte[] dataGram, int bytes, IPEndPoint endPoint) =>
         _udpClient.SendAsync(dataGram, bytes, endPoint);
 
@@ -310,25 +318,26 @@ public class UdpClientRx : IReceiveBatchPortRx
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0)
         {
             return;
         }
 
-        if (disposing)
+        if (!disposing)
         {
-            _bytesReceived.Dispose();
-            _dataReceived.Dispose();
-            _dataChunks.Dispose();
-            _udpClient.Dispose();
-            _disposablePort.Dispose();
+            return;
         }
 
-        _disposedValue = true;
+        _bytesReceived.Dispose();
+        _dataReceived.Dispose();
+        _dataChunks.Dispose();
+        _udpClient.Dispose();
+        _disposablePort.Dispose();
     }
 
     /// <summary>Creates the connection observable that drives the UDP receive loop.</summary>
     /// <returns>An observable that signals when the receive loop has started.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<Unit> Connect() =>
         Observable.CreateWithState<Unit, UdpClientRx>(this, static (owner, observer) => owner.ConnectCore(observer));
 

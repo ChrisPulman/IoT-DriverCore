@@ -18,6 +18,7 @@ namespace IoT.Driver.ModbusRx.Data;
 #endif
 
 /// <summary>Collection of 16 bit registers.</summary>
+[System.Diagnostics.DebuggerDisplay("RegisterCollection: {ByteCount}")]
 public class RegisterCollection : Collection<ushort>, IDataCollection
 {
     /// <summary>Initializes a new instance of the <see cref="RegisterCollection" /> class.</summary>

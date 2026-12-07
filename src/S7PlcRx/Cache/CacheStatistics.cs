@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Cache;
 /// <remarks>Use this class to monitor cache usage patterns and effectiveness. The statistics can help identify
 /// cache performance issues or guide tuning decisions. All values represent a snapshot at the time the object is
 /// created or updated; they do not update automatically.</remarks>
+[System.Diagnostics.DebuggerDisplay("CacheStatistics: {TotalEntries}")]
 public sealed class CacheStatistics
 {
     /// <summary>Gets or sets the total number of cached entries.</summary>

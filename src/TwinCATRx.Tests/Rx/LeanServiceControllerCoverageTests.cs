@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.ComponentModel;
-using System.Reflection;
 using System.ServiceProcess;
 #if !NETFRAMEWORK
 using System.Runtime.Versioning;
@@ -35,11 +34,7 @@ public class LeanServiceControllerCoverageTests
     [Test]
     public async Task Composed_Service_Runtime_Covers_Commands_And_PollingAsync()
     {
-        var runtime = new FakeServiceControllerRuntime
-        {
-            CanStop = true,
-            Status = ServiceControllerStatus.Running,
-        };
+        var runtime = new FakeServiceControllerRuntime { CanStop = true, Status = ServiceControllerStatus.Running, };
         var ticks = new ManualObservable<long>();
         using var controller = new ObservableServiceController(runtime, ticks);
         var statuses = new RecordingObserver<ServiceControllerStatus>();
@@ -118,12 +113,7 @@ public class LeanServiceControllerCoverageTests
         using var allowStatusRead = new ManualResetEventSlim();
         using var disposalTaskStarted = new ManualResetEventSlim();
         var expectedError = new InvalidOperationException("service disposed during status read");
-        var runtime = new FakeServiceControllerRuntime
-        {
-            AllowStatusRead = allowStatusRead,
-            StatusError = expectedError,
-            StatusReadEntered = statusReadEntered,
-        };
+        var runtime = new FakeServiceControllerRuntime { AllowStatusRead = allowStatusRead, StatusError = expectedError, StatusReadEntered = statusReadEntered, };
         var ticks = new ManualObservable<long>();
         using var controller = new ObservableServiceController(runtime, ticks);
         var statuses = new RecordingObserver<ServiceControllerStatus>();
@@ -201,6 +191,7 @@ public class LeanServiceControllerCoverageTests
     /// <summary>Starts blocking polling on a dedicated thread.</summary>
     /// <param name="ticks">The polling triggers.</param>
     /// <returns>The polling operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task StartPolling(ManualObservable<long> ticks) =>
         Task.Factory.StartNew(
             static state => ((ManualObservable<long>)state!).Emit(0),
@@ -213,6 +204,7 @@ public class LeanServiceControllerCoverageTests
     /// <param name="dispose">The disposal operation.</param>
     /// <param name="started">The operation entry callback.</param>
     /// <returns>A task that completes when disposal finishes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task StartDisposal(Action dispose, Action started) =>
         Task.Factory.StartNew(
             static state =>
@@ -229,11 +221,8 @@ public class LeanServiceControllerCoverageTests
     /// <summary>Replaces the wrapped controller for null-state branch validation.</summary>
     /// <param name="controller">The observable wrapper.</param>
     /// <param name="service">The replacement service.</param>
-    private static void SetWrappedService(ObservableServiceController controller, ServiceController? service) =>
-        (typeof(ObservableServiceController)
-            .GetField("_serviceController", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(typeof(ObservableServiceController).FullName, "_serviceController"))
-            .SetValue(controller, service);
+    private static void SetWrappedService(ObservableServiceController controller, IServiceControllerRuntime? service) =>
+        controller.WrappedRuntime = service;
 
     /// <summary>Test wrapper that exposes the protected disposal overload.</summary>
     private sealed class TestObservableServiceController : ObservableServiceController
@@ -248,6 +237,7 @@ public class LeanServiceControllerCoverageTests
 
         /// <summary>Invokes the protected disposal path.</summary>
         /// <param name="disposing">Whether managed resources should be disposed.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void ExposeDispose(bool disposing) => Dispose(disposing);
     }
 
@@ -312,6 +302,7 @@ public class LeanServiceControllerCoverageTests
         public List<ServiceControllerStatus> WaitedStatuses { get; } = [];
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Disposed?.Invoke(this, EventArgs.Empty);
 
         /// <inheritdoc/>
@@ -327,6 +318,7 @@ public class LeanServiceControllerCoverageTests
         }
 
         /// <summary>Raises the disposed event.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void RaiseDisposed() => Dispose();
 
         /// <inheritdoc/>
@@ -344,12 +336,13 @@ public class LeanServiceControllerCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void WaitForStatus(ServiceControllerStatus status) => WaitedStatuses.Add(status);
     }
 
     /// <summary>Deterministic service source.</summary>
-    /// <remarks>Initializes a new instance of the <see cref="FakeServiceControllerSource"/> class.</remarks>
     /// <param name="service">The service to enumerate.</param>
+    /// <remarks>Initializes a new instance of the <see cref="FakeServiceControllerSource"/> class.</remarks>
     private sealed class FakeServiceControllerSource(IServiceControllerRuntime service) : IServiceControllerSource
     {
         /// <inheritdoc/>
@@ -389,12 +382,13 @@ public class LeanServiceControllerCoverageTests
         }
 
         /// <summary>Removes one observer.</summary>
-        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         /// <param name="observers">The observer collection.</param>
         /// <param name="observer">The observer to remove.</param>
+        /// <remarks>Initializes a new instance of the <see cref="Subscription"/> class.</remarks>
         private sealed class Subscription(List<IObserver<T>> observers, IObserver<T> observer) : IDisposable
         {
             /// <inheritdoc/>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             public void Dispose() => _ = observers.Remove(observer);
         }
     }
@@ -416,9 +410,11 @@ public class LeanServiceControllerCoverageTests
         public void OnCompleted() => Completed = true;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Errors.Add(error);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 }

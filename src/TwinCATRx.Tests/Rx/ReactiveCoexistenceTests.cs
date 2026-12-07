@@ -24,6 +24,7 @@ public class ReactiveCoexistenceTests
 
     /// <summary>Verifies both public API surfaces can be referenced without namespace collisions.</summary>
     /// <returns>The test task.</returns>
+    /// <exception cref="MissingMemberException">Thrown when <c>typeof(LeanClient).GetProperty(nameof(LeanClient.InitializeComplete))</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task Lean_And_Reactive_Apis_CoexistAsync()
     {
@@ -57,13 +58,15 @@ public class ReactiveCoexistenceTests
         foreach (var method in typeof(ReactiveCoreExtensions).GetMethods())
         {
             var parameters = method.GetParameters();
-            if (method.Name == nameof(ReactiveCoreExtensions.OnErrorRetry) &&
-                parameters.Length == SchedulerOverloadParameterCount &&
-                parameters[SchedulerParameterIndex].ParameterType == typeof(IScheduler))
+            if (method.Name != nameof(ReactiveCoreExtensions.OnErrorRetry)
+                || parameters.Length != SchedulerOverloadParameterCount
+                || parameters[SchedulerParameterIndex].ParameterType != typeof(IScheduler))
             {
-                schedulerParameter = parameters[SchedulerParameterIndex].ParameterType;
-                break;
+                continue;
             }
+
+            schedulerParameter = parameters[SchedulerParameterIndex].ParameterType;
+            break;
         }
 
         await TUnitAssert.That(schedulerParameter).IsEqualTo(typeof(IScheduler));
@@ -71,6 +74,7 @@ public class ReactiveCoexistenceTests
 
     /// <summary>Verifies Reactive attributes generate members against Reactive namespaces.</summary>
     /// <returns>The test task.</returns>
+    /// <exception cref="MissingMethodException">The generated binding method cannot be found.</exception>
     [Test]
     public async Task Reactive_Source_Generator_Emits_Reactive_SurfaceAsync()
     {

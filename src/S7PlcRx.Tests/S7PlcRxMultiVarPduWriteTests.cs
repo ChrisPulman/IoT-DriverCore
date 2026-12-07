@@ -52,12 +52,7 @@ public class S7PlcRxMultiVarPduWriteTests
             .Timeout(TimeSpan.FromSeconds(ConnectionTimeoutSeconds))
             .FirstAsync();
 
-        await AdvancedExtensions.ValueBatchAsync(plc, new Dictionary<string, ushort>
-        {
-            ["W0"] = FirstValue,
-            ["W1"] = SecondValue,
-            ["W2"] = ThirdValue,
-        });
+        await AdvancedExtensions.ValueBatchAsync(plc, new Dictionary<string, ushort> { ["W0"] = FirstValue, ["W1"] = SecondValue, ["W2"] = ThirdValue, });
 
         var values = await AdvancedExtensions.ValueBatchAsync(plc, default(ushort), "W0", "W1", "W2");
 

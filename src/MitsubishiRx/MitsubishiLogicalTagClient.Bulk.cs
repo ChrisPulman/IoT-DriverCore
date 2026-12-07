@@ -15,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Composes grouped logical-tag transfer helpers with Mitsubishi protocol transports.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiLogicalTagClient: {ToString(),nq}")]
 public sealed partial class MitsubishiLogicalTagClient
 {
     /// <summary>Groups planned ranges by memory area while preserving their first-seen order.</summary>
@@ -70,7 +71,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <returns>The caller-ordered requests.</returns>
     private static BulkWordRequest[] GetOrderedRangeRequests(
         IReadOnlyList<TagTransferRange> ranges,
-        IReadOnlyList<BulkWordRequest> requests)
+        List<BulkWordRequest> requests)
     {
         var rangeRequests = new List<BulkWordRequest>();
         foreach (var range in ranges)
@@ -89,6 +90,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="requests">The range requests.</param>
     /// <param name="offset">The range start offset.</param>
     /// <returns>The request at the range start.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static BulkWordRequest GetRangeStartRequest(
         IReadOnlyList<BulkWordRequest> requests,
         long offset)
@@ -110,7 +112,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="count">The request count.</param>
     /// <returns>The copied chunk.</returns>
     private static BulkWordRequest[] CopyRequestChunk(
-        IReadOnlyList<BulkWordRequest> requests,
+        BulkWordRequest[] requests,
         int offset,
         int count)
     {
@@ -146,7 +148,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when every group has been read.</returns>
     private async Task ExecuteBulkReadsAsync(
-        IReadOnlyList<BulkWordRequest> requests,
+        List<BulkWordRequest> requests,
         TagOperationResult<LogicalTagValue>[] results,
         CancellationToken cancellationToken)
     {
@@ -266,13 +268,13 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when every chunk has been read.</returns>
     private async Task ExecuteRandomReadsAsync(
-        IReadOnlyList<BulkWordRequest> requests,
+        BulkWordRequest[] requests,
         TagOperationResult<LogicalTagValue>[] results,
         CancellationToken cancellationToken)
     {
-        for (var offset = 0; offset < requests.Count; offset += MaximumRandomWordCount)
+        for (var offset = 0; offset < requests.Length; offset += MaximumRandomWordCount)
         {
-            var count = Math.Min(MaximumRandomWordCount, requests.Count - offset);
+            var count = Math.Min(MaximumRandomWordCount, requests.Length - offset);
             var chunk = CopyRequestChunk(requests, offset, count);
             try
             {
@@ -334,7 +336,7 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when every group has been written.</returns>
     private async Task ExecuteBulkWritesAsync(
-        IReadOnlyList<BulkWordRequest> requests,
+        List<BulkWordRequest> requests,
         TagOperationResult<LogicalTagValue>[] results,
         CancellationToken cancellationToken)
     {
@@ -445,13 +447,13 @@ public sealed partial class MitsubishiLogicalTagClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when every chunk has been written.</returns>
     private async Task ExecuteRandomWritesAsync(
-        IReadOnlyList<BulkWordRequest> requests,
+        BulkWordRequest[] requests,
         TagOperationResult<LogicalTagValue>[] results,
         CancellationToken cancellationToken)
     {
-        for (var offset = 0; offset < requests.Count; offset += MaximumRandomWordCount)
+        for (var offset = 0; offset < requests.Length; offset += MaximumRandomWordCount)
         {
-            var count = Math.Min(MaximumRandomWordCount, requests.Count - offset);
+            var count = Math.Min(MaximumRandomWordCount, requests.Length - offset);
             var chunk = CopyRequestChunk(requests, offset, count);
             try
             {

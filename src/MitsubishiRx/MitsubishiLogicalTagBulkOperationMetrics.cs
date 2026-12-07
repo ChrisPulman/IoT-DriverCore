@@ -13,11 +13,13 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Provides immutable deterministic snapshots of logical-tag bulk planning and protocol dispatch activity.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiLogicalTagBulkOperationMetrics: {Read}")]
 public sealed class MitsubishiLogicalTagBulkOperationMetrics
 {
     /// <summary>Initializes a new instance of the <see cref="MitsubishiLogicalTagBulkOperationMetrics"/> class.</summary>
     /// <param name="read">The read planning and dispatch snapshot.</param>
     /// <param name="write">The write planning and dispatch snapshot.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>read</c> is <see langword="null"/>.</exception>
     public MitsubishiLogicalTagBulkOperationMetrics(
         MitsubishiLogicalTagBulkDirectionMetrics read,
         MitsubishiLogicalTagBulkDirectionMetrics write)

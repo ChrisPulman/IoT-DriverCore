@@ -13,6 +13,7 @@ namespace IoT.Driver.MitsubishiRx;
 #endif
 
 /// <summary>Provides an immutable deterministic snapshot for one bulk transfer direction.</summary>
+[System.Diagnostics.DebuggerDisplay("MitsubishiLogicalTagBulkDirectionMetrics: {PlanCount}")]
 public sealed class MitsubishiLogicalTagBulkDirectionMetrics
 {
     /// <summary>Initializes a new instance of the <see cref="MitsubishiLogicalTagBulkDirectionMetrics"/> class.</summary>

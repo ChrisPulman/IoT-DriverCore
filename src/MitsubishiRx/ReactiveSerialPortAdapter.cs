@@ -86,15 +86,19 @@ internal sealed class ReactiveSerialPortAdapter : IDisposable
 
     /// <summary>Executes the OpenAsync operation.</summary>
     /// <returns>The OpenAsync operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task OpenAsync() => _serialPort.OpenAsync();
 
     /// <summary>Executes the Close operation.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void Close() => _serialPort.Close();
 
     /// <summary>Executes the DiscardInBuffer operation.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void DiscardInBuffer() => _serialPort.DiscardInBuffer();
 
     /// <summary>Executes the DiscardOutBuffer operation.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void DiscardOutBuffer() => _serialPort.DiscardOutBuffer();
 
     /// <summary>Executes the Write operation.</summary>
@@ -113,6 +117,7 @@ internal sealed class ReactiveSerialPortAdapter : IDisposable
     /// <param name="offset">The offset parameter.</param>
     /// <param name="count">The count parameter.</param>
     /// <returns>The ReadAsync operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal Task<int> ReadAsync(byte[] buffer, int offset, int count) =>
         _serialPort.ReadAsync(buffer, offset, count);
 }

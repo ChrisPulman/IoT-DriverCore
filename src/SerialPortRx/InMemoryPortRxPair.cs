@@ -12,13 +12,14 @@ namespace IoT.Driver.Serial;
 /// Owns two deterministic, connected <see cref="SerialPortRx"/> instances that exercise the normal serial wrapper
 /// without requiring physical or virtual serial hardware.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("InMemoryPortRxPair: {First}")]
 public sealed class InMemoryPortRxPair : IDisposable
 {
     /// <summary>The shared duplex byte link.</summary>
     private readonly InMemorySerialLink _link = new();
 
     /// <summary>Tracks whether the pair has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="InMemoryPortRxPair"/> class.</summary>
     public InMemoryPortRxPair()
@@ -32,15 +33,9 @@ public sealed class InMemoryPortRxPair : IDisposable
     public InMemoryPortRxPair(string firstPortName, string secondPortName)
     {
         First = new(
-            owner => new InMemorySerialPortConnection(_link, 0, owner.Encoding, owner.NewLine, owner.ReadTimeout))
-        {
-            PortName = firstPortName,
-        };
+            owner => new InMemorySerialPortConnection(_link, 0, owner.Encoding, owner.NewLine, owner.ReadTimeout)) { PortName = firstPortName, };
         Second = new(
-            owner => new InMemorySerialPortConnection(_link, 1, owner.Encoding, owner.NewLine, owner.ReadTimeout))
-        {
-            PortName = secondPortName,
-        };
+            owner => new InMemorySerialPortConnection(_link, 1, owner.Encoding, owner.NewLine, owner.ReadTimeout)) { PortName = secondPortName, };
     }
 
     /// <summary>Gets the first connected serial endpoint.</summary>
@@ -68,13 +63,12 @@ public sealed class InMemoryPortRxPair : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         First.Dispose();
         Second.Dispose();
-        _disposed = true;
     }
 }

@@ -490,10 +490,7 @@ public sealed partial class CoreProtocolCoverageTests
         const int nodeIdentifierMaximum = 255;
 
         await Assert.That(CaptureException<ArgumentException>(static () => _ = CreateSerialOptions(" "))).IsNotNull();
-        var invalidProtocolOptions = new OmronSerialOptions("COM1")
-        {
-            Protocol = (OmronSerialProtocol)invalidProtocolValue,
-        };
+        var invalidProtocolOptions = new OmronSerialOptions("COM1") { Protocol = (OmronSerialProtocol)invalidProtocolValue, };
         var invalidUnitOptions = new OmronSerialOptions("COM1") { HostLinkUnitNumber = invalidHostLinkUnitNumber };
         var invalidResponseWaitOptions = new OmronSerialOptions("COM1") { ResponseWaitTime = invalidResponseWaitTime };
         var invalidLowDataBitsOptions = new OmronSerialOptions("COM1") { DataBits = invalidLowDataBits };
@@ -548,11 +545,11 @@ public sealed partial class CoreProtocolCoverageTests
     {
         await Assert.That(OmronPLCConnectionMetadata.ValidateRemoteHost(LoopbackHost)).IsEqualTo(LoopbackHost);
         OmronPLCConnectionMetadata.ValidatePort(ConnectionMethod.Serial, 0);
-        var modelsAreClassified = OmronPLCConnectionMetadata.GetPLCType(ControllerModel) == PlcType.C_Series &&
-            OmronPLCConnectionMetadata.GetPLCType("NJ501-1300") == PlcType.NJ501;
+        var modelsAreClassified = OmronPLCConnectionMetadata.GetPLCType(ControllerModel) == PlcType.C_Series
+            && OmronPLCConnectionMetadata.GetPLCType("NJ501-1300") == PlcType.NJ501;
         var extendedSeriesModel = OmronPLCConnectionMetadata.GetPLCType("NY532-5400");
-        var remainingModelsAreClassified = extendedSeriesModel == PlcType.NJ_NX_NY_Series &&
-            OmronPLCConnectionMetadata.GetPLCType("UNKNOWN") == PlcType.Unknown;
+        var remainingModelsAreClassified = extendedSeriesModel == PlcType.NJ_NX_NY_Series
+            && OmronPLCConnectionMetadata.GetPLCType("UNKNOWN") == PlcType.Unknown;
         await Assert.That(modelsAreClassified && remainingModelsAreClassified).IsTrue();
     }
 

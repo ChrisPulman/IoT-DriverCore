@@ -23,6 +23,7 @@ namespace IoT.Driver.TwinCATRx;
 /// Provides a deterministic, production-usable ADS simulator for applications that need to run without a TwinCAT
 /// runtime or physical PLC.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("InMemoryAdsClient: {Code}")]
 public sealed class InMemoryAdsClient : IRxTcAdsClient
 {
     /// <summary>Publishes generated symbol descriptions.</summary>
@@ -199,13 +200,14 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     }
 
     /// <summary>Reconnects with the latest settings while preserving registered symbols and queued faults.</summary>
+    /// <exception cref="InvalidOperationException">Thrown when <c>Settings</c> is <see langword="null"/>.</exception>
     [RequiresUnreferencedCode("Maintains compatibility with IRxTcAdsClient; the simulator itself does not emit code.")]
     [RequiresDynamicCode("Maintains compatibility with IRxTcAdsClient; the simulator itself does not emit code.")]
     public void Reconnect()
     {
         ThrowIfDisposed();
-        var settings = Settings ??
-            throw new InvalidOperationException("The in-memory ADS client has not been connected before.");
+        var settings = Settings
+            ?? throw new InvalidOperationException("The in-memory ADS client has not been connected before.");
         Disconnect();
         Connect(settings);
     }
@@ -285,6 +287,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="operation">The operation that will consume the failure.</param>
     /// <param name="error">The error to publish.</param>
     /// <returns>This simulator for fluent setup.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>error is null</c>.</exception>
     public InMemoryAdsClient QueueFault(InMemoryAdsOperation operation, Exception error)
     {
 #if NET
@@ -322,12 +325,15 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable) => Read(variable, null, null);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, string? id) => Read(variable, null, id);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, int? arrayLength) => Read(variable, arrayLength, null);
 
     /// <inheritdoc/>
@@ -396,11 +402,13 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
 
     /// <summary>Reads several symbols in request order.</summary>
     /// <param name="variables">The variables to read.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void ReadMany(IEnumerable<string> variables) => ReadMany(variables, null);
 
     /// <summary>Reads several symbols in request order.</summary>
     /// <param name="variables">The variables to read.</param>
     /// <param name="correlationPrefix">The correlation prefix.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>variables is null</c>.</exception>
     public void ReadMany(IEnumerable<string> variables, string? correlationPrefix)
     {
 #if NET
@@ -424,6 +432,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="name">The symbol name.</param>
     /// <param name="value">The initial value.</param>
     /// <returns>This simulator for fluent setup.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public InMemoryAdsClient RegisterSymbol(string name, object? value) =>
         RegisterSymbol(name, value, value?.GetType() ?? typeof(object), -1, isReadable: true, isWritable: true);
 
@@ -432,6 +441,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="value">The initial value.</param>
     /// <param name="dataType">The declared type.</param>
     /// <returns>This simulator for fluent setup.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public InMemoryAdsClient RegisterSymbol(string name, object? value, Type dataType) =>
         RegisterSymbol(name, value, dataType, -1, isReadable: true, isWritable: true);
 
@@ -478,6 +488,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="name">The root symbol name.</param>
     /// <param name="value">The structure value.</param>
     /// <returns>This simulator for fluent setup.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public InMemoryAdsClient RegisterStructure<T>(string name, T value)
         where T : class =>
         RegisterStructure(name, value, isReadable: true, isWritable: true);
@@ -489,6 +500,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="isReadable">Whether reads are permitted.</param>
     /// <param name="isWritable">Whether writes are permitted.</param>
     /// <returns>This simulator for fluent setup.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value is null</c>.</exception>
     public InMemoryAdsClient RegisterStructure<T>(
         string name,
         T value,
@@ -526,6 +538,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <summary>Updates a symbol as if its value changed in the simulated PLC.</summary>
     /// <param name="variable">The variable to update.</param>
     /// <param name="value">The new value.</param>
+    /// <exception cref="KeyNotFoundException">Thrown when <c>!_symbols.TryGetValue(checkedVariable, out symbol!)</c>.</exception>
     public void SetValue(string variable, object? value)
     {
         ThrowIfDisposed();
@@ -572,6 +585,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Write(string variable, object value) => Write(variable, value, null);
 
     /// <inheritdoc/>
@@ -624,11 +638,13 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
 
     /// <summary>Writes several symbols in enumeration order.</summary>
     /// <param name="values">The variable/value pairs to write.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void WriteMany(IEnumerable<KeyValuePair<string, object>> values) => WriteMany(values, null);
 
     /// <summary>Writes several symbols in enumeration order.</summary>
     /// <param name="values">The variable/value pairs to write.</param>
     /// <param name="correlationPrefix">The correlation prefix.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>values is null</c>.</exception>
     public void WriteMany(IEnumerable<KeyValuePair<string, object>> values, string? correlationPrefix)
     {
 #if NET
@@ -665,6 +681,60 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
         _ = Interlocked.Exchange(ref _notificationPublications, 0);
     }
 
+    /// <summary>Publishes one simulator error.</summary>
+    /// <param name="error">The error.</param>
+    internal void ReportError(Exception error)
+    {
+        if (IsDisposed)
+        {
+            return;
+        }
+
+        _errors.OnNext(error);
+    }
+
+    /// <summary>Converts one assigned value to the symbol's declared type.</summary>
+    /// <param name="symbol">The destination symbol.</param>
+    /// <param name="value">The assigned value.</param>
+    /// <returns>The compatible value.</returns>
+    /// <exception cref="InvalidCastException">Thrown when <c>value is null</c>.</exception>
+    private static object? ConvertValue(InMemoryAdsSymbol symbol, object? value)
+    {
+        if (value is null)
+        {
+            if (!symbol.DataType.IsValueType || Nullable.GetUnderlyingType(symbol.DataType) is not null)
+            {
+                return null;
+            }
+
+            throw new InvalidCastException($"ADS symbol '{symbol.Name}' does not accept null values.");
+        }
+
+        if (symbol.DataType.IsInstanceOfType(value))
+        {
+            return CloneValue(value);
+        }
+
+        var destination = Nullable.GetUnderlyingType(symbol.DataType) ?? symbol.DataType;
+        if (destination.IsEnum)
+        {
+            return value is string text
+                ? Enum.Parse(destination, text, ignoreCase: true)
+                : Enum.ToObject(destination, value);
+        }
+
+        try
+        {
+            return Convert.ChangeType(value, destination, CultureInfo.InvariantCulture);
+        }
+        catch (Exception error) when (error is InvalidCastException or FormatException or OverflowException)
+        {
+            throw new InvalidCastException(
+                $"Value for ADS symbol '{symbol.Name}' cannot be converted to {symbol.DataType.FullName}.",
+                error);
+        }
+    }
+
     /// <summary>Clones array values to keep simulator storage isolated from callers.</summary>
     /// <param name="value">The value to clone when needed.</param>
     /// <returns>The stored value.</returns>
@@ -694,6 +764,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="value">The text.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The normalized text.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(value)</c>.</exception>
     private static string Required(string value, string parameterName)
     {
 #if NET
@@ -727,6 +798,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     /// <param name="value">The symbol value.</param>
     /// <param name="requestedLength">The requested length.</param>
     /// <returns>The published value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>requestedLength &lt;= 0</c>.</exception>
     private static object? SliceValue(object? value, int? requestedLength)
     {
         if (requestedLength is null)
@@ -768,47 +840,6 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
             }
 
             return descriptions;
-        }
-    }
-
-    /// <summary>Converts one assigned value to the symbol's declared type.</summary>
-    /// <param name="symbol">The destination symbol.</param>
-    /// <param name="value">The assigned value.</param>
-    /// <returns>The compatible value.</returns>
-    private object? ConvertValue(InMemoryAdsSymbol symbol, object? value)
-    {
-        if (value is null)
-        {
-            if (!symbol.DataType.IsValueType || Nullable.GetUnderlyingType(symbol.DataType) is not null)
-            {
-                return null;
-            }
-
-            throw new InvalidCastException($"ADS symbol '{symbol.Name}' does not accept null values.");
-        }
-
-        if (symbol.DataType.IsInstanceOfType(value))
-        {
-            return CloneValue(value);
-        }
-
-        var destination = Nullable.GetUnderlyingType(symbol.DataType) ?? symbol.DataType;
-        if (destination.IsEnum)
-        {
-            return value is string text
-                ? Enum.Parse(destination, text, ignoreCase: true)
-                : Enum.ToObject(destination, value);
-        }
-
-        try
-        {
-            return Convert.ChangeType(value, destination, CultureInfo.InvariantCulture);
-        }
-        catch (Exception error) when (error is InvalidCastException or FormatException or OverflowException)
-        {
-            throw new InvalidCastException(
-                $"Value for ADS symbol '{symbol.Name}' cannot be converted to {symbol.DataType.FullName}.",
-                error);
         }
     }
 
@@ -1005,18 +1036,6 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
         _writes.OnNext(ErrorResult(reported, id));
     }
 
-    /// <summary>Publishes one simulator error.</summary>
-    /// <param name="error">The error.</param>
-    private void ReportError(Exception error)
-    {
-        if (IsDisposed)
-        {
-            return;
-        }
-
-        _errors.OnNext(error);
-    }
-
     /// <summary>Changes and publishes the current connection state.</summary>
     /// <param name="state">The new state.</param>
     private void SetConnectionState(InMemoryAdsConnectionState state)
@@ -1065,6 +1084,7 @@ public sealed class InMemoryAdsClient : IRxTcAdsClient
     }
 
     /// <summary>Throws when the simulator has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has been disposed.</exception>
     private void ThrowIfDisposed()
     {
         if (!IsDisposed)

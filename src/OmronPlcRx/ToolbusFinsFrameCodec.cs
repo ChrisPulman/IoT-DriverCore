@@ -25,6 +25,8 @@ public static class ToolbusFinsFrameCodec
     /// <summary>Encodes a binary FINS message into a Toolbus frame.</summary>
     /// <param name="finsMessage">Binary FINS request message.</param>
     /// <returns>Toolbus frame: 0xAB + length + FINS payload + checksum.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>finsMessage.Length &lt; MinimumFinsRequestLength</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>finsMessage.Length &gt; ushort.MaxValue - ProtocolConstants.Two</c>.</exception>
     public static Memory<byte> EncodeRequest(ReadOnlyMemory<byte> finsMessage)
     {
         if (finsMessage.Length < MinimumFinsRequestLength)
@@ -54,6 +56,7 @@ public static class ToolbusFinsFrameCodec
     /// <summary>Decodes a Toolbus response frame into the contained binary FINS response message.</summary>
     /// <param name="frame">Complete Toolbus frame.</param>
     /// <returns>Binary FINS response message.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>frame.Length &lt; 5</c>.</exception>
     public static Memory<byte> DecodeResponse(ReadOnlyMemory<byte> frame)
     {
         if (frame.Length < 5)

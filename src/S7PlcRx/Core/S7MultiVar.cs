@@ -110,6 +110,7 @@ internal static class S7MultiVar
     /// <summary>Stores the b ui ld re ad va rr eq ue s t value.</summary>
     /// <param name="items">The i te m s value.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>items.Count &gt; MaximumItemsPerPdu</c>.</exception>
     internal static byte[] BuildReadVarRequest(IReadOnlyList<ReadItem> items)
     {
         Guard.NotNull(items, nameof(items));
@@ -163,10 +164,6 @@ internal static class S7MultiVar
     }
 
     /// <summary>Parses a PLC 'Read Var' response frame and returns the results for each requested item.</summary>
-    /// <remarks>The returned list contains one entry per item in <paramref name="items"/>, up to the number
-    /// of results present in the response. If the response is incomplete or malformed, fewer results may be returned.
-    /// Rented buffers in the results must be returned to the provided pool by the caller when no longer
-    /// needed.</remarks>
     /// <param name="response">The response data received from the PLC, as a span of bytes representing the full
     /// protocol frame.</param>
     /// <param name="items">The collection of items that were requested in the original read operation. Each item
@@ -178,6 +175,10 @@ internal static class S7MultiVar
     /// may be empty if the response is invalid or contains no results.</returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="items"/> or <paramref name="pool"/> is
     /// null.</exception>
+    /// <remarks>The returned list contains one entry per item in <paramref name="items"/>, up to the number
+    /// of results present in the response. If the response is incomplete or malformed, fewer results may be returned.
+    /// Rented buffers in the results must be returned to the provided pool by the caller when no longer
+    /// needed.</remarks>
     internal static IReadOnlyList<ReadResult> ParseReadVarResponse(
         ReadOnlySpan<byte> response,
         IReadOnlyList<ReadItem> items,
@@ -193,8 +194,8 @@ internal static class S7MultiVar
 
         // Parameter length is a big-endian ushort at offset 13/14 in the full frame.
         var paramLength = (ushort)(
-            (response[ResponseParameterLengthHighOffset] << BitsPerByte) |
-            response[ResponseParameterLengthLowOffset]);
+            (response[ResponseParameterLengthHighOffset] << BitsPerByte)
+            | response[ResponseParameterLengthLowOffset]);
         var dataStart = ResponseDataBaseOffset + paramLength;
         if ((uint)dataStart >= (uint)response.Length)
         {
@@ -218,9 +219,6 @@ internal static class S7MultiVar
     }
 
     /// <summary>Builds an S7 WriteVar request for the specified write items.</summary>
-    /// <remarks>The resulting byte array can be sent directly to an S7-compatible device to perform a
-    /// multi-variable write operation. The S7 protocol limits each WriteVar request to a maximum of 255 items per
-    /// protocol data unit (PDU).</remarks>
     /// <param name="items">A read-only list of write items to include in the WriteVar request. Each item specifies
     /// the data and address
     /// information to be written.</param>
@@ -230,6 +228,9 @@ internal static class S7MultiVar
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="items"/> contains more than 255
     /// elements.</exception>
+    /// <remarks>The resulting byte array can be sent directly to an S7-compatible device to perform a
+    /// multi-variable write operation. The S7 protocol limits each WriteVar request to a maximum of 255 items per
+    /// protocol data unit (PDU).</remarks>
     internal static byte[] BuildWriteVarRequest(IReadOnlyList<WriteItem> items)
     {
         Guard.NotNull(items, nameof(items));
@@ -305,9 +306,6 @@ internal static class S7MultiVar
     }
 
     /// <summary>Parses write results from an S7 WriteVar response.</summary>
-    /// <remarks>If the response buffer is too short or does not contain the expected number of items, the
-    /// returned list may contain fewer results than requested. This method does not throw exceptions for malformed or
-    /// incomplete responses.</remarks>
     /// <param name="response">The response buffer containing the raw bytes returned from the write variable
     /// operation.</param>
     /// <param name="expectedItemCount">The expected number of write result items to parse from the response. Must be
@@ -315,6 +313,9 @@ internal static class S7MultiVar
     /// <returns>A read-only list of <see cref="WriteResult"/> objects representing the outcome of each write
     /// operation. The list
     /// may be empty if the response is invalid or contains no results.</returns>
+    /// <remarks>If the response buffer is too short or does not contain the expected number of items, the
+    /// returned list may contain fewer results than requested. This method does not throw exceptions for malformed or
+    /// incomplete responses.</remarks>
     internal static IReadOnlyList<WriteResult> ParseWriteVarResponse(
         ReadOnlySpan<byte> response,
         int expectedItemCount)
@@ -325,8 +326,8 @@ internal static class S7MultiVar
         }
 
         var paramLength = (ushort)(
-            (response[ResponseParameterLengthHighOffset] << BitsPerByte) |
-            response[ResponseParameterLengthLowOffset]);
+            (response[ResponseParameterLengthHighOffset] << BitsPerByte)
+            | response[ResponseParameterLengthLowOffset]);
         var dataStart = ResponseDataBaseOffset + paramLength;
         if ((uint)dataStart >= (uint)response.Length)
         {
@@ -354,10 +355,6 @@ internal static class S7MultiVar
     /// Builds a variable specification (VarSpec) byte array for use in S7 protocol communication, based on the
     /// specified data type, data block, starting byte address, and element count.
     /// </summary>
-    /// <remarks>The format of the returned byte array depends on the specified data type. For Timer and
-    /// Counter types, the data block parameter is not used and the starting address is handled differently than for
-    /// other data types. This method is typically used when building low-level S7 protocol messages for PLC
-    /// communication.</remarks>
     /// <param name="dataType">The type of data area to access. Determines how the variable specification is
     /// constructed. Typical values
     /// include Timer, Counter, or other supported S7 data types.</param>
@@ -371,6 +368,10 @@ internal static class S7MultiVar
     /// value.</param>
     /// <returns>A byte array containing the constructed variable specification suitable for use in S7 protocol
     /// requests.</returns>
+    /// <remarks>The format of the returned byte array depends on the specified data type. For Timer and
+    /// Counter types, the data block parameter is not used and the starting address is handled differently than for
+    /// other data types. This method is typically used when building low-level S7 protocol messages for PLC
+    /// communication.</remarks>
     private static byte[] BuildVarSpec(DataType dataType, int db, int startByteAdr, int count)
     {
         using var package = new ByteArray(VariableSpecificationLength);
@@ -417,8 +418,8 @@ internal static class S7MultiVar
         var returnCode = response[offset];
         var transportSize = response[offset + ResultTransportSizeOffset];
         var bitLength =
-            (response[offset + ResultBitLengthHighOffset] << BitsPerByte) |
-            response[offset + ResultBitLengthLowOffset];
+            (response[offset + ResultBitLengthHighOffset] << BitsPerByte)
+            | response[offset + ResultBitLengthLowOffset];
         offset += ItemDataHeaderLength;
 
         var byteLen = (bitLength + BitLengthRoundingOffset) / BitsPerByte;
@@ -507,8 +508,8 @@ internal static class S7MultiVar
 
         /// <inheritdoc/>
         public bool Equals(ReadItem other) =>
-            DataType == other.DataType && Db == other.Db && StartByteAdr == other.StartByteAdr &&
-            Count == other.Count && TagNamesEqual(TagName, other.TagName);
+            DataType == other.DataType && Db == other.Db && StartByteAdr == other.StartByteAdr
+            && Count == other.Count && TagNamesEqual(TagName, other.TagName);
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is ReadItem other && Equals(other);
@@ -567,8 +568,8 @@ internal static class S7MultiVar
 
         /// <inheritdoc/>
         public bool Equals(ReadResult other) =>
-            ReturnCode == other.ReturnCode && TransportSize == other.TransportSize && Length == other.Length &&
-            TagNamesEqual(TagName, other.TagName) && ReferenceEquals(RentedBuffer, other.RentedBuffer);
+            ReturnCode == other.ReturnCode && TransportSize == other.TransportSize && Length == other.Length
+            && TagNamesEqual(TagName, other.TagName) && ReferenceEquals(RentedBuffer, other.RentedBuffer);
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is ReadResult other && Equals(other);
@@ -630,9 +631,9 @@ internal static class S7MultiVar
 
         /// <inheritdoc/>
         public bool Equals(WriteItem other) =>
-            DataType == other.DataType && Db == other.Db && StartByteAdr == other.StartByteAdr &&
-            Count == other.Count && TransportSize == other.TransportSize && ReferenceEquals(Data, other.Data) &&
-            TagNamesEqual(TagName, other.TagName);
+            DataType == other.DataType && Db == other.Db && StartByteAdr == other.StartByteAdr
+            && Count == other.Count && TransportSize == other.TransportSize && ReferenceEquals(Data, other.Data)
+            && TagNamesEqual(TagName, other.TagName);
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is WriteItem other && Equals(other);

@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx.LogicalTags;
 #endif
 
 /// <summary>Composes an S7 connection with the common logical-tag catalog, persistence, and client contracts.</summary>
+[System.Diagnostics.DebuggerDisplay("S7LogicalTagClient: {Catalog}")]
 public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisposable
 {
     /// <summary>Defines the number of characters in an array type suffix.</summary>
@@ -61,7 +62,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     private LogicalTagSqliteStore? _store;
 
     /// <summary>Indicates whether this client has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="S7LogicalTagClient"/> class.</summary>
     /// <param name="plc">The S7 connection.</param>
@@ -117,6 +118,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="store">The SQLite store used by persistence forwarding methods, or <see langword="null"/>.</param>
     /// <param name="timeProvider">The time provider.</param>
     /// <param name="batchOperations">The optional multi-variable operation adapter.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>plc</c> is <see langword="null"/>.</exception>
     internal S7LogicalTagClient(
         IRxS7 plc,
         ILogicalTagCatalog catalog,
@@ -142,6 +144,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
 
     /// <summary>Adds or replaces a logical definition and registers it with the S7 connection.</summary>
     /// <param name="tag">The logical tag.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag</c> is <see langword="null"/>.</exception>
     public void RegisterTag(LogicalTag tag)
     {
         ThrowIfDisposed();
@@ -170,6 +173,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Imports RFC 4180 common-tag CSV and dynamically upserts every definition.</summary>
     /// <param name="reader">The CSV reader.</param>
     /// <returns>The imported logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(TextReader reader) =>
         ImportCsvAsync(reader, ',', CancellationToken.None);
 
@@ -177,6 +181,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="reader">The CSV reader.</param>
     /// <param name="delimiter">The CSV delimiter.</param>
     /// <returns>The imported logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(TextReader reader, char delimiter) =>
         ImportCsvAsync(reader, delimiter, CancellationToken.None);
 
@@ -205,6 +210,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Exports the catalog using the common RFC 4180 CSV representation.</summary>
     /// <param name="writer">The CSV writer.</param>
     /// <returns>A task that represents the export operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer) =>
         ExportCsvAsync(writer, ',', CancellationToken.None);
 
@@ -212,6 +218,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="writer">The CSV writer.</param>
     /// <param name="delimiter">The CSV delimiter.</param>
     /// <returns>A task that represents the export operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer, char delimiter) =>
         ExportCsvAsync(writer, delimiter, CancellationToken.None);
 
@@ -232,6 +239,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Assigns and initializes the SQLite store used by this client.</summary>
     /// <param name="store">The SQLite store.</param>
     /// <returns>A task that represents the initialization operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(LogicalTagSqliteStore store) =>
         InitializeStoreAsync(store, CancellationToken.None);
 
@@ -239,6 +247,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="store">The SQLite store.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the initialization operation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>store</c> is <see langword="null"/>.</exception>
     public async Task InitializeStoreAsync(
         LogicalTagSqliteStore store,
         CancellationToken cancellationToken)
@@ -249,11 +258,13 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(CancellationToken cancellationToken) =>
         GetStore().InitializeAsync(cancellationToken);
 
     /// <summary>Loads every SQLite tag into the live catalog.</summary>
     /// <returns>The loaded logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> LoadTagsAsync() =>
         LoadTagsAsync(CancellationToken.None);
 
@@ -276,6 +287,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Gets a persisted logical tag.</summary>
     /// <param name="name">The logical tag name.</param>
     /// <returns>The persisted logical tag, if found.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(string name) =>
         GetTagAsync(name, CancellationToken.None);
 
@@ -283,24 +295,28 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="name">The logical tag name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted logical tag, if found.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().GetTagAsync(name, cancellationToken);
 
     /// <summary>Lists persisted logical tags.</summary>
     /// <returns>The persisted logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync() =>
         ListTagsAsync(CancellationToken.None);
 
     /// <summary>Lists persisted logical tags.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted logical tags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync(
         CancellationToken cancellationToken) => GetStore().ListTagsAsync(cancellationToken);
 
     /// <summary>Persists and dynamically registers a logical tag.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <returns>A task that represents the persistence operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task UpsertTagAsync(LogicalTag tag) =>
         UpsertTagAsync(tag, CancellationToken.None);
 
@@ -317,6 +333,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Edits an existing persisted logical tag and updates the live catalog when successful.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <returns>True when the tag was updated.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> EditTagAsync(LogicalTag tag) =>
         EditTagAsync(tag, CancellationToken.None);
 
@@ -340,6 +357,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Alias for <see cref="EditTagAsync(LogicalTag)"/>.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <returns>True when the tag was updated.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> UpdateTagAsync(LogicalTag tag) =>
         UpdateTagAsync(tag, CancellationToken.None);
 
@@ -347,6 +365,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="tag">The logical tag.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>True when the tag was updated.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> UpdateTagAsync(
         LogicalTag tag,
         CancellationToken cancellationToken) => EditTagAsync(tag, cancellationToken);
@@ -354,6 +373,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Deletes a persisted tag and removes it from the live catalog when successful.</summary>
     /// <param name="name">The logical tag name.</param>
     /// <returns>True when the tag was deleted.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteTagAsync(string name) =>
         DeleteTagAsync(name, CancellationToken.None);
 
@@ -379,6 +399,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Gets a persisted logical group.</summary>
     /// <param name="name">The logical group name.</param>
     /// <returns>The persisted logical group, if found.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(string name) =>
         GetGroupAsync(name, CancellationToken.None);
 
@@ -386,24 +407,28 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="name">The logical group name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted logical group, if found.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().GetGroupAsync(name, cancellationToken);
 
     /// <summary>Lists persisted logical groups.</summary>
     /// <returns>The persisted logical groups.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync() =>
         ListGroupsAsync(CancellationToken.None);
 
     /// <summary>Lists persisted logical groups.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted logical groups.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync(
         CancellationToken cancellationToken) => GetStore().ListGroupsAsync(cancellationToken);
 
     /// <summary>Persists a logical group.</summary>
     /// <param name="group">The logical group.</param>
     /// <returns>A task that represents the persistence operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task UpsertGroupAsync(LogicalTagGroup group) =>
         UpsertGroupAsync(group, CancellationToken.None);
 
@@ -411,6 +436,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="group">The logical group.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that represents the persistence operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task UpsertGroupAsync(
         LogicalTagGroup group,
         CancellationToken cancellationToken) => GetStore().UpsertGroupAsync(group, cancellationToken);
@@ -418,6 +444,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <summary>Deletes a persisted logical group.</summary>
     /// <param name="name">The logical group name.</param>
     /// <returns>True when the group was deleted.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(string name) =>
         DeleteGroupAsync(name, CancellationToken.None);
 
@@ -425,6 +452,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <param name="name">The logical group name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>True when the group was deleted.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().DeleteGroupAsync(name, cancellationToken);
@@ -562,6 +590,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     }
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LogicalTagValue> Observe(string tagName) => ObserveMany([tagName]);
 
     /// <inheritdoc />
@@ -590,6 +619,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     }
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken = default) =>
@@ -598,6 +628,7 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
             cancellationToken);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken = default) =>
@@ -608,12 +639,11 @@ public sealed partial class S7LogicalTagClient : IManagedLogicalTagClient, IDisp
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         Catalog.Changed -= OnCatalogChanged;
-        _disposed = true;
     }
 }

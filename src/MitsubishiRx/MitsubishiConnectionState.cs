@@ -16,17 +16,17 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiConnectionState
 {
     /// <summary>Represents the Disconnected option.</summary>
-    Disconnected,
+    Disconnected = 0,
 
     /// <summary>Represents the Connecting option.</summary>
-    Connecting,
+    Connecting = 1,
 
     /// <summary>Represents the Connected option.</summary>
-    Connected,
+    Connected = 2,
 
     /// <summary>Represents the Reconnecting option.</summary>
-    Reconnecting,
+    Reconnecting = 3,
 
     /// <summary>Represents the Faulted option.</summary>
-    Faulted,
+    Faulted = 4,
 }

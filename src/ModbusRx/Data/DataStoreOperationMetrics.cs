@@ -9,6 +9,7 @@ namespace IoT.Driver.ModbusRx.Data;
 #endif
 
 /// <summary>Provides deterministic operation counters for data-store range operations.</summary>
+[System.Diagnostics.DebuggerDisplay("DataStoreOperationMetrics: {ReadOperations}")]
 public sealed class DataStoreOperationMetrics
 {
     /// <summary>Initializes a new instance of the <see cref="DataStoreOperationMetrics"/> class.</summary>

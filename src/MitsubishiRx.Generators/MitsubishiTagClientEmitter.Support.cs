@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace IoT.Driver.MitsubishiRx;
@@ -9,6 +10,54 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides common source emission helpers.</summary>
 internal static partial class MitsubishiTagClientEmitter
 {
+    /// <summary>Resolves the generated read value type.</summary>
+    /// <param name="dataType">Schema data type.</param>
+    /// <returns>Generated read value type.</returns>
+    internal static string ResolveReadType(string? dataType) =>
+        dataType switch
+        {
+            "Bit" => "bool",
+            "String" => "string",
+            "Float" => "float",
+            "DWord" or "UInt32" => "uint",
+            "Int32" => "int",
+            "Int16" => "short",
+            "UInt16" or "Word" or null => "ushort",
+            _ => "ushort",
+        };
+
+    /// <summary>Resolves the generated read method name.</summary>
+    /// <param name="dataType">Schema data type.</param>
+    /// <returns>Generated read method name.</returns>
+    internal static string ResolveReadMethod(string? dataType) =>
+        dataType switch
+        {
+            "Bit" => "ReadGeneratedBitTagAsync",
+            "String" => "ReadStringByTagAsync",
+            "Float" => "ReadFloatByTagAsync",
+            "DWord" or "UInt32" => "ReadDWordByTagAsync",
+            "Int32" => "ReadInt32ByTagAsync",
+            "Int16" => "ReadInt16ByTagAsync",
+            "UInt16" or "Word" or null => "ReadUInt16ByTagAsync",
+            _ => "ReadUInt16ByTagAsync",
+        };
+
+    /// <summary>Resolves the generated write method name.</summary>
+    /// <param name="dataType">Schema data type.</param>
+    /// <returns>Generated write method name.</returns>
+    internal static string ResolveWriteMethod(string? dataType) =>
+        dataType switch
+        {
+            "Bit" => "WriteGeneratedBitTagAsync",
+            "String" => "WriteStringByTagAsync",
+            "Float" => "WriteFloatByTagAsync",
+            "DWord" or "UInt32" => "WriteDWordByTagAsync",
+            "Int32" => "WriteInt32ByTagAsync",
+            "Int16" => "WriteInt16ByTagAsync",
+            "UInt16" or "Word" or null => "WriteUInt16ByTagAsync",
+            _ => "WriteUInt16ByTagAsync",
+        };
+
     /// <summary>Appends generated reactive snapshot mapping members.</summary>
     /// <param name="builder">Source builder.</param>
     /// <param name="snapshotType">Generated snapshot type name.</param>
@@ -25,9 +74,9 @@ internal static partial class MitsubishiTagClientEmitter
     /// <param name="optional">Whether the mapping is optional.</param>
     private static void AppendReactiveMappingMember(StringBuilder builder, string snapshotType, bool optional)
     {
-        string nullableMarker = optional ? "?" : string.Empty;
-        string methodName = optional ? "MapReactiveOptional" : "MapReactive";
-        string mapperName = optional ? "TryFromSnapshot" : "FromSnapshot";
+        var nullableMarker = optional ? "?" : string.Empty;
+        var methodName = optional ? "MapReactiveOptional" : "MapReactive";
+        var mapperName = optional ? "TryFromSnapshot" : "FromSnapshot";
         AppendMemberDocumentation(builder, "Maps a reactive group snapshot to a typed snapshot.");
         AppendLine(builder, $"    public static MitsubishiReactiveValue<{snapshotType}{nullableMarker}> {methodName}(");
         AppendLine(builder, "        MitsubishiReactiveValue<MitsubishiTagGroupSnapshot> value)");
@@ -78,58 +127,11 @@ internal static partial class MitsubishiTagClientEmitter
         AppendLine(builder, NestedCloseBrace);
     }
 
-    /// <summary>Resolves the generated read value type.</summary>
-    /// <param name="dataType">Schema data type.</param>
-    /// <returns>Generated read value type.</returns>
-    private static string ResolveReadType(string? dataType)
-        => dataType switch
-        {
-            "Bit" => "bool",
-            "String" => "string",
-            "Float" => "float",
-            "DWord" or "UInt32" => "uint",
-            "Int32" => "int",
-            "Int16" => "short",
-            "UInt16" or "Word" or null => "ushort",
-            _ => "ushort",
-        };
-
-    /// <summary>Resolves the generated read method name.</summary>
-    /// <param name="dataType">Schema data type.</param>
-    /// <returns>Generated read method name.</returns>
-    private static string ResolveReadMethod(string? dataType)
-        => dataType switch
-        {
-            "Bit" => "ReadGeneratedBitTagAsync",
-            "String" => "ReadStringByTagAsync",
-            "Float" => "ReadFloatByTagAsync",
-            "DWord" or "UInt32" => "ReadDWordByTagAsync",
-            "Int32" => "ReadInt32ByTagAsync",
-            "Int16" => "ReadInt16ByTagAsync",
-            "UInt16" or "Word" or null => "ReadUInt16ByTagAsync",
-            _ => "ReadUInt16ByTagAsync",
-        };
-
     /// <summary>Resolves the generated write value type.</summary>
     /// <param name="dataType">Schema data type.</param>
     /// <returns>Generated write value type.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string ResolveWriteType(string? dataType) => ResolveReadType(dataType);
-
-    /// <summary>Resolves the generated write method name.</summary>
-    /// <param name="dataType">Schema data type.</param>
-    /// <returns>Generated write method name.</returns>
-    private static string ResolveWriteMethod(string? dataType)
-        => dataType switch
-        {
-            "Bit" => "WriteGeneratedBitTagAsync",
-            "String" => "WriteStringByTagAsync",
-            "Float" => "WriteFloatByTagAsync",
-            "DWord" or "UInt32" => "WriteDWordByTagAsync",
-            "Int32" => "WriteInt32ByTagAsync",
-            "Int16" => "WriteInt16ByTagAsync",
-            "UInt16" or "Word" or null => "WriteUInt16ByTagAsync",
-            _ => "WriteUInt16ByTagAsync",
-        };
 
     /// <summary>Appends an empty generated source line.</summary>
     /// <param name="builder">Source builder.</param>
@@ -153,6 +155,7 @@ internal static partial class MitsubishiTagClientEmitter
     /// <summary>Appends a generated XML documentation summary for a type member.</summary>
     /// <param name="builder">The target generated-source builder.</param>
     /// <param name="summary">The summary text.</param>
-    private static void AppendMemberDocumentation(StringBuilder builder, string summary)
-        => AppendDocumentation(builder, summary, MemberIndentation);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AppendMemberDocumentation(StringBuilder builder, string summary) =>
+        AppendDocumentation(builder, summary, MemberIndentation);
 }

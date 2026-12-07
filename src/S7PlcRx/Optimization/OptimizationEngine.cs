@@ -94,12 +94,7 @@ internal class OptimizationEngine : IDisposable
     /// </summary>
     /// <remarks>Use this property to monitor cache performance and usage patterns. The returned statistics
     /// represent a snapshot at the time the property is accessed and may change as cache activity occurs.</remarks>
-    internal CacheStatistics CacheStats => new()
-    {
-        CachedValueCount = _valueCache.Count,
-        PendingRequestCount = _requestQueue.Count,
-        CacheHitRatio = CalculateCacheHitRatio(),
-    };
+    internal CacheStatistics CacheStats => new() { CachedValueCount = _valueCache.Count, PendingRequestCount = _requestQueue.Count, CacheHitRatio = CalculateCacheHitRatio(), };
 
     /// <summary>Adds the specified request to the processing queue.</summary>
     /// <param name="request">The request to enqueue for processing. Cannot be null.</param>
@@ -123,8 +118,8 @@ internal class OptimizationEngine : IDisposable
     /// </returns>
     internal object? GetCachedValue(string tagName, TimeSpan maxAge)
     {
-        if (!_valueCache.TryGetValue(tagName, out var cachedValue) ||
-            _timeProvider.GetUtcNow().UtcDateTime - cachedValue.Timestamp > maxAge)
+        if (!_valueCache.TryGetValue(tagName, out var cachedValue)
+            || _timeProvider.GetUtcNow().UtcDateTime - cachedValue.Timestamp > maxAge)
         {
             return null;
         }
@@ -145,11 +140,11 @@ internal class OptimizationEngine : IDisposable
     }
 
     /// <summary>Removes all cache entries that have expired based on the specified maximum age.</summary>
-    /// <remarks>Use this method to periodically clean up expired items and free memory. The method compares
-    /// each entry's timestamp to the current UTC time minus the specified maximum age.</remarks>
     /// <param name="maxAge">
     /// The maximum duration a cache entry is considered valid. Entries older than this value are removed.
     /// </param>
+    /// <remarks>Use this method to periodically clean up expired items and free memory. The method compares
+    /// each entry's timestamp to the current UTC time minus the specified maximum age.</remarks>
     internal void ClearExpiredCache(TimeSpan maxAge)
     {
         var cutoff = _timeProvider.GetUtcNow().UtcDateTime - maxAge;
@@ -202,13 +197,13 @@ internal class OptimizationEngine : IDisposable
     }
 
     /// <summary>Processes optimized requests that target the same data block.</summary>
-    /// <remarks>Batching requests reduces network round trips and can significantly enhance throughput when
-    /// multiple operations target the same data block. Each request's completion is signaled via its associated
-    /// completion source.</remarks>
     /// <param name="requests">
     /// A list of <see cref="OptimizedRequest"/> objects representing the requests to be processed as a batch. Cannot be
     /// <see langword="null"/>.
     /// </param>
+    /// <remarks>Batching requests reduces network round trips and can significantly enhance throughput when
+    /// multiple operations target the same data block. Each request's completion is signaled via its associated
+    /// completion source.</remarks>
     private static void ProcessDataBlockBatch(List<OptimizedRequest> requests)
     {
         // Implementation would batch read/write requests for the same data block
@@ -228,12 +223,12 @@ internal class OptimizationEngine : IDisposable
     }
 
     /// <summary>Processes a batch of optimized requests by grouping them for efficient data block access.</summary>
-    /// <remarks>Requests are grouped by their associated data block to maximize batch processing efficiency.
-    /// If an error occurs while processing a group, the error is logged and processing continues with the remaining
-    /// groups.</remarks>
     /// <param name="requests">
     /// The collection of optimized requests to process. Cannot be null and must contain only valid requests.
     /// </param>
+    /// <remarks>Requests are grouped by their associated data block to maximize batch processing efficiency.
+    /// If an error occurs while processing a group, the error is logged and processing continues with the remaining
+    /// groups.</remarks>
     private static void ProcessRequestBatch(List<OptimizedRequest> requests)
     {
         // Group requests by data block for optimal batch reading
@@ -278,8 +273,6 @@ internal class OptimizationEngine : IDisposable
     }
 
     /// <summary>Extracts the data block number from a PLC address string in the format "DB{number}.{...}".</summary>
-    /// <remarks>This method returns -1 if the address is null, empty, does not start with "DB", or does not
-    /// contain a valid data block number before the first dot.</remarks>
     /// <param name="address">
     /// The PLC address string from which to extract the data block number. The address must start with "DB" followed
     /// by the block number and a dot (for example, "DB10.DBX0.0").
@@ -287,6 +280,8 @@ internal class OptimizationEngine : IDisposable
     /// <returns>
     /// The data block number if the address is valid and contains a parsable block number; otherwise, -1.
     /// </returns>
+    /// <remarks>This method returns -1 if the address is null, empty, does not start with "DB", or does not
+    /// contain a valid data block number before the first dot.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int GetDataBlockFromAddress(string? address)
     {
@@ -331,6 +326,7 @@ internal class OptimizationEngine : IDisposable
     /// <remarks>This method is intended to be invoked by a timer or background scheduler. If the processing
     /// lock cannot be acquired within 100 milliseconds, the method exits without processing any requests. The method
     /// processes requests in batches to improve throughput and efficiency.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void BeginProcessBatchedRequests() => ProcessBatchedRequests();
 
     /// <summary>Starts the batching timer after construction when it is first needed.</summary>
@@ -387,12 +383,12 @@ internal class OptimizationEngine : IDisposable
     }
 
     /// <summary>Calculates the ratio of cache hits to total cache requests.</summary>
-    /// <remarks>The cache hit ratio provides an indication of how effectively the cache is serving requests.
-    /// A higher ratio suggests better cache performance. If the cache is empty or no requests have been made, the
-    /// method returns 0.0.</remarks>
     /// <returns>
     /// A double value representing the cache hit ratio. Returns 0.0 if there are no cache entries or requests.
     /// </returns>
+    /// <remarks>The cache hit ratio provides an indication of how effectively the cache is serving requests.
+    /// A higher ratio suggests better cache performance. If the cache is empty or no requests have been made, the
+    /// method returns 0.0.</remarks>
     private double CalculateCacheHitRatio()
     {
         if (_valueCache.IsEmpty)

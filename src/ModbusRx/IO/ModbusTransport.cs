@@ -25,6 +25,7 @@ namespace IoT.Driver.ModbusRx.IO;
 #endif
 
 /// <summary>Modbus transport. Abstraction - http://en.wikipedia.org/wiki/Bridge_Pattern.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTransport: {Retries}")]
 public abstract class ModbusTransport : IDisposable
 {
     /// <summary>Stores the sync Lock value.</summary>
@@ -125,6 +126,7 @@ public abstract class ModbusTransport : IDisposable
     /// <param name="message">The request message.</param>
     /// <param name="responseFactory">Creates response messages for parsing.</param>
     /// <returns>The parsed response.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>responseFactory</c> is <see langword="null"/>.</exception>
     internal virtual T UnicastMessage<T>(IModbusMessage message, Func<T> responseFactory)
         where T : IModbusMessage, new()
     {
@@ -154,8 +156,8 @@ public abstract class ModbusTransport : IDisposable
             {
                 var actualException = e is AggregateException ae ? ae.GetBaseException() : e;
                 ModbusDiagnostics.Write(
-                    $"{TimeProvider.GetLocalNow():HH':'mm':'ss'.'fff} {actualException.GetType().Name}, " +
-                    $"{Retries - attempt + 1} retries remaining - {actualException}");
+                    $"{TimeProvider.GetLocalNow():HH':'mm':'ss'.'fff} {actualException.GetType().Name}, "
+                    + $"{Retries - attempt + 1} retries remaining - {actualException}");
 
                 if (attempt > Retries)
                 {
@@ -184,6 +186,7 @@ public abstract class ModbusTransport : IDisposable
     /// <param name="frame">The frame task.</param>
     /// <param name="responseFactory">Creates the expected response message.</param>
     /// <returns>The parsed response message.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>responseFactory()</c> is <see langword="null"/>.</exception>
     internal virtual async Task<IModbusMessage> CreateResponseMessageAsync<T>(
         Task<byte[]> frame,
         Func<T> responseFactory)
@@ -212,27 +215,25 @@ public abstract class ModbusTransport : IDisposable
     /// <summary>Executes the Validate Response operation.</summary>
     /// <param name="request">The request value.</param>
     /// <param name="response">The response value.</param>
+    /// <exception cref="IOException">Thrown when <c>request.FunctionCode != response.FunctionCode</c>.</exception>
     internal void ValidateResponse(IModbusMessage request, IModbusMessage response)
     {
         // always check the function code and slave address, regardless of transport protocol
         if (request.FunctionCode != response.FunctionCode)
         {
-            var msg = $"Received response with unexpected Function Code. Expected {request.FunctionCode}, " +
-                      $"received {response.FunctionCode}.";
+            var msg = $"Received response with unexpected Function Code. Expected {request.FunctionCode}, "
+                      + $"received {response.FunctionCode}.";
             throw new IOException(msg);
         }
 
         if (request.SlaveAddress != response.SlaveAddress)
         {
-            var msg = $"Response slave address does not match request. Expected {response.SlaveAddress}, " +
-                      $"received {request.SlaveAddress}.";
+            var msg = $"Response slave address does not match request. Expected {response.SlaveAddress}, "
+                      + $"received {request.SlaveAddress}.";
             throw new IOException(msg);
         }
 
-        // message specific validation
-        var req = request as IModbusRequest;
-
-        req?.ValidateResponse(response);
+        (request as IModbusRequest)?.ValidateResponse(response);
 
         OnValidateResponse(request, response);
     }
@@ -244,9 +245,9 @@ public abstract class ModbusTransport : IDisposable
     internal bool ShouldRetryResponse(IModbusMessage request, IModbusMessage response)
     {
         // These checks are enforced in ValidateRequest, we don't want to retry for these
-        return request.FunctionCode == response.FunctionCode &&
-            request.SlaveAddress == response.SlaveAddress &&
-            OnShouldRetryResponse(request, response);
+        return request.FunctionCode == response.FunctionCode
+            && request.SlaveAddress == response.SlaveAddress
+            && OnShouldRetryResponse(request, response);
     }
 
     /// <summary>Provide hook to check whether receiving a response should be retried.</summary>
@@ -266,8 +267,8 @@ public abstract class ModbusTransport : IDisposable
 
     /// <summary>Executes the Read Response operation.</summary>
     /// <typeparam name="T">The T type.</typeparam>
-    /// <returns>The result.</returns>
     /// <param name="responseFactory">Creates the expected response message.</param>
+    /// <returns>The result.</returns>
     internal abstract Task<IModbusMessage> ReadResponseAsync<T>(Func<T> responseFactory)
         where T : IModbusMessage, new();
 
@@ -367,6 +368,7 @@ public abstract class ModbusTransport : IDisposable
     /// <summary>Handles an acknowledge exception response.</summary>
     /// <param name="response">The response message.</param>
     /// <returns>True when another response should be read.</returns>
+    /// <exception cref="SlaveException">Thrown when <c>exceptionResponse.SlaveExceptionCode != Modbus.Acknowledge</c>.</exception>
     private bool TryHandleAcknowledgeResponse(IModbusMessage response)
     {
         if (response is not SlaveExceptionResponse exceptionResponse)

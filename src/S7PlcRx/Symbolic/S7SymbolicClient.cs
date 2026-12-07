@@ -13,6 +13,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Browses and accesses controller symbols through S7CommPlus.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicClient: {Session}")]
 public sealed partial class S7SymbolicClient : IAsyncDisposable
 {
     /// <summary>Identifies the PLC DATE_AND_TIME soft datatype.</summary>
@@ -88,6 +89,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
 
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicClient"/> class with a composed protocol session.</summary>
     /// <param name="session">The protocol session owned by the client.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>session</c> is <see langword="null"/>.</exception>
     internal S7SymbolicClient(S7PlusSession session)
     {
 #if NETFRAMEWORK
@@ -102,6 +104,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicClient"/> class with a controlled cache gate.</summary>
     /// <param name="options">The controller connection and authentication options.</param>
     /// <param name="browseGate">The cache gate owned by the client.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>browseGate</c> is <see langword="null"/>.</exception>
     internal S7SymbolicClient(S7SymbolicConnectionOptions options, S7OperationGate browseGate)
     {
 #if NETFRAMEWORK
@@ -118,6 +121,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
 
     /// <summary>Establishes an authenticated symbolic session.</summary>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ConnectAsync() => ConnectAsync(CancellationToken.None);
 
     /// <summary>Establishes an authenticated symbolic session.</summary>
@@ -139,15 +143,18 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
 
     /// <summary>Closes the controller session.</summary>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task DisconnectAsync() => DisconnectAsync(CancellationToken.None);
 
     /// <summary>Closes the controller session.</summary>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task DisconnectAsync(CancellationToken cancellationToken) => _session.DisconnectAsync(cancellationToken);
 
     /// <summary>Browses scalar symbols and array declarations without expanding array elements.</summary>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7Symbol[]> BrowseAsync() => BrowseAsync(CancellationToken.None);
 
     /// <summary>Browses scalar symbols and array declarations without expanding array elements.</summary>
@@ -169,23 +176,27 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <summary>Resolves a quoted or indexed PLC symbolic path.</summary>
     /// <param name="path">The PLC symbolic path.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7Symbol> ResolveAsync(string path) => ResolveAsync(path, CancellationToken.None);
 
     /// <summary>Resolves a quoted or indexed PLC symbolic path.</summary>
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7Symbol> ResolveAsync(string path, CancellationToken cancellationToken) => ResolveSymbolAsync(path, cancellationToken);
 
     /// <summary>Reads a symbolic value.</summary>
     /// <param name="path">The PLC symbolic path.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7SymbolicValue> ReadAsync(string path) => ReadAsync(path, CancellationToken.None);
 
     /// <summary>Reads a symbolic value.</summary>
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="S7SymbolicException">Thrown when <c>!result.IsSuccess || result.Value is null</c>.</exception>
     public async Task<S7SymbolicValue> ReadAsync(string path, CancellationToken cancellationToken)
     {
         var symbol = await ResolveSymbolAsync(path, cancellationToken).ConfigureAwait(false);
@@ -200,15 +211,17 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
 
     /// <summary>Reads a value using its PLC datatype to map to a CLR type.</summary>
     /// <typeparam name="T">The expected CLR value type.</typeparam>
-    /// <returns>The operation result.</returns>
     /// <param name="tag">The symbolic path and expected CLR value type.</param>
+    /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<T> ReadAsync<T>(LogicalTagKey<T> tag) => ReadAsync(tag, CancellationToken.None);
 
     /// <summary>Reads a value using its PLC datatype to map to a CLR type.</summary>
-    /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <typeparam name="T">The expected CLR value type.</typeparam>
-    /// <returns>The operation result.</returns>
     /// <param name="tag">The symbolic path and expected CLR value type.</param>
+    /// <param name="cancellationToken">Cancels the controller operation.</param>
+    /// <returns>The decoded controller value.</returns>
+    /// <exception cref="ArgumentNullException">The tag is null.</exception>
     public async Task<T> ReadAsync<T>(LogicalTagKey<T> tag, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -227,6 +240,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="value">The value to write.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteAsync(string path, S7SymbolicValue value) => WriteAsync(path, value, CancellationToken.None);
 
     /// <summary>Writes a symbolic value.</summary>
@@ -234,6 +248,8 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="value">The value to write.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value</c> is <see langword="null"/>.</exception>
+    /// <exception cref="S7SymbolicException">The operation cannot complete successfully.</exception>
     public async Task WriteAsync(string path, S7SymbolicValue value, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -253,17 +269,18 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     }
 
     /// <summary>Maps a CLR value using the PLC datatype and writes it.</summary>
+    /// <typeparam name="T">The expected CLR value type.</typeparam>
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="value">The value to write.</param>
-    /// <typeparam name="T">The expected CLR value type.</typeparam>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteAsync<T>(string path, T value) => WriteAsync(path, value, CancellationToken.None);
 
     /// <summary>Maps a CLR value using the PLC datatype and writes it.</summary>
+    /// <typeparam name="T">The expected CLR value type.</typeparam>
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="value">The value to write.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
-    /// <typeparam name="T">The expected CLR value type.</typeparam>
     /// <returns>The operation result.</returns>
     public async Task WriteAsync<T>(string path, T value, CancellationToken cancellationToken)
     {
@@ -280,12 +297,14 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <summary>Reads multiple paths and retains each PLC error.</summary>
     /// <param name="paths">The PLC symbolic paths in request order.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7SymbolicReadResult[]> ReadManyAsync(string[] paths) => ReadManyAsync(paths, CancellationToken.None);
 
     /// <summary>Reads multiple paths and retains each PLC error.</summary>
     /// <param name="paths">The PLC symbolic paths in request order.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>paths</c> is <see langword="null"/>.</exception>
     public async Task<S7SymbolicReadResult[]> ReadManyAsync(string[] paths, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -305,12 +324,14 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <summary>Writes multiple paths and retains each PLC error.</summary>
     /// <param name="values">The paths and values to write.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<S7SymbolicWriteResult[]> WriteManyAsync(Dictionary<string, S7SymbolicValue> values) => WriteManyAsync(values, CancellationToken.None);
 
     /// <summary>Writes multiple paths and retains each PLC error.</summary>
     /// <param name="values">The paths and values to write.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>values</c> is <see langword="null"/>.</exception>
     public async Task<S7SymbolicWriteResult[]> WriteManyAsync(Dictionary<string, S7SymbolicValue> values, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -347,6 +368,9 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="path">The PLC symbolic path.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>parts[0].Indices.Length != 0 || parts.Length &lt; 2</c>.</exception>
+    /// <exception cref="KeyNotFoundException">Thrown when <c>!_roots.TryGetValue(parts[0].Name, out var root)</c>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     internal async Task<S7Symbol> ResolveSymbolAsync(string path, CancellationToken cancellationToken)
     {
 #if NETFRAMEWORK
@@ -419,6 +443,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="members">The decoded member declarations.</param>
     /// <param name="name">The member name to resolve.</param>
     /// <returns>The matching member declaration.</returns>
+    /// <exception cref="KeyNotFoundException">The operation cannot complete successfully.</exception>
     private static PlusTypeMember FindMember(PlusTypeMember[] members, string name)
     {
         foreach (var member in members)
@@ -439,6 +464,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="part">The parsed member name and coordinates.</param>
     /// <param name="ids">The access sequence being assembled.</param>
     /// <param name="hasChild">Whether another member follows this part.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>member.Lengths.Length != 0 &amp;&amp; hasChild</c>.</exception>
     private static void AppendCoordinates(PlusTypeMember member, S7SymbolPath part, List<uint> ids, bool hasChild)
     {
         ids.Add(member.LocalId);
@@ -464,6 +490,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
 
     /// <summary>Rejects symbols whose HMI metadata prohibits writes.</summary>
     /// <param name="symbol">The resolved symbol metadata.</param>
+    /// <exception cref="InvalidOperationException">The current state does not support the operation.</exception>
     private static void EnsureWritable(S7Symbol symbol)
     {
         if (!symbol.IsReadOnly && symbol.IsAccessible)
@@ -514,6 +541,8 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="array">The CLR array containing the values to write.</param>
     /// <param name="cancellationToken">Cancels the indexed writes.</param>
     /// <returns>A task completing after all element writes have succeeded.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>array.Rank != 1 || symbol.ArrayLengths.Count != 1 || array.Length != symbol.ArrayLengths[0]</c>.</exception>
+    /// <exception cref="InvalidDataException">Thrown when <c>array.GetValue(array.GetLowerBound(0) + i)</c> is <see langword="null"/>.</exception>
     private async Task WriteEncodedArrayAsync(S7Symbol symbol, Array array, CancellationToken cancellationToken)
     {
         if (array.Rank != 1 || symbol.ArrayLengths.Count != 1 || array.Length != symbol.ArrayLengths[0])
@@ -536,6 +565,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="target">The requested CLR array type, or object for natural values.</param>
     /// <param name="cancellationToken">Cancels the indexed controller reads.</param>
     /// <returns>The decoded CLR array.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>symbol.ArrayLengths.Count != 1 || (target.IsArray &amp;&amp; target.GetArrayRank() != 1)</c>.</exception>
     private async Task<object> ReadEncodedArrayAsync(S7Symbol symbol, Type target, CancellationToken cancellationToken)
     {
         if (symbol.ArrayLengths.Count != 1 || (target.IsArray && target.GetArrayRank() != 1))
@@ -558,6 +588,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <summary>Discovers loaded DB type identifiers and native controller areas.</summary>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!_session.IsConnected</c>.</exception>
     private async Task LoadRootsAsync(CancellationToken cancellationToken)
     {
         if (!_session.IsConnected)
@@ -597,6 +628,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="item">The explored controller object.</param>
     /// <param name="cancellationToken">Cancels the controller read.</param>
     /// <returns>The loaded DB root, or null for another object or an unavailable DB.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>name.Value as string</c> is <see langword="null"/>.</exception>
     private async Task<SymbolRoot?> ReadDataBlockRootAsync(PlusObject item, CancellationToken cancellationToken)
     {
         if (item.ClassId != DataBlockClassId || (item.Id >> 16) != 0x8a0e || !item.Attributes.TryGetValue(VariableNameAttribute, out var name))
@@ -618,6 +650,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="id">The exact type relation identifier.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>type is null</c>.</exception>
     private async Task<PlusTypeMember[]> GetTypeAsync(uint id, CancellationToken cancellationToken)
     {
         if (_types.TryGetValue(id, out var members))
@@ -629,11 +662,13 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
         PlusObject? type = null;
         foreach (var item in Walk(objects))
         {
-            if (item.Id == id)
+            if (item.Id != id)
             {
-                type = item;
-                break;
+                continue;
             }
+
+            type = item;
+            break;
         }
 
         if (type is null)
@@ -655,6 +690,7 @@ public sealed partial class S7SymbolicClient : IAsyncDisposable
     /// <param name="result">The collected symbol declarations.</param>
     /// <param name="cancellationToken">Cancels the controller operation.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>!ancestors.Add(id)</c>.</exception>
     private async Task BrowseTypeAsync(SymbolRoot root, uint id, string path, uint[] prefix, HashSet<uint> ancestors, List<S7Symbol> result, CancellationToken cancellationToken)
     {
         if (!ancestors.Add(id))

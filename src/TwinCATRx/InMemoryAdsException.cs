@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Represents a deterministic in-memory ADS operation failure.</summary>
+[System.Diagnostics.DebuggerDisplay("InMemoryAdsException: {Operation}")]
 public sealed class InMemoryAdsException : InvalidOperationException
 {
     /// <summary>Initializes a new instance of the <see cref="InMemoryAdsException"/> class.</summary>

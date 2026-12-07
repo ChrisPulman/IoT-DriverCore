@@ -8,8 +8,8 @@ namespace IoT.Driver.S7PlcRx.Mock;
 public enum S7ServerBackend
 {
     /// <summary>Use the deterministic, fully managed ISO-on-TCP/S7 server.</summary>
-    Managed,
+    Managed = 0,
 
     /// <summary>Use the bundled native Snap7 server.</summary>
-    Snap7,
+    Snap7 = 1,
 }

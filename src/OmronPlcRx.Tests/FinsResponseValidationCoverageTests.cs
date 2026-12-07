@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
-using System.Reflection;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Core.Enums;
 using IoT.Driver.OmronPlcRx.Core.Requests;
@@ -174,42 +173,33 @@ public sealed class FinsResponseValidationCoverageTests
         return response;
     }
 
-    /// <summary>Invokes the private subfunction-name formatter for branch-complete validation.</summary>
+    /// <summary>Invokes the internal subfunction-name formatter for branch-complete validation.</summary>
     /// <param name="function">Function code.</param>
     /// <param name="subfunction">Subfunction code.</param>
     /// <returns>The resolved subfunction name.</returns>
-    private static string? InvokeSubfunctionName(byte function, byte subfunction)
-    {
-        var method = typeof(FINSResponse).GetMethod(
-            "GetSubFunctionCodeName",
-            BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(
-                typeof(FINSResponse).FullName,
-                "GetSubFunctionCodeName");
-        return (string?)method.Invoke(null, [function, subfunction]);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string? InvokeSubfunctionName(byte function, byte subfunction) =>
+        FINSResponse.GetSubFunctionCodeName(function, subfunction);
 
     /// <summary>Creates an initialized connection used to construct FINS requests.</summary>
     /// <returns>The request connection.</returns>
-    private static OmronPLCConnection CreateRequestConnection()
-    {
-        var channel = new CoreProtocolCoverageTests.TestChannel();
-        return new(
+    private static OmronPLCConnection CreateRequestConnection() =>
+        new(
             new OmronConnectionOptions(
                 LocalNode,
                 RemoteNode,
                 ConnectionMethod.UDP,
                 IPAddress.Loopback.ToString()),
-            channel,
+            new CoreProtocolCoverageTests.TestChannel().Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",
             true);
-    }
 
     /// <summary>Captures and verifies a synchronous FINS exception.</summary>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync(Action action)
     {
         try

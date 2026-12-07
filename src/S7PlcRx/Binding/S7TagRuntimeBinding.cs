@@ -22,6 +22,7 @@ namespace IoT.Driver.S7PlcRx.Binding;
 #endif
 
 /// <summary>Runtime engine for tag bindings that polls and writes PLC DB values in byte-array batches.</summary>
+[System.Diagnostics.DebuggerDisplay("S7TagRuntimeBinding: {_plc}")]
 public sealed class S7TagRuntimeBinding : IDisposable
 {
     /// <summary>Defines the length of the DB address prefix.</summary>
@@ -80,12 +81,13 @@ public sealed class S7TagRuntimeBinding : IDisposable
     private readonly Timer _writeTimer;
 
     /// <summary>Indicates whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="S7TagRuntimeBinding"/> class.</summary>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="definitions">The generated tag definitions.</param>
     /// <param name="applyRead">The callback that applies polled values to generated backing fields.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>plc</c> is <see langword="null"/>.</exception>
     private S7TagRuntimeBinding(
         IRxS7 plc,
         IReadOnlyList<S7TagDefinition> definitions,
@@ -124,7 +126,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <param name="value">The new property value.</param>
     public void Write(string name, object? value)
     {
-        if (_disposed || string.IsNullOrWhiteSpace(name))
+        if (Volatile.Read(ref _disposed) != 0 || string.IsNullOrWhiteSpace(name))
         {
             return;
         }
@@ -140,12 +142,11 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <summary>Releases timers and pending write state.</summary>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _writeTimer.Dispose();
         foreach (var timer in _timers)
         {
@@ -154,6 +155,103 @@ public sealed class S7TagRuntimeBinding : IDisposable
 
         _ioLock.Dispose();
         _pendingWrites.Clear();
+    }
+
+    /// <summary>Converts a scalar tag value to S7 bytes.</summary>
+    /// <param name="valueType">The scalar type.</param>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The resulting value.</returns>
+    internal static byte[] ToScalarBytes(Type valueType, object value) =>
+        valueType switch
+        {
+            _ when valueType == typeof(byte[]) => (byte[])value,
+            _ when valueType == typeof(byte) => [(byte)Convert.ChangeType(value, typeof(byte))],
+            _ when valueType == typeof(bool) =>
+            [
+                (bool)Convert.ChangeType(value, typeof(bool)) ? (byte)1 : (byte)0,],
+            _ when valueType == typeof(short) => Int.ToByteArray(
+                (short)Convert.ChangeType(value, typeof(short))),
+            _ when valueType == typeof(ushort) => Word.ToByteArray(
+                (ushort)Convert.ChangeType(value, typeof(ushort))),
+            _ when valueType == typeof(int) => DInt.ToByteArray(
+                (int)Convert.ChangeType(value, typeof(int))),
+            _ when valueType == typeof(uint) => DWord.ToByteArray(
+                (uint)Convert.ChangeType(value, typeof(uint))),
+            _ when valueType == typeof(float) => Real.ToByteArray(
+                (float)Convert.ChangeType(value, typeof(float))),
+            _ when valueType == typeof(double) => LReal.ToByteArray(
+                (double)Convert.ChangeType(value, typeof(double))),
+            _ when valueType == typeof(string) => PlcTypes.String.ToByteArray(value as string),
+            _ => [],
+        };
+
+    /// <summary>Converts an array tag value to S7 bytes.</summary>
+    /// <param name="valueType">The array type.</param>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The resulting value.</returns>
+    internal static byte[] ToArrayBytes(Type valueType, object value) =>
+        valueType switch
+        {
+            _ when valueType == typeof(short[]) => Int.ToByteArray((short[])value),
+            _ when valueType == typeof(ushort[]) => Word.ToByteArray((ushort[])value),
+            _ when valueType == typeof(int[]) => DInt.ToByteArray((int[])value),
+            _ when valueType == typeof(uint[]) => DWord.ToByteArray((uint[])value),
+            _ when valueType == typeof(float[]) => Real.ToByteArray((float[])value),
+            _ when valueType == typeof(double[]) => LReal.ToByteArray((double[])value),
+            _ => [],
+        };
+
+    /// <summary>Flushes pending tag writes.</summary>
+    /// <returns>The resulting value.</returns>
+    internal async Task FlushWritesAsync()
+    {
+        if (!await _ioLock.WaitAsync(0).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        try
+        {
+            var pending = new List<KeyValuePair<S7TagDefinition, object?>>();
+            foreach (var entry in _pendingWrites.ToArray())
+            {
+                if (
+                    _pendingWrites.TryRemove(entry.Key, out var value)
+                    && _definitionsByName.TryGetValue(entry.Key, out var definition))
+                {
+                    pending.Add(new(definition, value));
+                }
+            }
+
+            var tags = new List<KeyValuePair<S7TagDefinition, S7TagRuntimeAddress>>(pending.Count);
+            var values = new Dictionary<string, object?>(StringComparer.InvariantCultureIgnoreCase);
+            foreach (var pendingWrite in pending)
+            {
+                tags.Add(new(pendingWrite.Key, _addresses[pendingWrite.Key.Name]));
+                values[pendingWrite.Key.Name] = pendingWrite.Value;
+            }
+
+            foreach (var range in BuildRanges(tags))
+            {
+                var bytes =
+                    await ReadRangeAsync(range).ConfigureAwait(false) ?? new byte[range.Length];
+                if (bytes.Length < range.Length)
+                {
+                    Array.Resize(ref bytes, range.Length);
+                }
+
+                foreach (var item in range.Items)
+                {
+                    Encode(item.Key, item.Value, values[item.Key.Name], bytes, range.StartByte);
+                }
+
+                _plc.Value(RangeTagName(range), bytes);
+            }
+        }
+        finally
+        {
+            _ = _ioLock.Release();
+        }
     }
 
     /// <summary>Creates the internal tag name used to read or write a byte range.</summary>
@@ -165,6 +263,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <summary>Parses a tag definition into its runtime address.</summary>
     /// <param name="definition">The tag definition.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>!address.StartsWith("DB", StringComparison.Ordinal)</c>.</exception>
     private static S7TagRuntimeAddress ParseAddress(S7TagDefinition definition)
     {
         var address = definition.Address.ToUpperInvariant().Replace(" ", string.Empty);
@@ -210,6 +309,9 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <param name="dbPart">The data-block address component.</param>
     /// <param name="db">The data-block number.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <code>parts.Length &lt; DataBlockTypePrefixLength || !int.TryParse(dbPart[DataBlockTypePrefixLength..], out var
+    /// byteOffset) || !int.TryParse(parts[DataBlockPrefixLength], out var bitOffset)</code>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(uint)bitOffset &gt; MaximumBitOffset</c>.</exception>
     private static S7TagRuntimeAddress ParseBitAddress(
         S7TagDefinition definition,
         string[] parts,
@@ -240,6 +342,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <param name="definition">The tag definition.</param>
     /// <param name="dbType">The S7 data-block value type.</param>
     /// <returns>The resulting value.</returns>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static int GetByteLength(S7TagDefinition definition, string dbType)
     {
         if (definition.ValueType == typeof(byte[]))
@@ -318,8 +421,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
         byte[] buffer,
         int rangeStart)
     {
-        var offset = address.StartByte - rangeStart;
-        var span = buffer.AsSpan(offset, address.ByteLength);
+        var span = buffer.AsSpan(address.StartByte - rangeStart, address.ByteLength);
         if (address.BitOffset.HasValue)
         {
             return Bit.FromByte(span[0], (byte)address.BitOffset.Value);
@@ -404,8 +506,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
             return;
         }
 
-        var offset = address.StartByte - rangeStart;
-        var span = buffer.AsSpan(offset, address.ByteLength);
+        var span = buffer.AsSpan(address.StartByte - rangeStart, address.ByteLength);
         if (address.BitOffset.HasValue)
         {
             var mask = (byte)(1 << address.BitOffset.Value);
@@ -429,56 +530,9 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <param name="valueType">The tag value type.</param>
     /// <param name="value">The value to convert.</param>
     /// <returns>The resulting value.</returns>
-    private static byte[] ToBytes(Type valueType, object value)
-    {
-        return valueType.IsArray && valueType != typeof(byte[])
-            ? ToArrayBytes(valueType, value)
-            : ToScalarBytes(valueType, value);
-    }
-
-    /// <summary>Converts a scalar tag value to S7 bytes.</summary>
-    /// <param name="valueType">The scalar type.</param>
-    /// <param name="value">The value to convert.</param>
-    /// <returns>The resulting value.</returns>
-    private static byte[] ToScalarBytes(Type valueType, object value) =>
-        valueType switch
-        {
-            _ when valueType == typeof(byte[]) => (byte[])value,
-            _ when valueType == typeof(byte) => [(byte)Convert.ChangeType(value, typeof(byte))],
-            _ when valueType == typeof(bool) =>
-            [
-                (bool)Convert.ChangeType(value, typeof(bool)) ? (byte)1 : (byte)0,],
-            _ when valueType == typeof(short) => Int.ToByteArray(
-                (short)Convert.ChangeType(value, typeof(short))),
-            _ when valueType == typeof(ushort) => Word.ToByteArray(
-                (ushort)Convert.ChangeType(value, typeof(ushort))),
-            _ when valueType == typeof(int) => DInt.ToByteArray(
-                (int)Convert.ChangeType(value, typeof(int))),
-            _ when valueType == typeof(uint) => DWord.ToByteArray(
-                (uint)Convert.ChangeType(value, typeof(uint))),
-            _ when valueType == typeof(float) => Real.ToByteArray(
-                (float)Convert.ChangeType(value, typeof(float))),
-            _ when valueType == typeof(double) => LReal.ToByteArray(
-                (double)Convert.ChangeType(value, typeof(double))),
-            _ when valueType == typeof(string) => PlcTypes.String.ToByteArray(value as string),
-            _ => [],
-        };
-
-    /// <summary>Converts an array tag value to S7 bytes.</summary>
-    /// <param name="valueType">The array type.</param>
-    /// <param name="value">The value to convert.</param>
-    /// <returns>The resulting value.</returns>
-    private static byte[] ToArrayBytes(Type valueType, object value) =>
-        valueType switch
-        {
-            _ when valueType == typeof(short[]) => Int.ToByteArray((short[])value),
-            _ when valueType == typeof(ushort[]) => Word.ToByteArray((ushort[])value),
-            _ when valueType == typeof(int[]) => DInt.ToByteArray((int[])value),
-            _ when valueType == typeof(uint[]) => DWord.ToByteArray((uint[])value),
-            _ when valueType == typeof(float[]) => Real.ToByteArray((float[])value),
-            _ when valueType == typeof(double[]) => LReal.ToByteArray((double[])value),
-            _ => [],
-        };
+    private static byte[] ToBytes(Type valueType, object value) => valueType.IsArray && valueType != typeof(byte[])
+        ? ToArrayBytes(valueType, value)
+        : ToScalarBytes(valueType, value);
 
     /// <summary>Registers the configured tags with the PLC client.</summary>
     private void RegisterTags()
@@ -506,7 +560,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
                 continue;
             }
 
-            #if NET5_0_OR_GREATER
+#if NET5_0_OR_GREATER
             ref var value = ref CollectionsMarshal.GetValueRefOrAddDefault(
                 intervals,
                 definition.PollIntervalMs,
@@ -515,13 +569,13 @@ public sealed class S7TagRuntimeBinding : IDisposable
             {
                 value = [];
             }
-            #else
+#else
             if (!intervals.TryGetValue(definition.PollIntervalMs, out var value))
             {
                 value = [];
                 intervals.Add(definition.PollIntervalMs, value);
             }
-            #endif
+#endif
 
             value.Add(definition);
         }
@@ -537,7 +591,7 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <param name="state">The tag definitions assigned to the timer.</param>
     private void PollInterval(object? state)
     {
-        if (_disposed || state is not S7TagDefinition[] definitions || definitions.Length == 0)
+        if (Volatile.Read(ref _disposed) != 0 || state is not S7TagDefinition[] definitions || definitions.Length == 0)
         {
             return;
         }
@@ -588,65 +642,12 @@ public sealed class S7TagRuntimeBinding : IDisposable
     /// <summary>Begins flushing pending tag writes.</summary>
     private void FlushWrites()
     {
-        if (_disposed || _pendingWrites.IsEmpty)
+        if (Volatile.Read(ref _disposed) != 0 || _pendingWrites.IsEmpty)
         {
             return;
         }
 
         _ = FlushWritesAsync();
-    }
-
-    /// <summary>Flushes pending tag writes.</summary>
-    /// <returns>The resulting value.</returns>
-    private async Task FlushWritesAsync()
-    {
-        if (!await _ioLock.WaitAsync(0).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        try
-        {
-            var pending = new List<KeyValuePair<S7TagDefinition, object?>>();
-            foreach (var entry in _pendingWrites.ToArray())
-            {
-                if (
-                    _pendingWrites.TryRemove(entry.Key, out var value)
-                    && _definitionsByName.TryGetValue(entry.Key, out var definition))
-                {
-                    pending.Add(new(definition, value));
-                }
-            }
-
-            var tags = new List<KeyValuePair<S7TagDefinition, S7TagRuntimeAddress>>(pending.Count);
-            var values = new Dictionary<string, object?>(StringComparer.InvariantCultureIgnoreCase);
-            foreach (var pendingWrite in pending)
-            {
-                tags.Add(new(pendingWrite.Key, _addresses[pendingWrite.Key.Name]));
-                values[pendingWrite.Key.Name] = pendingWrite.Value;
-            }
-
-            foreach (var range in BuildRanges(tags))
-            {
-                var bytes =
-                    await ReadRangeAsync(range).ConfigureAwait(false) ?? new byte[range.Length];
-                if (bytes.Length < range.Length)
-                {
-                    Array.Resize(ref bytes, range.Length);
-                }
-
-                foreach (var item in range.Items)
-                {
-                    Encode(item.Key, item.Value, values[item.Key.Name], bytes, range.StartByte);
-                }
-
-                _plc.Value(RangeTagName(range), bytes);
-            }
-        }
-        finally
-        {
-            _ = _ioLock.Release();
-        }
     }
 
     /// <summary>Reads a PLC byte range.</summary>

@@ -41,14 +41,14 @@ public static class Struct
     /// Calculates the total size, in bytes, required to store an instance of the specified struct type, based on its
     /// fields and their types.
     /// </summary>
-    /// <remarks>This method inspects the public fields of the provided struct type and calculates the size
-    /// according to the field types, including handling of custom attributes such as S7StringAttribute for string
-    /// fields. The calculation may not account for all platform-specific alignment or padding rules.</remarks>
     /// <param name="structType">The type of the struct for which to calculate the size. Must not be null.</param>
     /// <returns>The total size, in bytes, needed to represent an instance of the specified struct type.</returns>
     /// <exception cref="ArgumentNullException">Thrown if structType is null.</exception>
     /// <exception cref="ArgumentException">Thrown if a string field in the struct does not have the required
     /// S7StringAttribute.</exception>
+    /// <remarks>This method inspects the public fields of the provided struct type and calculates the size
+    /// according to the field types, including handling of custom attributes such as S7StringAttribute for string
+    /// fields. The calculation may not account for all platform-specific alignment or padding rules.</remarks>
     public static int GetStructSize(Type structType)
     {
         Guard.NotNull(structType, nameof(structType));
@@ -64,9 +64,6 @@ public static class Struct
     }
 
     /// <summary>Deserializes a byte array into an instance of the specified structure type.</summary>
-    /// <remarks>The method supports deserialization of structures containing fields of supported primitive
-    /// types, strings with S7StringAttribute, and nested structures. All fields must be public. The structure's layout
-    /// and field order must match the serialized byte format.</remarks>
     /// <param name="structType">The type of the structure to deserialize the byte array into. Must be a type
     /// with a parameterless constructor
     /// and supported field types.</param>
@@ -79,6 +76,9 @@ public static class Struct
     /// <exception cref="ArgumentException">Thrown if an instance of the specified type cannot be created, or
     /// if a string field is missing the required
     /// S7StringAttribute, or if an invalid string type is specified for the S7StringAttribute.</exception>
+    /// <remarks>The method supports deserialization of structures containing fields of supported primitive
+    /// types, strings with S7StringAttribute, and nested structures. All fields must be public. The structure's layout
+    /// and field order must match the serialized byte format.</remarks>
     public static object? FromBytes(Type structType, byte[] bytes)
     {
         if (bytes is null)
@@ -95,8 +95,8 @@ public static class Struct
         var bytePos = 0;
         var bitPos = 0;
         var numBytes = 0.0;
-        var structValue = Activator.CreateInstance(structType) ??
-            throw new ArgumentException($"Failed to create an instance of the type {structType}.", nameof(structType));
+        var structValue = Activator.CreateInstance(structType)
+            ?? throw new ArgumentException($"Failed to create an instance of the type {structType}.", nameof(structType));
 
         foreach (var info in GetStructFields(structValue.GetType()))
         {
@@ -107,9 +107,6 @@ public static class Struct
     }
 
     /// <summary>Converts the specified structure object to its byte array representation.</summary>
-    /// <remarks>Supported field types include Boolean, Byte, Int16, UInt16, Int32, UInt32, Single, Double,
-    /// String (with S7StringAttribute), and TimeSpan. All fields of the structure must be of these types for successful
-    /// conversion.</remarks>
     /// <param name="structValue">The structure object to convert to a byte array. Must not be null. The
     /// object's fields must be of supported
     /// types.</param>
@@ -119,6 +116,9 @@ public static class Struct
     /// <exception cref="ArgumentException">Thrown if a field value cannot be converted to its corresponding
     /// type, or if a string field is missing the
     /// required S7StringAttribute, or if an invalid string type is specified in the S7StringAttribute.</exception>
+    /// <remarks>Supported field types include Boolean, Byte, Int16, UInt16, Int32, UInt32, Single, Double,
+    /// String (with S7StringAttribute), and TimeSpan. All fields of the structure must be of these types for successful
+    /// conversion.</remarks>
     public static byte[] ToBytes(object structValue)
     {
         if (structValue is null)
@@ -568,14 +568,16 @@ public static class Struct
     /// <param name="fieldInfo">The field metadata.</param>
     /// <param name="structValue">The struct instance.</param>
     /// <returns>The field value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>(fieldInfo.GetValue(structValue) as TValue?)</c> is <see langword="null"/>.</exception>
     private static TValue GetValueOrThrow<TValue>(FieldInfo fieldInfo, object structValue)
-        where TValue : struct => (fieldInfo.GetValue(structValue) as TValue?) ??
-            throw new ArgumentException(
+        where TValue : struct => (fieldInfo.GetValue(structValue) as TValue?)
+            ?? throw new ArgumentException(
                 $"Failed to convert value of field {fieldInfo.Name} of {structValue} to type {typeof(TValue)}");
 
     /// <summary>Gets the required S7 string attribute for a field.</summary>
     /// <param name="fieldInfo">The field metadata.</param>
     /// <returns>The required S7 string attribute.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>attribute</c> is <see langword="null"/>.</exception>
     private static S7StringAttribute GetRequiredStringAttribute(FieldInfo fieldInfo)
     {
         var attribute = GetS7StringAttribute(fieldInfo);
@@ -585,6 +587,7 @@ public static class Struct
     /// <summary>Gets the S7 string attribute for a field.</summary>
     /// <param name="fieldInfo">The field metadata.</param>
     /// <returns>The S7 string attribute, or null when one is not present.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>result is not null</c>.</exception>
     private static S7StringAttribute? GetS7StringAttribute(FieldInfo fieldInfo)
     {
         S7StringAttribute? result = null;

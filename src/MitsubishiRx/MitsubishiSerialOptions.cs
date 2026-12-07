@@ -32,6 +32,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="ReadBufferSize">The ReadBufferSize parameter.</param>
 /// <param name="WriteBufferSize">The WriteBufferSize parameter.</param>
 /// <param name="NewLine">The NewLine parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiSerialOptions: {Route}")]
 public sealed record MitsubishiSerialOptions(
     string PortName,
     int BaudRate = 9600,

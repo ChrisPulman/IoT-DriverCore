@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Identifies a source request inside a planned transfer range.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferItem: {InputIndex}")]
 public sealed class TagTransferItem
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferItem"/> class.</summary>

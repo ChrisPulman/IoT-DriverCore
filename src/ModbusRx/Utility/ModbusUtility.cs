@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -128,12 +129,14 @@ public static class ModbusUtility
     /// <summary>Converts an array of bytes to an ASCII byte array.</summary>
     /// <param name="numbers">The byte array.</param>
     /// <returns>An array of ASCII byte values.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static byte[] GetAsciiBytes(params byte[] numbers) =>
         GetAsciiBytes((ReadOnlySpan<byte>)numbers);
 
     /// <summary>Converts an array of UInt16 to an ASCII byte array.</summary>
     /// <param name="numbers">The ushort array.</param>
     /// <returns>An array of ASCII byte values.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static byte[] GetAsciiBytes(params ushort[] numbers) =>
         GetAsciiBytes((ReadOnlySpan<ushort>)numbers);
 
@@ -193,6 +196,7 @@ public static class ModbusUtility
     /// <param name="result">The result span to write to.</param>
     /// <returns>The number of bytes written.</returns>
     /// <exception cref="ArgumentException">Thrown when hex length is not even or result span is too small.</exception>
+    /// <exception cref="FormatException">Thrown when <c>!byte.TryParse(hexString, System.Globalization.NumberStyles.HexNumber, null, out var value)</c>.</exception>
     public static int HexToBytes(ReadOnlySpan<char> hex, Span<byte> result)
     {
         if (hex.Length % Two != 0)

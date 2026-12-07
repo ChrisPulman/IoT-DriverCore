@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System.Net;
 using System.Net.Sockets;
 using IoT.Driver.ModbusRx.Data;
@@ -64,13 +63,13 @@ public sealed class DeterministicPerformanceAcceptanceTests
     [TUnit.Core.Test]
     public async Task DataStore_RangeOperationsExposeExactCopyAndMaterializationMetricsAsync()
     {
-        using var dataStore = DataStoreFactory.CreateDefaultDataStore(
-            StoreCapacity,
-            StoreCapacity,
-            StoreCapacity,
-            StoreCapacity);
-        var values = new[] { FirstValue, SecondValue, ThirdValue };
-
+        using var dataStore = DataStoreFactory.CreateDefaultDataStore(StoreCapacity, StoreCapacity, StoreCapacity, StoreCapacity);
+        var values = new[]
+        {
+            FirstValue,
+            SecondValue,
+            ThirdValue,
+        };
         dataStore.WriteDataOptimized(values, dataStore.HoldingRegisters, FirstAddress);
         var result = dataStore.ReadDataOptimized(
             dataStore.HoldingRegisters,
@@ -78,7 +77,6 @@ public sealed class DeterministicPerformanceAcceptanceTests
             FirstAddress,
             ThreePoints);
         var metrics = dataStore.GetOperationMetrics();
-
         await NativeAssert.That(result).IsEquivalentTo(values);
         await NativeAssert.That(metrics.WriteOperations).IsEqualTo(1L);
         await NativeAssert.That(metrics.ReadOperations).IsEqualTo(1L);
@@ -97,13 +95,16 @@ public sealed class DeterministicPerformanceAcceptanceTests
         var registers = manager.RentUshortBuffer(SmallBufferLength);
         var coils = manager.RentBoolBuffer(SmallBufferLength);
         var destination = new int[ThreePoints];
-
-        var copied = manager.CopyDataAndTrack([IntegerOne, IntegerTwo, IntegerThree, IntegerFour], 0, destination, 0, ThreePoints);
+        var copied = manager.CopyDataAndTrack(
+            [IntegerOne, IntegerTwo, IntegerThree, IntegerFour],
+            0,
+            destination,
+            0,
+            ThreePoints);
         manager.ReturnByteBuffer(bytes, false);
         manager.ReturnUshortBuffer(registers, false);
         manager.ReturnBoolBuffer(coils, false);
         var metrics = manager.GetMetrics();
-
         await NativeAssert.That(copied).IsEqualTo((int)ThreePoints);
         await NativeAssert.That(metrics.RentOperations).IsEqualTo(ThreeOperations);
         await NativeAssert.That(metrics.ReturnOperations).IsEqualTo(ThreeOperations);
@@ -123,18 +124,11 @@ public sealed class DeterministicPerformanceAcceptanceTests
     {
         using var server = new ModbusServer();
         var metrics = new ModbusObservationMetrics();
-        var observed = new TaskCompletionSource<ModbusServerDataSnapshot>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = EnhancedModbusServerExtensions
-            .ObserveDataChangesEventDriven(server, new FixedTimeProvider(), metrics)
+        var observed = new TaskCompletionSource<ModbusServerDataSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = EnhancedModbusServerExtensions.ObserveDataChangesEventDriven(server, new FixedTimeProvider(), metrics)
             .Subscribe(snapshot => _ = observed.TrySetResult(snapshot));
-
-        server.DataStore!.WriteDataOptimized(
-            [FirstValue],
-            server.DataStore.HoldingRegisters,
-            FirstAddress);
+        server.DataStore!.WriteDataOptimized([FirstValue], server.DataStore.HoldingRegisters, FirstAddress);
         var snapshot = await observed.Task;
-
         await NativeAssert.That(snapshot.HoldingRegisters[0]).IsEqualTo(FirstValue);
         await NativeAssert.That(metrics.WriteNotifications).IsEqualTo(1L);
         await NativeAssert.That(metrics.SnapshotsCreated).IsEqualTo(1L);
@@ -151,13 +145,11 @@ public sealed class DeterministicPerformanceAcceptanceTests
 #else
         var listener = new TcpListener(IPAddress.Loopback, 0);
 #endif
-        using var slave = ModbusTcpSlave.CreateTcp(UnitId, listener);
+        var slave = ModbusTcpSlave.CreateTcp(UnitId, listener);
         var firstListen = slave.ListenAsync();
-
         await NativeAssert.That(slave.IsListening).IsTrue();
         await slave.ListenAsync();
         await NativeAssert.That(slave.IsListening).IsTrue();
-
         slave.Dispose();
         await firstListen;
         await NativeAssert.That(slave.IsListening).IsFalse();
@@ -169,12 +161,10 @@ public sealed class DeterministicPerformanceAcceptanceTests
     public async Task SerialSlave_MalformedRequestIsDiscardedWithoutTerminatingTheListenerAsync()
     {
         using var resource = new MalformedAsciiStreamResource();
-        using var slave = ModbusSerialSlave.CreateAscii(UnitId, resource);
+        var slave = ModbusSerialSlave.CreateAscii(UnitId, resource);
         var listenTask = slave.ListenAsync();
-
         await resource.Discarded.Task;
         await NativeAssert.That(resource.DiscardCalls).IsEqualTo(1);
-
         slave.Dispose();
         await listenTask;
     }
@@ -231,8 +221,7 @@ public sealed class DeterministicPerformanceAcceptanceTests
         }
 
         /// <inheritdoc/>
-        public void Dispose() => _ = _disposed.TrySetException(
-            new ObjectDisposedException(nameof(MalformedAsciiStreamResource)));
+        public void Dispose() => _ = _disposed.TrySetException(new ObjectDisposedException(nameof(MalformedAsciiStreamResource)));
     }
 
     /// <summary>Supplies a stable timestamp to event-driven observation tests.</summary>

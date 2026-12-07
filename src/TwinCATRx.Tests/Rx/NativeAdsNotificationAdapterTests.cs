@@ -45,7 +45,7 @@ public sealed class NativeAdsNotificationAdapterTests
         var loaderProxy = (LoaderProxy)(object)loader;
         loaderProxy.Symbol = symbol;
         var creations = 0;
-        using var runtime = new AdsClientRuntime(_ =>
+        var runtime = new AdsClientRuntime(_ =>
         {
             creations++;
             return loader;
@@ -73,7 +73,7 @@ public sealed class NativeAdsNotificationAdapterTests
         var symbol = DispatchProxy.Create<IValueSymbol, ValueSymbolProxy>();
         var proxy = (ValueSymbolProxy)(object)symbol;
         var values = new List<object>();
-        using var subscription = LeanBridge.SubscribeTo(AdsClientRuntime.ObserveSymbolValue(symbol), values.Add);
+        var subscription = LeanBridge.SubscribeTo(AdsClientRuntime.ObserveSymbolValue(symbol), values.Add);
         await TUnitAssert.That(proxy.AttachCount).IsEqualTo(1);
         proxy.Emit(symbol, InitialValue);
         await TUnitAssert.That(values.Count).IsEqualTo(1);
@@ -83,7 +83,7 @@ public sealed class NativeAdsNotificationAdapterTests
         proxy.Emit(symbol, UpdatedValue);
         await TUnitAssert.That(values.Count).IsEqualTo(1);
 
-        using var reactive = LeanBridge.SubscribeTo(
+        var reactive = LeanBridge.SubscribeTo(
             IoT.Driver.TwinCATRx.Reactive.AdsClientRuntime.ObserveSymbolValue(symbol),
             values.Add);
         proxy.Emit(symbol, UpdatedValue);
@@ -94,6 +94,7 @@ public sealed class NativeAdsNotificationAdapterTests
     }
 
     /// <summary>Provides a controlled Beckhoff symbol event implementation.</summary>
+    [System.Diagnostics.DebuggerDisplay("ValueSymbolProxy: {AttachCount}")]
     public class ValueSymbolProxy : DispatchProxy
     {
         /// <summary>Stores the subscribed Beckhoff event handlers.</summary>
@@ -138,6 +139,7 @@ public sealed class NativeAdsNotificationAdapterTests
     }
 
     /// <summary>Provides a controlled loader and symbol collection.</summary>
+    [System.Diagnostics.DebuggerDisplay("LoaderProxy: {Symbol}")]
     public class LoaderProxy : DispatchProxy, IDisposable
     {
         /// <summary>Gets or sets the controlled symbol.</summary>

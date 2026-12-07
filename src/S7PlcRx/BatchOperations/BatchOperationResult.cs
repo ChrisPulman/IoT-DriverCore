@@ -18,6 +18,7 @@ namespace IoT.Driver.S7PlcRx.BatchOperations;
 /// <remarks>Use this class to access aggregate information such as the number of successful and failed
 /// operations, processing times, and detailed results for each operation in the batch. The class provides both summary
 /// properties and collections for per-operation and error details.</remarks>
+[System.Diagnostics.DebuggerDisplay("BatchOperationResult: {StartTime}")]
 public class BatchOperationResult
 {
     /// <summary>Gets or sets the operation start time.</summary>

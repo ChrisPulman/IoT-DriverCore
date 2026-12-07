@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #if SERIAL
+using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Device;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests;
@@ -22,12 +23,12 @@ public abstract class ModbusSerialMasterFixtureBase : ModbusRxMasterFixtureBase
     /// <summary>
     /// Returns the query data.
     /// </summary>
+    /// <returns>A task representing the test operation.</returns>
     [TUnit.Core.Test]
-    public virtual void ReturnQueryData()
+    public virtual async Task ReturnQueryData()
     {
-        // This is a placeholder for the return query data test
-        // Individual fixtures can override this method
-        Assert.True(true, "ReturnQueryData test placeholder");
+        await Assert.That(((ModbusSerialMaster)Master!).ReturnQueryData(SlaveAddress, 18)).IsTrue();
+        await Assert.That(((ModbusSerialMaster)Master).ReturnQueryData(SlaveAddress, 5)).IsTrue();
     }
 }
 #endif

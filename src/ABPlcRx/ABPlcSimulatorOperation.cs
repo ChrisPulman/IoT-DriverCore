@@ -12,26 +12,26 @@ namespace IoT.Driver.ABPlcRx;
 public enum ABPlcSimulatorOperation
 {
     /// <summary>Create a tag handle.</summary>
-    Create,
+    Create = 0,
 
     /// <summary>Destroy a tag handle.</summary>
-    Destroy,
+    Destroy = 1,
 
     /// <summary>Abort outstanding tag IO.</summary>
-    Abort,
+    Abort = 2,
 
     /// <summary>Query tag status.</summary>
-    GetStatus,
+    GetStatus = 3,
 
     /// <summary>Lock a tag handle.</summary>
-    Lock,
+    Lock = 4,
 
     /// <summary>Unlock a tag handle.</summary>
-    Unlock,
+    Unlock = 5,
 
     /// <summary>Read device memory into a tag handle.</summary>
-    Read,
+    Read = 6,
 
     /// <summary>Write a tag handle into device memory.</summary>
-    Write,
+    Write = 7,
 }

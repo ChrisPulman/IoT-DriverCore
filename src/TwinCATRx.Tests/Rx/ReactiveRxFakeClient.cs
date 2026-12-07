@@ -4,6 +4,7 @@
 
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using ReactiveBridge = IoT.Driver.TwinCATRx.Reactive.ObservableBridgeExtensions;
 using ReactiveClient = IoT.Driver.TwinCATRx.Reactive.IRxTcAdsClient;
@@ -14,6 +15,7 @@ using Settings = IoT.Driver.TwinCATRx.Core.Reactive.Settings;
 namespace IoT.Driver.TwinCATRx.Tests.Rx;
 
 /// <summary>Deterministic System.Reactive fake used to exercise the Reactive package.</summary>
+[System.Diagnostics.DebuggerDisplay("ReactiveRxFakeClient: {Code}")]
 public sealed class ReactiveRxFakeClient : ReactiveClient
 {
     /// <summary>The default TwinCAT 3 ADS port.</summary>
@@ -103,18 +105,23 @@ public sealed class ReactiveRxFakeClient : ReactiveClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable) => Read(variable, null, null);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, string? id) => Read(variable, null, id);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, int? arrayLength) => Read(variable, arrayLength, null);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Read(string variable, int? arrayLength, string? id) => ReadCalls.Add((variable, arrayLength, id));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(string variable, object value) => Write(variable, value, null);
 
     /// <inheritdoc/>

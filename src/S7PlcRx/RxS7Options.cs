@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx;
 /// <param name="connection">The PLC endpoint settings.</param>
 /// <param name="polling">The polling settings, or <see langword="null"/> to use defaults.</param>
 /// <param name="watchdog">The optional watchdog settings.</param>
+[System.Diagnostics.DebuggerDisplay("RxS7Options: {Connection}")]
 public sealed class RxS7Options(
     S7ConnectionOptions connection,
     S7PollingOptions? polling = null,

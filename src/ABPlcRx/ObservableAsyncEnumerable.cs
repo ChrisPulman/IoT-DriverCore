@@ -157,12 +157,15 @@ internal static class ObservableAsyncEnumerable
         private sealed class BufferObserver(ObservableBuffer<T> owner) : IObserver<T>
         {
             /// <inheritdoc/>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void OnCompleted() => owner.Complete(error: null);
 
             /// <inheritdoc/>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void OnError(Exception error) => owner.Complete(error);
 
             /// <inheritdoc/>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void OnNext(T value) => owner.OnNext(value);
         }
     }

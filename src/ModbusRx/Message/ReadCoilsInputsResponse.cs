@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Message;
 
 /// <summary>Provides ReadCoilsInputsResponse functionality.</summary>
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("ReadCoilsInputsResponse: {ByteCount}")]
 public class ReadCoilsInputsResponse : AbstractModbusMessageWithData<DiscreteCollection>, IModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="ReadCoilsInputsResponse"/> class.</summary>

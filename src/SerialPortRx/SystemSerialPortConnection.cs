@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -105,9 +107,11 @@ internal sealed class SystemSerialPortConnection : ISerialPortConnection
     public int WriteBufferSize { get => _port.WriteBufferSize; set => _port.WriteBufferSize = value; }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() => _port.DiscardInBuffer();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DiscardOutBuffer() => _port.DiscardOutBuffer();
 
     /// <inheritdoc/>
@@ -123,52 +127,59 @@ internal sealed class SystemSerialPortConnection : ISerialPortConnection
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Open() => _port.Open();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Read(byte[] buffer, int offset, int count) => _port.Read(buffer, offset, count);
 
     /// <inheritdoc/>
-    public int Read(char[] buffer, int offset, int count)
-    {
-        return _port.Read(buffer, offset, count);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int Read(char[] buffer, int offset, int count) => _port.Read(buffer, offset, count);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int ReadByte() => _port.ReadByte();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int ReadChar() => _port.ReadChar();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ReadExisting() => _port.ReadExisting();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public string ReadLine() => _port.ReadLine();
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(byte[] buffer, int offset, int count) => _port.Write(buffer, offset, count);
 
     /// <inheritdoc/>
-    public void Write(char[] buffer, int offset, int count)
-    {
-        _port.Write(buffer, offset, count);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Write(char[] buffer, int offset, int count) => _port.Write(buffer, offset, count);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(string value) => _port.Write(value);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteLine(string value) => _port.WriteLine(value);
 
     /// <summary>Forwards a composed runtime data notification.</summary>
     /// <param name="sender">The runtime that raised the notification.</param>
     /// <param name="eventArgs">The notification event arguments.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void OnRuntimeDataReceived(object? sender, EventArgs eventArgs) => DataReceived?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Forwards a composed runtime error notification.</summary>
     /// <param name="sender">The runtime that raised the notification.</param>
     /// <param name="eventArgs">The connection error event arguments.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void OnRuntimeErrorReceived(object? sender, SerialPortConnectionErrorEventArgs eventArgs) => ErrorReceived?.Invoke(this, eventArgs);
 
 #if HasWindows

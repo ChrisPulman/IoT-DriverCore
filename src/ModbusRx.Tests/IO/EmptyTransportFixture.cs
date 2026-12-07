@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Data;
@@ -23,13 +22,10 @@ public class EmptyTransportFixture
     {
         var transport = new EmptyTransport();
         await Assert.ThrowsAsync<InvalidOperationException>(() => transport.ReadRequestAsync());
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => transport.ReadResponseAsync(static () => new ReadCoilsInputsResponse()));
-
+        await Assert.ThrowsAsync<InvalidOperationException>(() => transport.ReadResponseAsync(static () => new ReadCoilsInputsResponse()));
         var request = new ReadCoilsInputsRequest(Modbus.ReadCoils, 1, 0, 1);
         var response = new ReadCoilsInputsResponse(Modbus.ReadCoils, 1, 1, new DiscreteCollection(SingleTrueCoil));
-
-        Assert.Equal(request.ToMessageFrame(), transport.BuildMessageFrame(request));
+        await Assert.Equal(request.ToMessageFrame(), transport.BuildMessageFrame(request));
         transport.Write(request);
         transport.OnValidateResponse(request, response);
     }

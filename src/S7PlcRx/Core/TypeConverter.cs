@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 #if REACTIVE_SHIM
@@ -22,9 +23,6 @@ internal static class TypeConverter
     private const int ArrayPoolThresholdBytes = 1024;
 
     /// <summary>Converts value-type values to bytes with the specified converter.</summary>
-    /// <remarks>The resulting byte array is constructed by concatenating the byte arrays returned by the
-    /// converter for each element in the input array, in order. This method uses pooled buffers for large arrays to
-    /// reduce memory allocations.</remarks>
     /// <typeparam name="T">The value type of the elements in the input array.</typeparam>
     /// <param name="value">The array of value type elements to convert. Must not be null.</param>
     /// <param name="converter">
@@ -34,6 +32,9 @@ internal static class TypeConverter
     /// A byte array containing the concatenated byte representations of all elements in the input array. Returns an
     /// empty array if the input array is empty.
     /// </returns>
+    /// <remarks>The resulting byte array is constructed by concatenating the byte arrays returned by the
+    /// converter for each element in the input array, in order. This method uses pooled buffers for large arrays to
+    /// reduce memory allocations.</remarks>
     internal static byte[] ToByteArray<T>(T[] value, Func<T, byte[]> converter)
         where T : struct
     {
@@ -81,6 +82,7 @@ internal static class TypeConverter
     /// <returns>
     /// An array of type T containing the converted elements. The array will be empty if the input byte array is empty.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static T[] ToArray<T>(byte[] bytes, Func<byte[], T> converter)
         where T : struct => ToArray(bytes.AsSpan(), converter);
 
@@ -88,9 +90,6 @@ internal static class TypeConverter
     /// Converts a read-only span of bytes into an array of value types by applying a converter function to each
     /// segment representing a single value.
     /// </summary>
-    /// <remarks>The method divides the input span into segments, each the size of type T, and applies the
-    /// converter function to each segment. If the length of bytes is not a multiple of the size of T, any remaining
-    /// bytes are ignored.</remarks>
     /// <typeparam name="T">The value type to convert each segment of bytes into. Must be a struct.</typeparam>
     /// <param name="bytes">
     /// The read-only span of bytes to be converted. The length must be a multiple of the size of type T.
@@ -99,6 +98,9 @@ internal static class TypeConverter
     /// A function that converts a byte array representing a single value of type T into an instance of T.
     /// </param>
     /// <returns>An array of type T containing the converted values from the input byte span.</returns>
+    /// <remarks>The method divides the input span into segments, each the size of type T, and applies the
+    /// converter function to each segment. If the length of bytes is not a multiple of the size of T, any remaining
+    /// bytes are ignored.</remarks>
     internal static T[] ToArray<T>(ReadOnlySpan<byte> bytes, Func<byte[], T> converter)
         where T : struct
     {

@@ -16,6 +16,7 @@ namespace IoT.Driver.S7PlcRx.Core;
 /// bytes, and associated tag names. The properties provide information useful for managing, analyzing, or optimizing
 /// data storage and access patterns. Instances of this class are typically used in scenarios where data blocks are
 /// processed, monitored, or configured for batch operations.</remarks>
+[System.Diagnostics.DebuggerDisplay("DataBlockInfo: {BlockNumber}")]
 public class DataBlockInfo
 {
     /// <summary>Gets or sets the data block number.</summary>

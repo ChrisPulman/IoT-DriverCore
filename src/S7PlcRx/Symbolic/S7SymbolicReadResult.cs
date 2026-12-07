@@ -9,12 +9,14 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Contains a value or the PLC error returned for a symbolic read.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicReadResult: {Address}")]
 public sealed class S7SymbolicReadResult
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicReadResult"/> class.</summary>
     /// <param name="address">The address.</param>
     /// <param name="value">The value.</param>
     /// <param name="errorCode">The error code.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address is null</c>.</exception>
     public S7SymbolicReadResult(S7SymbolicAddress address, S7SymbolicValue? value, ulong errorCode)
     {
 #if NET6_0_OR_GREATER

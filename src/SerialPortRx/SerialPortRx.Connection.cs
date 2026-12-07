@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -31,8 +33,8 @@ public partial class SerialPortRx
             var readTimeout = ReadTimeout;
             var writeTimeout = WriteTimeout;
             var encoding = Encoding;
-            port = _connectionFactory?.Invoke(this) ??
-                new SystemSerialPortConnection(
+            port = _connectionFactory?.Invoke(this)
+                ?? new SystemSerialPortConnection(
                     new SerialPort(PortName, BaudRate, Parity, DataBits, StopBits)
                     {
                         NewLine = newLine,
@@ -242,11 +244,13 @@ public partial class SerialPortRx
 
     /// <summary>Gets the port names using the default polling interval.</summary>
     /// <returns>Observable string.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string[]> PortNames() => PortNames(DefaultPortNamePollingIntervalMilliseconds, 0);
 
     /// <summary>Gets the port names.</summary>
     /// <param name="pollInterval">The poll interval.</param>
     /// <returns>Observable string.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string[]> PortNames(int pollInterval) => PortNames(pollInterval, 0);
 
     /// <summary>Gets the port names.</summary>
@@ -254,6 +258,7 @@ public partial class SerialPortRx
     /// <param name="pollLimit">The poll limit, once number is reached observable will complete.</param>
     /// <returns>Observable string.</returns>
     /// <value>The port names.</value>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string[]> PortNames(int pollInterval, int pollLimit) =>
         Observable.CreateWithState<string[], (int PollInterval, int PollLimit)>(
             (pollInterval, pollLimit),
@@ -298,12 +303,15 @@ public partial class SerialPortRx
             });
 
     /// <summary>Closes this instance.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Close() => _disposablePort.Dispose();
 
     /// <summary>Discards the in buffer.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() => _discardInBuffer.OnNext(Unit.Default);
 
     /// <summary>Discards the out buffer.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void DiscardOutBuffer() => _discardOutBuffer.OnNext(Unit.Default);
 
     /// <summary>Releases owned resources.</summary>
@@ -353,6 +361,7 @@ public partial class SerialPortRx
 
     /// <summary>Writes the specified text.</summary>
     /// <param name="text">The text.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(string text) =>
         _writeString.OnNext(text);
 
@@ -368,32 +377,20 @@ public partial class SerialPortRx
 
     /// <summary>Writes the specified byte array.</summary>
     /// <param name="byteArray">The byte array.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="byteArray"/> is null.</exception>
     public void Write(byte[] byteArray)
     {
-#if NETFRAMEWORK
-        if (byteArray is null)
-        {
-            throw new ArgumentNullException(nameof(byteArray));
-        }
-#else
         ArgumentGuard.ThrowIfNull(byteArray, nameof(byteArray));
-#endif
 
         _writeByte.OnNext((byteArray, 0, byteArray.Length));
     }
 
     /// <summary>Writes the specified character array.</summary>
     /// <param name="charArray">The character array.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="charArray"/> is null.</exception>
     public void Write(char[] charArray)
     {
-#if NETFRAMEWORK
-        if (charArray is null)
-        {
-            throw new ArgumentNullException(nameof(charArray));
-        }
-#else
         ArgumentGuard.ThrowIfNull(charArray, nameof(charArray));
-#endif
 
         _writeChar.OnNext((charArray, 0, charArray.Length));
     }
@@ -402,6 +399,7 @@ public partial class SerialPortRx
     /// <param name="charArray">The character array.</param>
     /// <param name="offset">The offset.</param>
     /// <param name="count">The count.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Write(char[] charArray, int offset, int count) =>
         _writeChar.OnNext((charArray, offset, count));
 
@@ -463,6 +461,7 @@ public partial class SerialPortRx
 
     /// <summary>Writes the line.</summary>
     /// <param name="text">The text.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteLine(string text) =>
         _writeStringLine.OnNext(text);
 
@@ -473,6 +472,7 @@ public partial class SerialPortRx
     /// <returns>
     /// The number of bytes read.
     /// </returns>
+    /// <exception cref="TimeoutException">Thrown when <c>completed != readTask</c>.</exception>
     public async Task<int> ReadAsync(byte[] buffer, int offset, int count)
     {
         ArgumentGuard.ThrowIfNull(buffer, nameof(buffer));
@@ -501,16 +501,11 @@ public partial class SerialPortRx
     /// <param name="offset">The offset in the buffer array to begin writing.</param>
     /// <param name="count">The number of bytes to read.</param>
     /// <returns>The number of bytes read.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="buffer"/> is null.</exception>
+    /// <exception cref="TimeoutException">The port reached the end of the input before reading the requested bytes.</exception>
     public int Read(byte[] buffer, int offset, int count)
     {
-#if NETFRAMEWORK
-        if (buffer is null)
-        {
-            throw new ArgumentNullException(nameof(buffer));
-        }
-#else
         ArgumentGuard.ThrowIfNull(buffer, nameof(buffer));
-#endif
 
         EnsureOpen();
         _readLock.Wait();
@@ -621,6 +616,8 @@ public partial class SerialPortRx
     /// <summary>Reads a string up to the specified value in the input buffer.</summary>
     /// <param name="value">The value to read up to.</param>
     /// <returns>The contents of the input buffer up to the specified value.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is null, or is empty on .NET Framework.</exception>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is empty on modern .NET.</exception>
     public string ReadTo(string value)
     {
         EnsureOpen();
@@ -646,11 +643,13 @@ public partial class SerialPortRx
                 }
 
                 _ = sb.Append((char)c);
-                if (sb.Length >= value.Length && sb.ToString(sb.Length - value.Length, value.Length) == value)
+                if (sb.Length < value.Length || sb.ToString(sb.Length - value.Length, value.Length) != value)
                 {
-                    sb.Length -= value.Length;
-                    break;
+                    continue;
                 }
+
+                sb.Length -= value.Length;
+                break;
             }
 
             return sb.ToString();

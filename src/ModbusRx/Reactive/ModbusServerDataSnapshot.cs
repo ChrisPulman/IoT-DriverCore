@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.ModbusRx.Reactive;
 #else
@@ -9,6 +11,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 
 /// <summary>Represents a snapshot of Modbus server data at a point in time.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusServerDataSnapshot: {HoldingRegisters}")]
 public sealed class ModbusServerDataSnapshot : IEquatable<ModbusServerDataSnapshot>
 {
 #if NETFRAMEWORK
@@ -58,13 +61,14 @@ public sealed class ModbusServerDataSnapshot : IEquatable<ModbusServerDataSnapsh
     public DateTimeOffset Timestamp { get; }
 
     /// <summary>Gets a value indicating whether this snapshot is empty.</summary>
-    public bool IsEmpty => HoldingRegisters.Count == 0 && InputRegisters.Count == 0 &&
-                           Coils.Count == 0 && Inputs.Count == 0;
+    public bool IsEmpty => HoldingRegisters.Count == 0 && InputRegisters.Count == 0
+                           && Coils.Count == 0 && Inputs.Count == 0;
 
     /// <summary>Determines whether two snapshots are equal.</summary>
     /// <param name="left">The first snapshot to compare.</param>
     /// <param name="right">The second snapshot to compare.</param>
     /// <returns>True if the snapshots are equal; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(ModbusServerDataSnapshot? left, ModbusServerDataSnapshot? right) =>
         Equals(left, right);
 
@@ -78,13 +82,10 @@ public sealed class ModbusServerDataSnapshot : IEquatable<ModbusServerDataSnapsh
     /// <summary>Determines whether the specified snapshot is equal to the current snapshot.</summary>
     /// <param name="other">The snapshot to compare with the current snapshot.</param>
     /// <returns>True if the specified snapshot is equal to the current snapshot; otherwise, false.</returns>
-    public bool Equals(ModbusServerDataSnapshot? other)
-    {
-        return other is not null && (ReferenceEquals(this, other) || (ArraysEqual(HoldingRegisters, other.HoldingRegisters) &&
-               ArraysEqual(InputRegisters, other.InputRegisters) &&
-               ArraysEqual(Coils, other.Coils) &&
-               ArraysEqual(Inputs, other.Inputs)));
-    }
+    public bool Equals(ModbusServerDataSnapshot? other) => other is not null && (ReferenceEquals(this, other) || (ArraysEqual(HoldingRegisters, other.HoldingRegisters)
+               && ArraysEqual(InputRegisters, other.InputRegisters)
+               && ArraysEqual(Coils, other.Coils)
+               && ArraysEqual(Inputs, other.Inputs)));
 
     /// <summary>Determines whether the specified object is equal to the current snapshot.</summary>
     /// <param name="obj">The object to compare with the current snapshot.</param>

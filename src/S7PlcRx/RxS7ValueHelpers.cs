@@ -79,6 +79,7 @@ internal static class RxS7ValueHelpers
     /// <summary>Throws when a bit offset is outside the S7 bit range.</summary>
     /// <param name="bitOffset">The bit offset.</param>
     /// <param name="tag">The related tag.</param>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     internal static void EnsureBitOffsetIsValid(int bitOffset, Tag tag)
     {
         if (bitOffset <= MaximumBitOffset)

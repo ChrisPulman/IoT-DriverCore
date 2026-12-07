@@ -14,11 +14,11 @@ namespace IoT.Driver.S7PlcRx.Optimization;
 internal enum OptimizedRequestType
 {
     /// <summary>Read operation.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>Write operation.</summary>
-    Write,
+    Write = 1,
 
     /// <summary>Diagnostic operation.</summary>
-    Diagnostic,
+    Diagnostic = 2,
 }

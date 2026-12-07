@@ -67,15 +67,7 @@ internal sealed class MitsubishiResponseAndValueCoverageTests
     [Test]
     internal async Task TypedResponseCopiesBaseResponseErrorsAsync()
     {
-        var source = new Responce
-        {
-            IsSucceed = false,
-            Err = FailedMessage,
-            ErrCode = CopiedErrorCode,
-            Request = "request",
-            Response = "response",
-            Exception = new InvalidOperationException("boom"),
-        };
+        var source = new Responce { IsSucceed = false, Err = FailedMessage, ErrCode = CopiedErrorCode, Request = "request", Response = "response", Exception = new InvalidOperationException("boom"), };
         source.ErrList.Add(FirstValueName);
         source.ErrList.Add(FirstValueName);
 
@@ -114,11 +106,7 @@ internal sealed class MitsubishiResponseAndValueCoverageTests
     {
         var snapshot = new MitsubishiTagGroupSnapshot(
             "Line",
-            new Dictionary<string, object?>
-            {
-                ["Count"] = SnapshotCountValue,
-                ["Empty"] = null,
-            });
+            new Dictionary<string, object?> { ["Count"] = SnapshotCountValue, ["Empty"] = null, });
 
         await Assert.That(snapshot.GetOptional(new LogicalTagKey<int>("Missing"))).IsEqualTo(default(int));
         await Assert.That(snapshot.GetOptional(new LogicalTagKey<string>("Count"))).IsNull();

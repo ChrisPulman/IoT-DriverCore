@@ -35,14 +35,8 @@ namespace IoT.Driver.S7PlcRx.Advanced;
 /// considerations are addressed where relevant in individual method documentation.</remarks>
 public static class AdvancedExtensions
 {
-    /// <summary>Message used when a PLC extension method receives a null instance.</summary>
-    private const string PlcNullMessage = "PLC instance cannot be null.";
-
     /// <summary>Defines the delay before reading a written value back for verification.</summary>
     private const int WriteVerificationDelayMilliseconds = 50;
-
-    /// <summary>Defines the first valid separator position in a data-block address.</summary>
-    private const int MinimumDataBlockDotIndex = 3;
 
     /// <summary>Defines the tag count above which connection pooling is recommended.</summary>
     private const int HighTagCountThreshold = 200;
@@ -53,19 +47,10 @@ public static class AdvancedExtensions
     /// <summary>Defines the inactive-tag ratio above which cleanup is recommended.</summary>
     private const double InactiveTagRatioThreshold = 0.3;
 
-    /// <summary>Defines the maximum change rate for a slow-changing tag.</summary>
-    private const double SlowTagChangesPerMinuteThreshold = 0.1;
-
-    /// <summary>Defines the minimum change rate for a fast-changing tag.</summary>
-    private const double FastTagChangesPerMinuteThreshold = 10;
-
     /// <summary>
     /// Observes the values of multiple PLC variables as a batch and emits updates as a dictionary when any of the
     /// specified variables change.
     /// </summary>
-    /// <remarks>The returned observable is hot and shared among all subscribers. If a specified variable is
-    /// not already being polled, polling is automatically enabled for that variable. The sequence emits a new
-    /// dictionary only when the set of variable values changes.</remarks>
     /// <typeparam name="T">The PLC variable value type.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="typeValue">A value used to infer the PLC value type.</param>
@@ -73,6 +58,9 @@ public static class AdvancedExtensions
     /// <returns>An observable that emits the latest value for each variable.
     /// The dictionary is updated and emitted whenever any of the observed variables change.</returns>
     /// <exception cref="ArgumentNullException">Thrown if the <paramref name="plc"/> parameter is null.</exception>
+    /// <remarks>The returned observable is hot and shared among all subscribers. If a specified variable is
+    /// not already being polled, polling is automatically enabled for that variable. The sequence emits a new
+    /// dictionary only when the set of variable values changes.</remarks>
     public static IObservable<Dictionary<string, T?>> ObserveBatch<T>(
         IRxS7 plc,
         T typeValue,
@@ -103,7 +91,7 @@ public static class AdvancedExtensions
         }
 
         return plc.ObserveAll
-            .Where(t => t is not null && variables.Contains(t.Name) && TagValueIsValid<T>(t))
+            .Where(t => t is not null && variables.Contains(t.Name) && TestAccess.TagValueIsValid<T>(t))
             .Select(static t => new KeyValuePair<string, T?>(t!.Name!, (T?)t.Value))
             .Scan(new Dictionary<string, T?>(), static (acc, kvp) =>
             {
@@ -119,9 +107,6 @@ public static class AdvancedExtensions
     /// Asynchronously reads the values of multiple variables from the PLC and returns a dictionary mapping variable
     /// names to their values.
     /// </summary>
-    /// <remarks>If a variable name does not exist in the PLC or cannot be read, its value in the returned
-    /// dictionary will be the default value for type T. The order of the returned dictionary corresponds to the order
-    /// of the requested variable names. This method may perform the reads in parallel for efficiency.</remarks>
     /// <typeparam name="T">The type of the variable values to read from the PLC.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="typeValue">A value used to infer the PLC value type.</param>
@@ -130,6 +115,9 @@ public static class AdvancedExtensions
     /// variable name to its value of type T, or to the default value of T if the variable could not be read or does not
     /// exist. If no variables are specified, returns an empty dictionary.</returns>
     /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+    /// <remarks>If a variable name does not exist in the PLC or cannot be read, its value in the returned
+    /// dictionary will be the default value for type T. The order of the returned dictionary corresponds to the order
+    /// of the requested variable names. This method may perform the reads in parallel for efficiency.</remarks>
     public static async Task<Dictionary<string, T?>> ValueBatchAsync<T>(
         IRxS7 plc,
         T typeValue,
@@ -145,13 +133,13 @@ public static class AdvancedExtensions
     }
 
     /// <summary>Writes a batch of values to the PLC asynchronously using the specified tag-value pairs.</summary>
-    /// <remarks>If the underlying PLC implementation supports batch writing, the method attempts to write all
-    /// values in a single operation for improved performance. Otherwise, values are written individually in parallel.
-    /// No action is taken if the dictionary is null or empty.</remarks>
     /// <typeparam name="T">The type of the values to write to the PLC.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="values">The tag names and corresponding values to write.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    /// <remarks>If the underlying PLC implementation supports batch writing, the method attempts to write all
+    /// values in a single operation for improved performance. Otherwise, values are written individually in parallel.
+    /// No action is taken if the dictionary is null or empty.</remarks>
     public static async Task ValueBatchAsync<T>(IRxS7 plc, Dictionary<string, T> values)
     {
         if (values is null || values.Count == 0)
@@ -165,9 +153,6 @@ public static class AdvancedExtensions
     }
 
     /// <summary>Reads a batch of tags, grouped by data block for performance.</summary>
-    /// <remarks>If the tagMapping dictionary is null or empty, the method returns a successful result with no
-    /// values. Tags are grouped by data block to minimize communication overhead. If a tag does not exist in the PLC's
-    /// tag list, it is added before reading. Each tag read is subject to the specified timeout.</remarks>
     /// <typeparam name="T">The type of the values to read from the PLC tags.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="typeValue">A value used to infer the PLC value type.</param>
@@ -178,6 +163,9 @@ public static class AdvancedExtensions
     /// <returns>A task that produces a BatchReadResult{T} with the values
     /// read, per-tag success status, and any errors encountered.</returns>
     /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+    /// <remarks>If the tagMapping dictionary is null or empty, the method returns a successful result with no
+    /// values. Tags are grouped by data block to minimize communication overhead. If a tag does not exist in the PLC's
+    /// tag list, it is added before reading. Each tag read is subject to the specified timeout.</remarks>
     public static async Task<BatchReadResult<T>> ReadBatchOptimizedAsync<T>(
         IRxS7 plc,
         T typeValue,
@@ -207,10 +195,6 @@ public static class AdvancedExtensions
     /// Writes a batch of values to the specified PLC in an optimized manner, with optional write verification and
     /// rollback support.
     /// </summary>
-    /// <remarks>If enableRollback is set to true and any write fails, the method attempts to restore all
-    /// affected PLC addresses to their original values. Write verification, if enabled, reads back each value after
-    /// writing to ensure correctness. This method is asynchronous and should be awaited to ensure completion of all
-    /// write and verification operations.</remarks>
     /// <typeparam name="T">The type of the values to write to the PLC.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="values">A mapping of PLC variable addresses to values. Each key represents a PLC address, and each
@@ -223,6 +207,10 @@ public static class AdvancedExtensions
     /// <returns>A BatchWriteResult that includes per-address success and
     /// error information. If no values are provided, the result indicates overall success.</returns>
     /// <exception cref="ArgumentNullException">Thrown if plc is null.</exception>
+    /// <remarks>If enableRollback is set to true and any write fails, the method attempts to restore all
+    /// affected PLC addresses to their original values. Write verification, if enabled, reads back each value after
+    /// writing to ensure correctness. This method is asynchronous and should be awaited to ensure completion of all
+    /// write and verification operations.</remarks>
     public static async Task<BatchWriteResult> WriteBatchOptimizedAsync<T>(
         IRxS7 plc,
         Dictionary<string, T> values,
@@ -257,142 +245,145 @@ public static class AdvancedExtensions
         return result;
     }
 
-    /// <summary>Asynchronously collects diagnostics and performance metrics from a PLC instance.</summary>
-    /// <remarks>If the PLC is not connected, only basic information is included in the diagnostics. For
-    /// S7-1500 PLCs, additional CPU information and connection latency are measured. Any errors encountered during
-    /// diagnostic collection are recorded in the Errors property of the returned ProductionDiagnostics
-    /// object.</remarks>
+    /// <summary>Extension members for <c>IRxS7</c>.</summary>
     /// <param name="plc">The PLC instance.</param>
-    /// <returns>A task that produces a ProductionDiagnostics object with
-    /// collected diagnostic data, tag metrics, and optimization recommendations.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
-    public static Task<ProductionDiagnostics> GetDiagnosticsAsync(IRxS7 plc) =>
-        GetDiagnosticsAsync(plc, TimeProvider.System);
-
-    /// <summary>Asynchronously collects diagnostics and performance metrics from a PLC instance.</summary>
-    /// <remarks>If the PLC is not connected, only basic information is included in the diagnostics. For
-    /// S7-1500 PLCs, additional CPU information and connection latency are measured. Any errors encountered during
-    /// diagnostic collection are recorded in the Errors property of the returned ProductionDiagnostics
-    /// object.</remarks>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>A task that produces a ProductionDiagnostics object with
-    /// collected diagnostic data, tag metrics, and optimization recommendations.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
-    public static async Task<ProductionDiagnostics> GetDiagnosticsAsync(IRxS7 plc, TimeProvider timeProvider)
+    extension(IRxS7 plc)
     {
-        Guard.NotNull(plc, nameof(plc));
+        /// <summary>Asynchronously collects diagnostics and performance metrics from a PLC instance.</summary>
+        /// <returns>A task that produces a ProductionDiagnostics object with
+        /// collected diagnostic data, tag metrics, and optimization recommendations.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+        /// <remarks>If the PLC is not connected, only basic information is included in the diagnostics. For
+        /// S7-1500 PLCs, additional CPU information and connection latency are measured. Any errors encountered during
+        /// diagnostic collection are recorded in the Errors property of the returned ProductionDiagnostics
+        /// object.</remarks>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Task<ProductionDiagnostics> GetDiagnosticsAsync() =>
+            GetDiagnosticsAsync(plc, TimeProvider.System);
 
-        var diagnostics = new ProductionDiagnostics
+        /// <summary>Asynchronously collects diagnostics and performance metrics from a PLC instance.</summary>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>A task that produces a ProductionDiagnostics object with
+        /// collected diagnostic data, tag metrics, and optimization recommendations.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+        /// <remarks>If the PLC is not connected, only basic information is included in the diagnostics. For
+        /// S7-1500 PLCs, additional CPU information and connection latency are measured. Any errors encountered during
+        /// diagnostic collection are recorded in the Errors property of the returned ProductionDiagnostics
+        /// object.</remarks>
+        public async Task<ProductionDiagnostics> GetDiagnosticsAsync(TimeProvider timeProvider)
         {
-            PLCType = plc.PLCType,
-            IPAddress = plc.IP,
-            Rack = plc.Rack,
-            Slot = plc.Slot,
-            IsConnected = plc.IsConnectedValue,
-            DiagnosticTime = timeProvider.GetUtcNow().UtcDateTime,
-        };
+            Guard.NotNull(plc, nameof(plc));
 
-        await CollectConnectedDiagnosticsAsync(plc, diagnostics, timeProvider).ConfigureAwait(false);
-
-        // Generate recommendations
-        diagnostics.Recommendations.AddRange(GenerateOptimizationRecommendations(diagnostics));
-
-        return diagnostics;
-    }
-
-    /// <summary>
-    /// Analyzes tag change performance on the specified PLC over a given monitoring duration and returns a summary of
-    /// tag change frequencies and recommendations.
-    /// </summary>
-    /// <remarks>This method subscribes to all tag changes on the PLC and tracks the frequency of changes for
-    /// each tag during the specified monitoring period. The analysis includes total tag changes, per-tag change counts,
-    /// and suggestions for optimizing performance based on observed activity. The method is thread-safe and does not
-    /// block the calling thread.</remarks>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="monitoringDuration">The positive duration over which to observe tag changes.</param>
-    /// <returns>A task that produces a PerformanceAnalysis object with
-    /// tag change statistics and performance recommendations for the monitored period.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
-    public static Task<PerformanceAnalysis> AnalyzePerformanceAsync(
-        IRxS7 plc,
-        TimeSpan monitoringDuration) =>
-        AnalyzePerformanceAsync(plc, monitoringDuration, TimeProvider.System);
-
-    /// <summary>
-    /// Analyzes tag change performance on the specified PLC over a given monitoring duration and returns a summary of
-    /// tag change frequencies and recommendations.
-    /// </summary>
-    /// <remarks>This method subscribes to all tag changes on the PLC and tracks the frequency of changes for
-    /// each tag during the specified monitoring period. The analysis includes total tag changes, per-tag change counts,
-    /// and suggestions for optimizing performance based on observed activity. The method is thread-safe and does not
-    /// block the calling thread.</remarks>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="monitoringDuration">The positive duration over which to observe tag changes.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>A task that produces a PerformanceAnalysis object with
-    /// tag change statistics and performance recommendations for the monitored period.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
-    public static async Task<PerformanceAnalysis> AnalyzePerformanceAsync(
-        IRxS7 plc,
-        TimeSpan monitoringDuration,
-        TimeProvider timeProvider)
-    {
-        Guard.NotNull(plc, nameof(plc));
-
-        var analysis = new PerformanceAnalysis { StartTime = timeProvider.GetUtcNow().UtcDateTime };
-        var tagChangeCounts = new ConcurrentDictionary<string, int>();
-        var lastValues = new ConcurrentDictionary<string, object?>();
-
-        // Monitor tag changes
-        var subscription = plc.ObserveAll
-            .Subscribe(tag =>
+            var diagnostics = new ProductionDiagnostics
             {
-                if (tag?.Name is null)
-                {
-                    return;
-                }
+                PLCType = plc.PLCType,
+                IPAddress = plc.IP,
+                Rack = plc.Rack,
+                Slot = plc.Slot,
+                IsConnected = plc.IsConnectedValue,
+                DiagnosticTime = timeProvider.GetUtcNow().UtcDateTime,
+            };
 
-                var changed = !lastValues.TryGetValue(tag.Name, out var lastValue) || !Equals(lastValue, tag.Value);
-                if (!changed)
-                {
-                    return;
-                }
+            await CollectConnectedDiagnosticsAsync(plc, diagnostics, timeProvider).ConfigureAwait(false);
 
-                lastValues[tag.Name] = tag.Value;
-                _ = tagChangeCounts.AddOrUpdate(tag.Name, 1, static (_, count) => count + 1);
-            });
+            // Generate recommendations
+            diagnostics.Recommendations.AddRange(GenerateOptimizationRecommendations(diagnostics));
 
-        // Monitor for specified duration
-        await Task.Delay(monitoringDuration);
-        subscription.Dispose();
-
-        analysis.EndTime = timeProvider.GetUtcNow().UtcDateTime;
-        analysis.MonitoringDuration = monitoringDuration;
-
-        // Analyze results
-        var totalTagChanges = 0;
-        foreach (var kvp in tagChangeCounts)
-        {
-            analysis.TagChangeFrequencies[kvp.Key] = kvp.Value;
-            totalTagChanges += kvp.Value;
+            return diagnostics;
         }
 
-        analysis.TotalTagChanges = totalTagChanges;
-        analysis.AverageChangesPerTag = !tagChangeCounts.IsEmpty ? (double)totalTagChanges / tagChangeCounts.Count : 0;
+        /// <summary>
+        /// Analyzes tag change performance on the specified PLC over a given monitoring duration and returns a summary of
+        /// tag change frequencies and recommendations.
+        /// </summary>
+        /// <param name="monitoringDuration">The positive duration over which to observe tag changes.</param>
+        /// <returns>A task that produces a PerformanceAnalysis object with
+        /// tag change statistics and performance recommendations for the monitored period.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+        /// <remarks>This method subscribes to all tag changes on the PLC and tracks the frequency of changes for
+        /// each tag during the specified monitoring period. The analysis includes total tag changes, per-tag change counts,
+        /// and suggestions for optimizing performance based on observed activity. The method is thread-safe and does not
+        /// block the calling thread.</remarks>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Task<PerformanceAnalysis> AnalyzePerformanceAsync(
+            TimeSpan monitoringDuration) =>
+            AnalyzePerformanceAsync(plc, monitoringDuration, TimeProvider.System);
 
-        // Generate recommendations
-        analysis.Recommendations.AddRange(GeneratePerformanceRecommendations(tagChangeCounts, monitoringDuration));
+        /// <summary>
+        /// Analyzes tag change performance on the specified PLC over a given monitoring duration and returns a summary of
+        /// tag change frequencies and recommendations.
+        /// </summary>
+        /// <param name="monitoringDuration">The positive duration over which to observe tag changes.</param>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>A task that produces a PerformanceAnalysis object with
+        /// tag change statistics and performance recommendations for the monitored period.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if the plc parameter is null.</exception>
+        /// <remarks>This method subscribes to all tag changes on the PLC and tracks the frequency of changes for
+        /// each tag during the specified monitoring period. The analysis includes total tag changes, per-tag change counts,
+        /// and suggestions for optimizing performance based on observed activity. The method is thread-safe and does not
+        /// block the calling thread.</remarks>
+        public async Task<PerformanceAnalysis> AnalyzePerformanceAsync(
+            TimeSpan monitoringDuration,
+            TimeProvider timeProvider)
+        {
+            Guard.NotNull(plc, nameof(plc));
 
-        return analysis;
+            var analysis = new PerformanceAnalysis { StartTime = timeProvider.GetUtcNow().UtcDateTime };
+            var tagChangeCounts = new ConcurrentDictionary<string, int>();
+            var lastValues = new ConcurrentDictionary<string, object?>();
+
+            // Monitor tag changes
+            var subscription = plc.ObserveAll
+                .Subscribe(tag =>
+                {
+                    if (tag?.Name is null)
+                    {
+                        return;
+                    }
+
+                    var changed = !lastValues.TryGetValue(tag.Name, out var lastValue) || !Equals(lastValue, tag.Value);
+                    if (!changed)
+                    {
+                        return;
+                    }
+
+                    lastValues[tag.Name] = tag.Value;
+                    _ = tagChangeCounts.AddOrUpdate(tag.Name, 1, static (_, count) => count + 1);
+                });
+
+            // Monitor for specified duration
+#if NET8_0_OR_GREATER
+            await Task.Delay(monitoringDuration, timeProvider).ConfigureAwait(false);
+#else
+            await System.Threading.Tasks.TimeProviderTaskExtensions.Delay(timeProvider, monitoringDuration).ConfigureAwait(false);
+#endif
+            subscription.Dispose();
+
+            analysis.EndTime = timeProvider.GetUtcNow().UtcDateTime;
+            analysis.MonitoringDuration = monitoringDuration;
+
+            // Analyze results
+            var totalTagChanges = 0;
+            foreach (var kvp in tagChangeCounts)
+            {
+                analysis.TagChangeFrequencies[kvp.Key] = kvp.Value;
+                totalTagChanges += kvp.Value;
+            }
+
+            analysis.TotalTagChanges = totalTagChanges;
+            analysis.AverageChangesPerTag = !tagChangeCounts.IsEmpty ? (double)totalTagChanges / tagChangeCounts.Count : 0;
+
+            // Generate recommendations
+            analysis.Recommendations.AddRange(TestAccess.GeneratePerformanceRecommendations(tagChangeCounts, monitoringDuration));
+
+            return analysis;
+        }
     }
 
     /// <summary>
     /// Creates a new high-performance tag group for batch reading or writing of multiple tags from the specified PLC
     /// connection.
     /// </summary>
-    /// <remarks>Use this method to efficiently manage and operate on multiple tags as a single group, which
-    /// can improve performance for batch operations.</remarks>
     /// <typeparam name="T">The data type of the tag values in the group.</typeparam>
     /// <param name="plc">The PLC instance.</param>
     /// <param name="typeValue">A value used to infer the tag-group value type.</param>
@@ -400,6 +391,8 @@ public static class AdvancedExtensions
     /// <param name="tagNames">The tag names to include in the group.</param>
     /// <returns>A new HighPerformanceTagGroup{T} that contains the specified tags and PLC
     /// connection.</returns>
+    /// <remarks>Use this method to efficiently manage and operate on multiple tags as a single group, which
+    /// can improve performance for batch operations.</remarks>
     public static HighPerformanceTagGroup<T> CreateTagGroup<T>(
         IRxS7 plc,
         T typeValue,
@@ -462,12 +455,7 @@ public static class AdvancedExtensions
             }
         }
 
-        diagnostics.TagMetrics = new ProductionTagMetrics
-        {
-            TotalTags = allTags.Count,
-            ActiveTags = allTags.Count - inactiveTags,
-            InactiveTags = inactiveTags,
-        };
+        diagnostics.TagMetrics = new ProductionTagMetrics { TotalTags = allTags.Count, ActiveTags = allTags.Count - inactiveTags, InactiveTags = inactiveTags, };
         CopyDataBlockDistribution(diagnostics.TagMetrics, allTags);
     }
 
@@ -501,7 +489,7 @@ public static class AdvancedExtensions
             StringComparer.InvariantCultureIgnoreCase);
         foreach (var mapping in tagMapping)
         {
-            var dataBlock = ExtractDataBlockId(mapping.Value);
+            var dataBlock = TestAccess.ExtractDataBlockId(mapping.Value);
 #if NET5_0_OR_GREATER
             ref var group = ref CollectionsMarshal.GetValueRefOrAddDefault(dataBlockGroups, dataBlock, out var exists);
             if (!exists)
@@ -706,46 +694,12 @@ public static class AdvancedExtensions
         }
     }
 
-    /// <summary>Extracts the data block identifier from the specified address string.</summary>
-    /// <remarks>If the address does not start with "DB" or is null or empty, the method returns "SYSTEM". If
-    /// the address does not contain a period ('.') after the "DB" prefix, or if the period occurs at or before the
-    /// third character, "SYSTEM" is also returned.</remarks>
-    /// <param name="address">The address from which to extract the data block identifier. It should start
-    /// with "DB" to return a valid identifier.</param>
-    /// <returns>The data block identifier for a valid DB address; otherwise, "SYSTEM".</returns>
-    private static string ExtractDataBlockId(string address)
-    {
-        if (string.IsNullOrEmpty(address) || !address.StartsWith("DB", StringComparison.OrdinalIgnoreCase))
-        {
-            return "SYSTEM";
-        }
-
-        var dotIndex = address.IndexOf('.');
-        return dotIndex < MinimumDataBlockDotIndex ? "SYSTEM" : address[..dotIndex];
-    }
-
-    /// <summary>Counts tags by their data block identifier.</summary>
-    /// <param name="tags">The collection of tags to analyze. Each tag must have a non-null address.</param>
-    /// <returns>A dictionary mapping each data block identifier to its tag count. If no tags are
-    /// provided, the dictionary will be empty.</returns>
-    private static Dictionary<string, int> AnalyzeDataBlockDistribution(IEnumerable<Tag> tags)
-    {
-        var distribution = new Dictionary<string, int>(StringComparer.InvariantCultureIgnoreCase);
-        foreach (var tag in tags)
-        {
-            var dataBlock = ExtractDataBlockId(tag.Address!);
-            distribution[dataBlock] = distribution.TryGetValue(dataBlock, out var count) ? count + 1 : 1;
-        }
-
-        return distribution;
-    }
-
     /// <summary>Copies data-block counts into the diagnostics tag metrics.</summary>
     /// <param name="tagMetrics">The tag metrics to update.</param>
     /// <param name="tags">The tags to analyze.</param>
     private static void CopyDataBlockDistribution(ProductionTagMetrics tagMetrics, IEnumerable<Tag> tags)
     {
-        foreach (var dataBlockCount in AnalyzeDataBlockDistribution(tags))
+        foreach (var dataBlockCount in TestAccess.AnalyzeDataBlockDistribution(tags))
         {
             tagMetrics.DataBlockDistribution[dataBlockCount.Key] = dataBlockCount.Value;
         }
@@ -779,66 +733,113 @@ public static class AdvancedExtensions
         return recommendations;
     }
 
-    /// <summary>
-    /// Analyzes tag change frequencies over a specified monitoring period and generates performance optimization
-    /// recommendations based on observed activity patterns.
-    /// </summary>
-    /// <remarks>Tags that change infrequently may benefit from reduced polling frequency, while tags that
-    /// change frequently may be candidates for batch operations. This method does not modify the input data.</remarks>
-    /// <param name="tagChangeCounts">A thread-safe dictionary mapping tag names to their change counts.
-    /// Each entry represents the total change count for a specific tag.</param>
-    /// <param name="monitoringDuration">The positive duration over which tag changes were monitored.</param>
-    /// <returns>A list of performance recommendations based on the frequency of tag changes. The list is empty if no
-    /// recommendations are applicable or if the monitoring duration is zero or negative.</returns>
-    private static List<string> GeneratePerformanceRecommendations(
-        ConcurrentDictionary<string, int> tagChangeCounts,
-        TimeSpan monitoringDuration)
+    /// <summary>Provides typed access to pure conversion helpers.</summary>
+    internal static class TestAccess
     {
-        var recommendations = new List<string>();
-        var totalMinutes = monitoringDuration.TotalMinutes;
+        /// <summary>Defines the first valid separator position in a data-block address.</summary>
+        private const int MinimumDataBlockDotIndex = 3;
 
-        if (totalMinutes <= 0)
+        /// <summary>Defines the maximum change rate for a slow-changing tag.</summary>
+        private const double SlowTagChangesPerMinuteThreshold = 0.1;
+
+        /// <summary>Defines the minimum change rate for a fast-changing tag.</summary>
+        private const double FastTagChangesPerMinuteThreshold = 10;
+
+        /// <summary>Extracts the data block identifier from the specified address string.</summary>
+        /// <param name="address">The address from which to extract the data block identifier. It should start
+        /// with "DB" to return a valid identifier.</param>
+        /// <returns>The data block identifier for a valid DB address; otherwise, "SYSTEM".</returns>
+        /// <remarks>If the address does not start with "DB" or is null or empty, the method returns "SYSTEM". If
+        /// the address does not contain a period ('.') after the "DB" prefix, or if the period occurs at or before the
+        /// third character, "SYSTEM" is also returned.</remarks>
+        internal static string ExtractDataBlockId(string address)
         {
+            if (string.IsNullOrEmpty(address) || !address.StartsWith("DB", StringComparison.OrdinalIgnoreCase))
+            {
+                return "SYSTEM";
+            }
+
+            var dotIndex = address.IndexOf('.');
+            return dotIndex < MinimumDataBlockDotIndex ? "SYSTEM" : address[..dotIndex];
+        }
+
+        /// <summary>Counts tags by their data block identifier.</summary>
+        /// <param name="tags">The collection of tags to analyze. Each tag must have a non-null address.</param>
+        /// <returns>A dictionary mapping each data block identifier to its tag count. If no tags are
+        /// provided, the dictionary will be empty.</returns>
+        internal static Dictionary<string, int> AnalyzeDataBlockDistribution(IEnumerable<Tag> tags)
+        {
+            var distribution = new Dictionary<string, int>(StringComparer.InvariantCultureIgnoreCase);
+            foreach (var tag in tags)
+            {
+                var dataBlock = ExtractDataBlockId(tag.Address!);
+                distribution[dataBlock] = distribution.TryGetValue(dataBlock, out var count) ? count + 1 : 1;
+            }
+
+            return distribution;
+        }
+
+        /// <summary>
+        /// Analyzes tag change frequencies over a specified monitoring period and generates performance optimization
+        /// recommendations based on observed activity patterns.
+        /// </summary>
+        /// <param name="tagChangeCounts">A thread-safe dictionary mapping tag names to their change counts.
+        /// Each entry represents the total change count for a specific tag.</param>
+        /// <param name="monitoringDuration">The positive duration over which tag changes were monitored.</param>
+        /// <returns>A list of performance recommendations based on the frequency of tag changes. The list is empty if no
+        /// recommendations are applicable or if the monitoring duration is zero or negative.</returns>
+        /// <remarks>Tags that change infrequently may benefit from reduced polling frequency, while tags that
+        /// change frequently may be candidates for batch operations. This method does not modify the input data.</remarks>
+        internal static List<string> GeneratePerformanceRecommendations(
+            ConcurrentDictionary<string, int> tagChangeCounts,
+            TimeSpan monitoringDuration)
+        {
+            var recommendations = new List<string>();
+            var totalMinutes = monitoringDuration.TotalMinutes;
+
+            if (totalMinutes <= 0)
+            {
+                return recommendations;
+            }
+
+            // Identify slow-changing tags
+            var slowChangingTagCount = 0;
+            var fastChangingTagCount = 0;
+            foreach (var kvp in tagChangeCounts)
+            {
+                var changesPerMinute = kvp.Value / totalMinutes;
+                if (changesPerMinute < SlowTagChangesPerMinuteThreshold)
+                {
+                    slowChangingTagCount++;
+                }
+
+                if (changesPerMinute > FastTagChangesPerMinuteThreshold)
+                {
+                    fastChangingTagCount++;
+                }
+            }
+
+            if (slowChangingTagCount > 0)
+            {
+                recommendations.Add($"Consider reducing polling frequency for {slowChangingTagCount} slow-changing tags");
+            }
+
+            // Identify fast-changing tags
+            if (fastChangingTagCount > 0)
+            {
+                recommendations.Add($"Consider grouping {fastChangingTagCount} fast-changing tags for batch operations");
+            }
+
             return recommendations;
         }
 
-        // Identify slow-changing tags
-        var slowChangingTagCount = 0;
-        var fastChangingTagCount = 0;
-        foreach (var kvp in tagChangeCounts)
-        {
-            var changesPerMinute = kvp.Value / totalMinutes;
-            if (changesPerMinute < SlowTagChangesPerMinuteThreshold)
-            {
-                slowChangingTagCount++;
-            }
-
-            if (changesPerMinute > FastTagChangesPerMinuteThreshold)
-            {
-                fastChangingTagCount++;
-            }
-        }
-
-        if (slowChangingTagCount > 0)
-        {
-            recommendations.Add($"Consider reducing polling frequency for {slowChangingTagCount} slow-changing tags");
-        }
-
-        // Identify fast-changing tags
-        if (fastChangingTagCount > 0)
-        {
-            recommendations.Add($"Consider grouping {fastChangingTagCount} fast-changing tags for batch operations");
-        }
-
-        return recommendations;
+        /// <summary>Determines whether a tag is non-null and compatible with a type parameter.</summary>
+        /// <typeparam name="T">The type to check the tag's value against.</typeparam>
+        /// <param name="tag">The tag to validate. May be null.</param>
+        /// <returns>true if the tag is not null and its value is compatible with type T; otherwise, false.</returns>
+        /// <remarks>If T is object, any non-null tag is considered valid regardless of its value type.</remarks>
+        internal static bool TagValueIsValid<T>(Tag? tag) =>
+            tag is not null
+            && (typeof(object) == typeof(T) || (tag.Type == typeof(T) && tag.Value?.GetType() == typeof(T)));
     }
-
-    /// <summary>Determines whether a tag is non-null and compatible with a type parameter.</summary>
-    /// <remarks>If T is object, any non-null tag is considered valid regardless of its value type.</remarks>
-    /// <typeparam name="T">The type to check the tag's value against.</typeparam>
-    /// <param name="tag">The tag to validate. May be null.</param>
-    /// <returns>true if the tag is not null and its value is compatible with type T; otherwise, false.</returns>
-    private static bool TagValueIsValid<T>(Tag? tag) =>
-        tag is not null &&
-        (typeof(object) == typeof(T) || (tag.Type == typeof(T) && tag.Value?.GetType() == typeof(T)));
 }

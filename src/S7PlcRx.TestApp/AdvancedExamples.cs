@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Advanced;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Optimization;
@@ -326,11 +327,13 @@ public static class AdvancedExamples
             var insertIndex = topChangingTags.Count;
             for (var i = 0; i < topChangingTags.Count; i++)
             {
-                if (frequency.Value > topChangingTags[i].Value)
+                if (frequency.Value <= topChangingTags[i].Value)
                 {
-                    insertIndex = i;
-                    break;
+                    continue;
                 }
+
+                insertIndex = i;
+                break;
             }
 
             if (insertIndex >= maxCount)
@@ -475,8 +478,9 @@ public static class AdvancedExamples
     /// <summary>Subscribes to active production alarms.</summary>
     /// <param name="alarmGroup">The alarm tag group.</param>
     /// <returns>The alarm subscription.</returns>
-    private static IDisposable SubscribeToAlarmGroup(HighPerformanceTagGroup<bool> alarmGroup)
-        => alarmGroup.ObserveGroup().Subscribe(static alarmData =>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IDisposable SubscribeToAlarmGroup(HighPerformanceTagGroup<bool> alarmGroup) =>
+        alarmGroup.ObserveGroup().Subscribe(static alarmData =>
         {
             var activeAlarms = new List<string>();
             foreach (var alarm in alarmData)
@@ -500,8 +504,9 @@ public static class AdvancedExamples
     /// <summary>Subscribes to production process values.</summary>
     /// <param name="processGroup">The process tag group.</param>
     /// <returns>The process subscription.</returns>
-    private static IDisposable SubscribeToProcessGroup(HighPerformanceTagGroup<float> processGroup)
-        => processGroup.ObserveGroup().Subscribe(static processData =>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IDisposable SubscribeToProcessGroup(HighPerformanceTagGroup<float> processGroup) =>
+        processGroup.ObserveGroup().Subscribe(static processData =>
         {
             Trace.WriteLine($"   [{Clock.GetLocalNow():HH':'mm':'ss}] Process Values:");
             foreach (var value in processData)
@@ -571,13 +576,7 @@ public static class AdvancedExamples
     private static async Task TraceInitialSystemStateAsync(IRxS7 plc)
     {
         Trace.WriteLine("1️⃣ System Initialization");
-        var tags = new Dictionary<string, string>
-        {
-            ["SystemReady"] = "DB7.DBX0.0",
-            ["RecipeLoaded"] = "DB7.DBX0.1",
-            ["ProcessStep"] = "DB7.DBW2",
-            ["BatchNumber"] = "DB7.DBD4",
-        };
+        var tags = new Dictionary<string, string> { ["SystemReady"] = "DB7.DBX0.0", ["RecipeLoaded"] = "DB7.DBX0.1", ["ProcessStep"] = "DB7.DBW2", ["BatchNumber"] = "DB7.DBD4", };
         var state = await AdvancedExtensions.ReadBatchOptimizedAsync(
             plc,
             default(object),

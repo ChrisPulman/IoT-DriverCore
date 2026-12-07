@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Data;
 /// The underlying collections are thread safe when using the ModbusMaster API to read/write values.
 /// You can use the SyncRoot property to synchronize direct access to the DataStore collections.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DataStore: {CoilDiscretes}")]
 public class DataStore : IDisposable
 {
     /// <summary>Stores the lock value.</summary>
@@ -87,8 +88,8 @@ public class DataStore : IDisposable
     public ReaderWriterLockSlim Lock { get; } = new();
 
     /// <summary>Gets a deterministic snapshot of data-store range-operation work.</summary>
-    /// <remarks>The counters describe logical operations; they do not use wall-clock measurements.</remarks>
     /// <returns>The current range-operation counters.</returns>
+    /// <remarks>The counters describe logical operations; they do not use wall-clock measurements.</remarks>
     public DataStoreOperationMetrics GetOperationMetrics() => new(
         Interlocked.Read(ref _readOperations),
         Interlocked.Read(ref _writeOperations),
@@ -111,6 +112,7 @@ public class DataStore : IDisposable
     /// <param name="startAddress">The starting address.</param>
     /// <param name="count">The number of items to read.</param>
     /// <returns>The read data collection.</returns>
+    /// <exception cref="InvalidModbusRequestException">Thrown when <c>startIndex &lt; 0 || dataSource.Count &lt; startIndex + count</c>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T ReadDataOptimized<T, TU>(
         ModbusDataCollection<TU> dataSource,
@@ -158,6 +160,7 @@ public class DataStore : IDisposable
     /// <param name="items">The items to write.</param>
     /// <param name="destination">The destination collection.</param>
     /// <param name="startAddress">The starting address.</param>
+    /// <exception cref="InvalidModbusRequestException">Thrown when <c>startIndex &lt; 0 || destination.Count &lt; startIndex + materializedItems.Count</c>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void WriteDataOptimized<TData>(
         IEnumerable<TData> items,
@@ -204,6 +207,7 @@ public class DataStore : IDisposable
     /// <param name="count">The number of values to read.</param>
     /// <param name="syncRoot">The synchronization root for the source collection.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="InvalidModbusRequestException">Thrown when <c>startIndex &lt; 0 || dataSource.Count &lt; startIndex + count</c>.</exception>
     internal static T ReadData<T, TU>(
         DataStore dataStore,
         ModbusDataCollection<TU> dataSource,
@@ -246,6 +250,7 @@ public class DataStore : IDisposable
     /// <param name="destination">The destination collection.</param>
     /// <param name="startAddress">The starting Modbus address.</param>
     /// <param name="syncRoot">The synchronization root for the destination collection.</param>
+    /// <exception cref="InvalidModbusRequestException">Thrown when <c>startIndex &lt; 0 || destination.Count &lt; startIndex + materializedItems.Count</c>.</exception>
     internal static void WriteData<TData>(
         DataStore dataStore,
         IEnumerable<TData> items,
@@ -283,6 +288,7 @@ public class DataStore : IDisposable
     /// <param name="items">The items to write.</param>
     /// <param name="destination">The destination collection.</param>
     /// <param name="startIndex">The zero-based destination index.</param>
+    /// <exception cref="InvalidModbusRequestException">Thrown when <c>startIndex &lt; 0 || destination.Count &lt; startIndex + materializedItems.Count</c>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Update<T>(IEnumerable<T> items, IList<T> destination, int startIndex)
     {

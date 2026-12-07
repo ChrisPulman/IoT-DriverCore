@@ -12,8 +12,8 @@ namespace IoT.Driver.S7PlcRx.Enums;
 internal enum PlcRequestType
 {
     /// <summary>The read.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>The write.</summary>
-    Write,
+    Write = 1,
 }

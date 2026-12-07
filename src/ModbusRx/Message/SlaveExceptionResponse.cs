@@ -11,6 +11,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides SlaveExceptionResponse functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("SlaveExceptionResponse: {MinimumFrameSize}")]
 public class SlaveExceptionResponse : AbstractModbusMessage, IModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="SlaveExceptionResponse"/> class.</summary>

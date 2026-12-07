@@ -40,8 +40,8 @@ internal static partial class MitsubishiTagClientEmitter
         }
 
         var builder = new StringBuilder();
-        bool capitalize = true;
-        foreach (char ch in value)
+        var capitalize = true;
+        foreach (var ch in value)
         {
             if (char.IsLetterOrDigit(ch))
             {
@@ -129,10 +129,10 @@ internal static partial class MitsubishiTagClientEmitter
         AppendMemberDocumentation(builder, $"Observes updates for the {binding.TagName} logical tag.");
         AppendLine(
             builder,
-            $"    public global::System.IObservable<{binding.PropertyType}> " +
-            $"{binding.PropertyName}Observable => {binding.ClientMemberName}" +
-            $".Observe(new global::IoT.Driver.Core.LogicalTagKey<{binding.PropertyType}>(" +
-            $"\"{escapedTagName}\"));");
+            $"    public global::System.IObservable<{binding.PropertyType}> "
+            + $"{binding.PropertyName}Observable => {binding.ClientMemberName}"
+            + $".Observe(new global::IoT.Driver.Core.LogicalTagKey<{binding.PropertyType}>("
+            + $"\"{escapedTagName}\"));");
         AppendMemberDocumentation(builder, $"Asynchronously observes updates for the {binding.TagName} logical tag.");
         AppendLine(
             builder,
@@ -203,8 +203,8 @@ internal static partial class MitsubishiTagClientEmitter
     /// <summary>Gets the generated field declaration for a runtime-specific Mitsubishi client.</summary>
     /// <param name="namespaceName">The namespace that owns the Mitsubishi runtime.</param>
     /// <returns>The generated field declaration.</returns>
-    private static string GetOwnerField(string namespaceName)
-        => $"    private readonly global::{namespaceName}.MitsubishiRx _owner;";
+    private static string GetOwnerField(string namespaceName) =>
+        $"    private readonly global::{namespaceName}.MitsubishiRx _owner;";
 
     /// <summary>Appends the generated client extension class.</summary>
     /// <param name="builder">The target generated-source builder.</param>
@@ -267,8 +267,8 @@ internal static partial class MitsubishiTagClientEmitter
 
         foreach (var tag in tags)
         {
-            string propertyName = SanitizeIdentifier(tag.Name);
-            string nestedType = $"{propertyName}Tag";
+            var propertyName = SanitizeIdentifier(tag.Name);
+            var nestedType = $"{propertyName}Tag";
             AppendMemberDocumentation(builder, $"Gets the generated accessor for the {tag.Name} tag.");
             AppendLine(builder, $"    public {nestedType} {propertyName} => new(_owner);");
         }
@@ -294,8 +294,8 @@ internal static partial class MitsubishiTagClientEmitter
         AppendLine(builder, $"    public GroupsClient(global::{namespaceName}.MitsubishiRx owner) => _owner = owner;");
         foreach (var group in groups)
         {
-            string propertyName = SanitizeIdentifier(group.Name);
-            string nestedType = $"{propertyName}Group";
+            var propertyName = SanitizeIdentifier(group.Name);
+            var nestedType = $"{propertyName}Group";
             AppendMemberDocumentation(builder, $"Gets the generated accessor for the {group.Name} group.");
             AppendLine(builder, $"    public {nestedType} {propertyName} => new(_owner);");
         }
@@ -311,13 +311,13 @@ internal static partial class MitsubishiTagClientEmitter
     /// <param name="namespaceName">The namespace that owns the Mitsubishi runtime.</param>
     private static void AppendTagType(StringBuilder builder, string tagName, string? dataType, string namespaceName)
     {
-        string propertyName = SanitizeIdentifier(tagName);
-        string nestedType = $"{propertyName}Tag";
-        string escapedTagName = tagName.Replace("\"", "\\\"");
-        string readType = ResolveReadType(dataType);
-        string readMethod = ResolveReadMethod(dataType);
-        string writeType = ResolveWriteType(dataType);
-        string writeMethod = ResolveWriteMethod(dataType);
+        var propertyName = SanitizeIdentifier(tagName);
+        var nestedType = $"{propertyName}Tag";
+        var escapedTagName = tagName.Replace("\"", "\\\"");
+        var readType = ResolveReadType(dataType);
+        var readMethod = ResolveReadMethod(dataType);
+        var writeType = ResolveWriteType(dataType);
+        var writeMethod = ResolveWriteMethod(dataType);
 
         AppendDocumentation(builder, $"Provides operations for the {tagName} tag.");
         AppendLine(builder, $"public sealed class {nestedType}");
@@ -357,11 +357,11 @@ internal static partial class MitsubishiTagClientEmitter
         MitsubishiTagClientGenerator.GroupModel group,
         string namespaceName)
     {
-        string groupName = group.Name;
-        string propertyName = SanitizeIdentifier(groupName);
-        string nestedType = $"{propertyName}Group";
-        string snapshotType = $"{propertyName}Snapshot";
-        string escapedGroupName = groupName.Replace("\"", "\\\"");
+        var groupName = group.Name;
+        var propertyName = SanitizeIdentifier(groupName);
+        var nestedType = $"{propertyName}Group";
+        var snapshotType = $"{propertyName}Snapshot";
+        var escapedGroupName = groupName.Replace("\"", "\\\"");
         AppendGroupHeader(builder, groupName, nestedType, namespaceName);
         AppendGroupReadMembers(builder, groupName, snapshotType, escapedGroupName);
         AppendGroupWriteAndObserveMembers(builder, groupName, snapshotType, escapedGroupName);
@@ -418,10 +418,10 @@ internal static partial class MitsubishiTagClientEmitter
         string escapedGroupName,
         bool optional)
     {
-        string nullableMarker = optional ? "?" : string.Empty;
-        string methodName = optional ? "ReadOptionalAsync" : "ReadAsync";
-        string mapperName = optional ? "TryFromSnapshot" : "FromSnapshot";
-        string description = optional ? " when available" : string.Empty;
+        var nullableMarker = optional ? "?" : string.Empty;
+        var methodName = optional ? "ReadOptionalAsync" : "ReadAsync";
+        var mapperName = optional ? "TryFromSnapshot" : "FromSnapshot";
+        var description = optional ? " when available" : string.Empty;
         AppendMemberDocumentation(builder, $"Reads the {groupName} group snapshot{description}.");
         AppendLine(builder, $"    public async Task<Responce<{snapshotType}{nullableMarker}>> {methodName}(");
         AppendLine(builder, "        CancellationToken cancellationToken = default)");
@@ -472,15 +472,15 @@ internal static partial class MitsubishiTagClientEmitter
         string escapedGroupName,
         bool optional)
     {
-        string nullableMarker = optional ? "?" : string.Empty;
-        string methodName = optional ? "ObserveOptional" : "Observe";
-        string mapperName = optional ? "MapReactiveOptional" : "MapReactive";
-        string description = optional ? "optional " : string.Empty;
+        var nullableMarker = optional ? "?" : string.Empty;
+        var methodName = optional ? "ObserveOptional" : "Observe";
+        var mapperName = optional ? "MapReactiveOptional" : "MapReactive";
+        var description = optional ? "optional " : string.Empty;
         AppendMemberDocumentation(builder, $"Observes {description}updates for the {groupName} group.");
         AppendLine(
             builder,
-            $"    public IObservable<MitsubishiReactiveValue<{snapshotType}{nullableMarker}>> " +
-            $"{methodName}(");
+            $"    public IObservable<MitsubishiReactiveValue<{snapshotType}{nullableMarker}>> "
+            + $"{methodName}(");
         AppendLine(builder, "        TimeSpan pollInterval, TimeSpan? minimumUpdateSpacing = null)");
         AppendLine(builder, $"        => _owner.ObserveReactiveTagGroup(\"{escapedGroupName}\", ");
         AppendLine(builder, "            pollInterval, minimumUpdateSpacing)");
@@ -496,8 +496,8 @@ internal static partial class MitsubishiTagClientEmitter
         MitsubishiTagClientGenerator.GroupModel group,
         IReadOnlyList<MitsubishiTagClientGenerator.TagModel> tags)
     {
-        string snapshotType = $"{SanitizeIdentifier(group.Name)}Snapshot";
-        string escapedGroupName = group.Name.Replace("\"", "\\\"");
+        var snapshotType = $"{SanitizeIdentifier(group.Name)}Snapshot";
+        var escapedGroupName = group.Name.Replace("\"", "\\\"");
         var orderedTags = GetOrderedGroupTags(group, tags);
         AppendSnapshotHeader(builder, snapshotType, orderedTags);
         AppendSnapshotFactoryMember(builder, snapshotType, orderedTags, false);
@@ -524,11 +524,13 @@ internal static partial class MitsubishiTagClientEmitter
         {
             foreach (var tag in tags)
             {
-                if (string.Equals(tag.Name, name, StringComparison.Ordinal))
+                if (!string.Equals(tag.Name, name, StringComparison.Ordinal))
                 {
-                    orderedTags.Add(tag);
-                    break;
+                    continue;
                 }
+
+                orderedTags.Add(tag);
+                break;
             }
         }
 
@@ -558,7 +560,7 @@ internal static partial class MitsubishiTagClientEmitter
             _ = parametersBuilder.Append(SanitizeIdentifier(tag.Name));
         }
 
-        string parameters = parametersBuilder.ToString();
+        var parameters = parametersBuilder.ToString();
         AppendDocumentation(builder, "Represents a generated tag group snapshot.");
         AppendLine(builder, $"public sealed partial record {snapshotType}({parameters})");
         AppendLine(builder, "{");
@@ -575,8 +577,8 @@ internal static partial class MitsubishiTagClientEmitter
         List<MitsubishiTagClientGenerator.TagModel> orderedTags,
         bool optional)
     {
-        string nullableMarker = optional ? "?" : string.Empty;
-        string methodName = optional ? "TryFromSnapshot" : "FromSnapshot";
+        var nullableMarker = optional ? "?" : string.Empty;
+        var methodName = optional ? "TryFromSnapshot" : "FromSnapshot";
         AppendMemberDocumentation(builder, "Creates a typed snapshot from an untyped tag group snapshot.");
         AppendLine(builder, $"    public static {snapshotType}{nullableMarker} {methodName}(");
         AppendLine(builder, $"        MitsubishiTagGroupSnapshot{nullableMarker} snapshot)");
@@ -636,8 +638,8 @@ internal static partial class MitsubishiTagClientEmitter
         for (int i = 0; i < orderedTags.Count; i++)
         {
             var tag = orderedTags[i];
-            string suffix = i == orderedTags.Count - 1 ? string.Empty : ",";
-            string escapedTagName = tag.Name.Replace("\"", "\\\"");
+            var suffix = i == orderedTags.Count - 1 ? string.Empty : ",";
+            var escapedTagName = tag.Name.Replace("\"", "\\\"");
             AppendLine(builder, $"{indentation}    snapshot.GetRequired(");
             AppendLine(
                 builder,
@@ -678,8 +680,8 @@ internal static partial class MitsubishiTagClientEmitter
         for (int i = 0; i < orderedTags.Count; i++)
         {
             var tag = orderedTags[i];
-            string suffix = i == orderedTags.Count - 1 ? string.Empty : ",";
-            string escapedTagName = tag.Name.Replace("\"", "\\\"");
+            var suffix = i == orderedTags.Count - 1 ? string.Empty : ",";
+            var escapedTagName = tag.Name.Replace("\"", "\\\"");
             AppendLine(builder, $"                [\"{escapedTagName}\"] = ");
             AppendLine(builder, $"                    {SanitizeIdentifier(tag.Name)}{suffix}");
         }

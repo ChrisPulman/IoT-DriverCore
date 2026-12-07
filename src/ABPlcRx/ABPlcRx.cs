@@ -81,12 +81,7 @@ public class ABPlcRx : IABPlcRx
         TimeProvider? timeProvider = null)
     {
         _scanInterval = scanInterval;
-        _plc = new(ip, plcType, path, native)
-        {
-            Timeout = (int)timeOut.TotalMilliseconds,
-            AutoWriteValue = true,
-            TimeProvider = timeProvider ?? TimeProvider.System,
-        };
+        _plc = new(ip, plcType, path, native) { Timeout = (int)timeOut.TotalMilliseconds, AutoWriteValue = true, TimeProvider = timeProvider ?? TimeProvider.System, };
 
         // Reactive: surface tag added/removed as part of this instance lifetime
         var sub1 = _plc.TagsAdded.Subscribe(static _ => { /* hook for external listeners if needed */ });
@@ -146,6 +141,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="typeWitness">
     /// Optional type witness for callers that infer <typeparamref name="T"/> from a value.
     /// </param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void AddUpdateTagItem<T>(string tagName, T? typeWitness) =>
         AddUpdateTagItem(tagName, tagName, "Default", typeWitness);
 
@@ -156,6 +152,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="typeWitness">
     /// Optional type witness for callers that infer <typeparamref name="T"/> from a value.
     /// </param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void AddUpdateTagItem<T>(string variable, string tagName, T? typeWitness) =>
         AddUpdateTagItem(variable, tagName, "Default", typeWitness);
 
@@ -203,6 +200,7 @@ public class ABPlcRx : IABPlcRx
     /// <returns>
     /// An Observable of T.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T?> Observe<T>(string? variable, T? typeWitness, int bit) =>
         _plc.TagsAdded
             .Select(static _ => RxVoid.Default)
@@ -227,28 +225,27 @@ public class ABPlcRx : IABPlcRx
     /// <returns>
     /// An async observable of T.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<T?> ObserveAsyncObservable<T>(string? variable, T? typeWitness, int bit) =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(Observe(variable, typeWitness, bit));
 
     /// <summary>Observe values for many variables and emit a latest-value dictionary.</summary>
     /// <param name="variables">One or more variable names to observe.</param>
     /// <returns>Observable sequence of dictionary containing the latest values for each variable.</returns>
-    public IObservable<IReadOnlyDictionary<string, object?>> ObserveMany(params string[] variables)
-    {
-        return variables is null || variables.Length == 0
-            ? SignalFactory.Return((IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>())
-            : _plc.TagsAdded
+    public IObservable<IReadOnlyDictionary<string, object?>> ObserveMany(params string[] variables) => variables is null || variables.Length == 0
+        ? SignalFactory.Return((IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>())
+        : _plc.TagsAdded
             .Select(static _ => RxVoid.Default)
             .StartWith(RxVoid.Default)
             .Select(_ => ObserveManySnapshot(variables))
             .Switch()
             .Publish()
             .RefCount();
-    }
 
     /// <summary>Observes many variables as an async-native latest-value dictionary.</summary>
     /// <param name="variables">One or more variable names to observe.</param>
     /// <returns>Async observable sequence of dictionary containing the latest values for each variable.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<IReadOnlyDictionary<string, object?>> ObserveManyAsyncObservable(
         params string[] variables) =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(ObserveMany(variables));
@@ -256,6 +253,7 @@ public class ABPlcRx : IABPlcRx
     /// <summary>Observe a PLC tag group, emitting the tag whose value changed.</summary>
     /// <param name="groupName">The group name to observe.</param>
     /// <returns>Observable sequence of tags in the group that have changed.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<IPlcTag> ObserveGroup(string groupName) =>
         SignalFactory.Lazy(() =>
         {
@@ -292,6 +290,7 @@ public class ABPlcRx : IABPlcRx
     /// <summary>Observe a PLC tag group as an async-native observable.</summary>
     /// <param name="groupName">The group name to observe.</param>
     /// <returns>Async observable sequence of tags in the group that have changed.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<IPlcTag> ObserveGroupAsyncObservable(string groupName) =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(ObserveGroup(groupName));
 
@@ -301,6 +300,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="typeWitness">Type witness for the writer value type.</param>
     /// <param name="bit">The bit [ONLY use for bool tags].</param>
     /// <returns>An observer that will write and commit values to the PLC.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObserver<T> CreateWriter<T>(string variable, T? typeWitness, int bit) =>
         new ActionObserver<T>(v =>
         {
@@ -316,6 +316,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="bit">The bit [ONLY use for bool tags].</param>
     /// <param name="scheduler">Optional scheduler for sampling.</param>
     /// <returns>Observable sequence of sampled values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<T?> ObserveSampled<T>(
         string variable,
         TimeSpan sampleInterval,
@@ -336,6 +337,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="bit">The bit [ONLY use for bool tags].</param>
     /// <param name="scheduler">Optional scheduler for sampling.</param>
     /// <returns>Async observable sequence of sampled values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<T?> ObserveSampledAsyncObservable<T>(
         string variable,
         TimeSpan sampleInterval,
@@ -347,23 +349,27 @@ public class ABPlcRx : IABPlcRx
 
     /// <summary>Streams only error results across all tags.</summary>
     /// <returns>Observable sequence of error results.</returns>
-    public IObservable<PlcTagResult> ObserveErrors()
-        => MergeTagChanges(_plc.Tags).Where(static r => PlcTagStatus.IsError(r.StatusCode)).Publish().RefCount();
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IObservable<PlcTagResult> ObserveErrors() =>
+        MergeTagChanges(_plc.Tags).Where(static r => PlcTagStatus.IsError(r.StatusCode)).Publish().RefCount();
 
     /// <summary>Streams only error results across all tags as an async-native observable.</summary>
     /// <returns>Async observable sequence of error results.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<PlcTagResult> ObserveErrorsAsyncObservable() =>
         ObservableAsyncBridgeExtensions.ToAsyncObservable(ObserveErrors());
 
     /// <summary>Ping the PLC.</summary>
     /// <param name="echo">True echo result to standard output.</param>
     /// <returns>True when ping succeeds; otherwise false.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool Ping(bool echo) => _plc.Ping(echo);
 
     /// <summary>Ping the PLC asynchronously.</summary>
     /// <param name="echo">True echo result to standard output.</param>
     /// <param name="cancellationToken">A token to cancel the ping operation.</param>
     /// <returns>A task producing true when ping succeeds; otherwise false.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool> PingAsync(bool echo, CancellationToken cancellationToken) =>
         _plc.PingAsync(echo, cancellationToken);
 
@@ -372,8 +378,9 @@ public class ABPlcRx : IABPlcRx
     /// <param name="echo">True echo result to standard output.</param>
     /// <param name="scheduler">Optional scheduler for the ping cadence.</param>
     /// <returns>Observable sequence of ping result states, deduplicated.</returns>
-    public IObservable<bool> ObservePing(TimeSpan interval, bool echo, ISequencer? scheduler)
-        => SignalFactory.Timer(TimeSpan.Zero, interval, scheduler ?? TaskPoolSequencer.Default)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IObservable<bool> ObservePing(TimeSpan interval, bool echo, ISequencer? scheduler) =>
+        SignalFactory.Timer(TimeSpan.Zero, interval, scheduler ?? TaskPoolSequencer.Default)
                       .SelectMany(_ => SignalFactory.FromAsync(ct => _plc.PingAsync(echo, ct)))
                       .DistinctUntilChanged()
                       .Publish()
@@ -384,6 +391,7 @@ public class ABPlcRx : IABPlcRx
     /// <param name="echo">True echo result to standard output.</param>
     /// <param name="scheduler">Optional scheduler for the ping cadence.</param>
     /// <returns>Async observable sequence of ping result states, deduplicated.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservableAsync<bool> ObservePingAsyncObservable(
         TimeSpan interval,
         bool echo,
@@ -395,10 +403,12 @@ public class ABPlcRx : IABPlcRx
     /// <returns>
     /// A PlcTagResult.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public PlcTagResult? Read(string? variable) => _plc.GetPlcTag(variable!)?.Read();
 
     /// <summary>Reads all the Tags in this instance.</summary>
     /// <returns>A PlcTagResult.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IEnumerable<PlcTagResult> Read() => _plc.ReadAll();
 
     /// <summary>Values the specified variable.</summary>
@@ -445,12 +455,14 @@ public class ABPlcRx : IABPlcRx
     /// <returns>
     /// A PlcTagResult.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public PlcTagResult? Write(string? variable) => _plc.GetPlcTag(variable!)?.Write();
 
     /// <summary>Writes all the tags in this instance.</summary>
     /// <returns>
     /// A PlcTagResult.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IEnumerable<PlcTagResult> Write() => _plc.WriteAll();
 
     /// <summary>Reads selected logical variables asynchronously.</summary>
@@ -533,6 +545,71 @@ public class ABPlcRx : IABPlcRx
             ? TagOperationResult<T>.Failure(PlcTagStatus.DecodeError(result.StatusCode))
             : TagOperationResult<T>.Success(value);
     }
+
+    /// <summary>Validates that a bit index is in range for an integral PLC tag type.</summary>
+    /// <param name="tagType">The PLC tag type.</param>
+    /// <param name="bit">The bit index.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
+    /// <exception cref="ArgumentException">The tag type is not an integral PLC type.</exception>
+    internal static void ValidateBitIndex(Type tagType, int bit)
+    {
+        var bitWidth = Type.GetTypeCode(tagType) switch
+        {
+            TypeCode.Byte or TypeCode.SByte => ByteBitWidth,
+            TypeCode.UInt16 or TypeCode.Int16 => Int16BitWidth,
+            TypeCode.UInt32 or TypeCode.Int32 => Int32BitWidth,
+            TypeCode.UInt64 or TypeCode.Int64 => Int64BitWidth,
+            _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
+        };
+
+        if (bit >= 0 && bit < bitWidth)
+        {
+            return;
+        }
+
+        throw new ArgumentOutOfRangeException(
+            nameof(bit),
+            $"Bit must be between 0 and {bitWidth - 1} for {tagType.Name} tags.");
+    }
+
+    /// <summary>Converts an integral tag value to an unsigned representation for bit operations.</summary>
+    /// <param name="value">The source value.</param>
+    /// <param name="tagType">The PLC tag type.</param>
+    /// <returns>The unsigned integral value.</returns>
+    /// <exception cref="ArgumentException">The operation cannot complete because its input or current state is invalid.</exception>
+    internal static ulong GetUnsignedIntegralValue(object? value, Type tagType) =>
+        value is null
+            ? 0
+            : Type.GetTypeCode(tagType) switch
+        {
+            TypeCode.Byte => (byte)value,
+            TypeCode.SByte => unchecked((byte)(sbyte)value),
+            TypeCode.UInt16 => (ushort)value,
+            TypeCode.Int16 => unchecked((ushort)(short)value),
+            TypeCode.UInt32 => (uint)value,
+            TypeCode.Int32 => unchecked((uint)(int)value),
+            TypeCode.UInt64 => (ulong)value,
+            TypeCode.Int64 => unchecked((ulong)(long)value),
+            _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
+        };
+
+    /// <summary>Converts an unsigned integral value back to the PLC tag type.</summary>
+    /// <param name="value">The unsigned value.</param>
+    /// <param name="tagType">The PLC tag type.</param>
+    /// <returns>The converted value.</returns>
+    /// <exception cref="ArgumentException">The operation cannot complete because its input or current state is invalid.</exception>
+    internal static object ConvertUnsignedIntegralValue(ulong value, Type tagType) => Type.GetTypeCode(tagType) switch
+    {
+        TypeCode.Byte => unchecked((byte)value),
+        TypeCode.SByte => unchecked((sbyte)value),
+        TypeCode.UInt16 => unchecked((ushort)value),
+        TypeCode.Int16 => unchecked((short)value),
+        TypeCode.UInt32 => unchecked((uint)value),
+        TypeCode.Int32 => unchecked((int)value),
+        TypeCode.UInt64 => value,
+        TypeCode.Int64 => unchecked((long)value),
+        _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
+    };
 
     /// <summary>Releases unmanaged and - optionally - managed resources.</summary>
     /// <param name="disposing">
@@ -618,67 +695,6 @@ public class ABPlcRx : IABPlcRx
         tag.Value = localValue;
     }
 
-    /// <summary>Validates that a bit index is in range for an integral PLC tag type.</summary>
-    /// <param name="tagType">The PLC tag type.</param>
-    /// <param name="bit">The bit index.</param>
-    private static void ValidateBitIndex(Type tagType, int bit)
-    {
-        var bitWidth = Type.GetTypeCode(tagType) switch
-        {
-            TypeCode.Byte or TypeCode.SByte => ByteBitWidth,
-            TypeCode.UInt16 or TypeCode.Int16 => Int16BitWidth,
-            TypeCode.UInt32 or TypeCode.Int32 => Int32BitWidth,
-            TypeCode.UInt64 or TypeCode.Int64 => Int64BitWidth,
-            _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
-        };
-
-        if (bit >= 0 && bit < bitWidth)
-        {
-            return;
-        }
-
-        throw new ArgumentOutOfRangeException(
-            nameof(bit),
-            $"Bit must be between 0 and {bitWidth - 1} for {tagType.Name} tags.");
-    }
-
-    /// <summary>Converts an integral tag value to an unsigned representation for bit operations.</summary>
-    /// <param name="value">The source value.</param>
-    /// <param name="tagType">The PLC tag type.</param>
-    /// <returns>The unsigned integral value.</returns>
-    private static ulong GetUnsignedIntegralValue(object? value, Type tagType) =>
-        value is null
-            ? 0
-            : Type.GetTypeCode(tagType) switch
-        {
-            TypeCode.Byte => (byte)value,
-            TypeCode.SByte => unchecked((byte)(sbyte)value),
-            TypeCode.UInt16 => (ushort)value,
-            TypeCode.Int16 => unchecked((ushort)(short)value),
-            TypeCode.UInt32 => (uint)value,
-            TypeCode.Int32 => unchecked((uint)(int)value),
-            TypeCode.UInt64 => (ulong)value,
-            TypeCode.Int64 => unchecked((ulong)(long)value),
-            _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
-        };
-
-    /// <summary>Converts an unsigned integral value back to the PLC tag type.</summary>
-    /// <param name="value">The unsigned value.</param>
-    /// <param name="tagType">The PLC tag type.</param>
-    /// <returns>The converted value.</returns>
-    private static object ConvertUnsignedIntegralValue(ulong value, Type tagType) => Type.GetTypeCode(tagType) switch
-    {
-        TypeCode.Byte => unchecked((byte)value),
-        TypeCode.SByte => unchecked((sbyte)value),
-        TypeCode.UInt16 => unchecked((ushort)value),
-        TypeCode.Int16 => unchecked((short)value),
-        TypeCode.UInt32 => unchecked((uint)value),
-        TypeCode.Int32 => unchecked((int)value),
-        TypeCode.UInt64 => value,
-        TypeCode.Int64 => unchecked((long)value),
-        _ => throw new ArgumentException(IntegralTagRequiredMessage, nameof(tagType)),
-    };
-
     /// <summary>Merges tag change streams for the supplied tag set.</summary>
     /// <param name="tags">The tags to observe.</param>
     /// <returns>A merged tag result observable.</returns>
@@ -710,6 +726,7 @@ public class ABPlcRx : IABPlcRx
     /// <summary>Observes the current snapshot for a set of variables.</summary>
     /// <param name="variables">The variables to observe.</param>
     /// <returns>An observable dictionary of current values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private IObservable<IReadOnlyDictionary<string, object?>> ObserveManySnapshot(string[] variables) =>
         SignalFactory.Create<IReadOnlyDictionary<string, object?>>(observer =>
         {
@@ -756,6 +773,7 @@ public class ABPlcRx : IABPlcRx
 
         /// <summary>Handles the next observed value.</summary>
         /// <param name="value">The observed value.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

@@ -9,4 +9,4 @@ https://www.mozilla.org/MPL/2.0/
 
 The corresponding upstream source and its license are available at the exact
 redistributed source commit:
-https://github.com/libplctag/libplctag.NET/tree/ee026b8911508006e6cb493e231a6aa07d4088dc
+https://github.com/libplctag/libplctag.NET/tree/d77dd54f51f06cef1880de84cc07604c5a1bc141

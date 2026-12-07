@@ -29,7 +29,7 @@ public sealed class S7BindingDeterministicCoverageTests
             new S7TagDefinition(TagName, TagAddress, typeof(ushort), 0, S7TagDirection.ReadWrite, 1),
         };
         var applied = new List<object?>();
-        using var binding = S7TagRuntimeBinding.Bind(plc, definitions, (_, value) => applied.Add(value));
+        var binding = S7TagRuntimeBinding.Bind(plc, definitions, (_, value) => applied.Add(value));
         using var rebound = S7TagRuntimeBinding.Bind(plc, definitions, (_, value) => applied.Add(value));
 
         binding.Write(TagName, WrittenValue);

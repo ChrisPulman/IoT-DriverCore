@@ -229,7 +229,7 @@ public sealed class SerialPortRxTests
         await pair.Second.OpenAsync();
         var received = new TaskCompletionSource<byte>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = pair.Second.DataReceivedBytes.Subscribe(value => received.TrySetResult(value));
-        using var reception = pair.Second.StartDataReception(1);
+        var reception = pair.Second.StartDataReception(1);
 
         pair.First.Write([ByteLetterA], 0, 1);
 

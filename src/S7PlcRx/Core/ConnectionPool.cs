@@ -22,6 +22,7 @@ namespace IoT.Driver.S7PlcRx.Core;
 /// requests across available connections. It supports configurable pool size and connection reuse strategies. This
 /// class is thread-safe for concurrent access. Call Dispose to release all connections when the pool is no longer
 /// needed.</remarks>
+[System.Diagnostics.DebuggerDisplay("ConnectionPool: {MaxConnections}")]
 public class ConnectionPool : IDisposable
 {
     /// <summary>Stores the c on ne ct io n s used by this instance.</summary>
@@ -34,16 +35,18 @@ public class ConnectionPool : IDisposable
     private readonly Lock _lock = new();
 
     /// <summary>Stores the d is po s e d used by this instance.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ConnectionPool"/> class.</summary>
     /// <param name="config">The pool configuration.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>config</c> is <see langword="null"/>.</exception>
     public ConnectionPool(ConnectionPoolConfig config) =>
         _config = config ?? throw new ArgumentNullException(nameof(config));
 
     /// <summary>Initializes a new instance of the <see cref="ConnectionPool"/> class.</summary>
     /// <param name="connectionConfigs">The connection configurations.</param>
     /// <param name="poolConfig">The pool configuration.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>poolConfig</c> is <see langword="null"/>.</exception>
     public ConnectionPool(
         IEnumerable<PlcConnectionConfig> connectionConfigs,
         ConnectionPoolConfig poolConfig)
@@ -69,6 +72,7 @@ public class ConnectionPool : IDisposable
     /// <summary>Initializes a new instance of the <see cref="ConnectionPool"/> class from existing PLC connections.</summary>
     /// <param name="connections">The existing PLC connections owned by the pool.</param>
     /// <param name="poolConfig">The pool configuration.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>poolConfig</c> is <see langword="null"/>.</exception>
     internal ConnectionPool(
         IEnumerable<IRxS7> connections,
         ConnectionPoolConfig poolConfig)
@@ -129,7 +133,7 @@ public class ConnectionPool : IDisposable
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
@@ -141,8 +145,6 @@ public class ConnectionPool : IDisposable
                 connection?.Dispose();
             }
         }
-
-        _disposed = true;
     }
 
     /// <summary>Gets a connection using the configured selection strategy.</summary>

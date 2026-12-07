@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVELIST_REACTIVE
@@ -19,15 +20,18 @@ public sealed partial class ABLogicalTagClient
     private string DebuggerDisplay => ToString() ?? GetType().Name;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     bool ILogicalTagRegistry.RemoveTag(string name) => RemoveTag(name);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<LogicalTag?> ILogicalTagPersistence.GetTagAsync(
         string name,
         CancellationToken cancellationToken) =>
         GetTagAsync(name, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<bool> ILogicalTagPersistence.DeleteTagAsync(
         string name,
         CancellationToken cancellationToken) =>

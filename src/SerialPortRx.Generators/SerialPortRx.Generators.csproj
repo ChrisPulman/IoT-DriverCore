@@ -31,4 +31,8 @@
     <Using Include="Microsoft.CodeAnalysis.CSharp" />
     <Using Include="Microsoft.CodeAnalysis.CSharp.Syntax" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SerialPortRx.Tests" />
+  </ItemGroup>
 </Project>

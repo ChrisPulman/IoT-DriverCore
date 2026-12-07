@@ -56,6 +56,7 @@ internal sealed class TcpClientAdapter : IStreamResource
     /// <param name="buffer">The buffer value.</param>
     /// <param name="offset">The offset value.</param>
     /// <param name="count">The count value.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Write(byte[] buffer, int offset, int count) =>
         _tcpClient!.Write(buffer, offset, count);
 
@@ -64,18 +65,18 @@ internal sealed class TcpClientAdapter : IStreamResource
     /// <param name="offset">The offset value.</param>
     /// <param name="count">The count value.</param>
     /// <returns>The result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<int> ReadAsync(byte[] buffer, int offset, int count) =>
         _tcpClient!.ReadAsync(buffer, offset, count);
 
     /// <summary>Executes the Discard In Buffer operation.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void DiscardInBuffer() =>
         _tcpClient!.DiscardInBuffer();
 
     /// <summary>Executes the Dispose operation.</summary>
-    public void Dispose()
-    {
-        Dispose(true);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Dispose(true);
 
     /// <summary>Executes the Dispose operation.</summary>
     /// <param name="disposing">The disposing value.</param>

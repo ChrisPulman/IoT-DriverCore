@@ -15,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiWordBlock record.</summary>
 /// <param name="Address">The Address parameter.</param>
 /// <param name="Values">The Values parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiWordBlock: {ToString(),nq}")]
 public sealed record MitsubishiWordBlock(
     MitsubishiDeviceAddress Address,
     ReadOnlyMemory<ushort> Values);

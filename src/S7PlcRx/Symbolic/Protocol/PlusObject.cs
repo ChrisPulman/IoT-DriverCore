@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 #if REACTIVE_SHIM
@@ -62,9 +63,10 @@ internal sealed class PlusObject
     internal string[] Names { get; private set; } = Array.Empty<string>();
 
     /// <summary>Reads from.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
     /// <param name="depth">The depth.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>reader.Byte() != 0xa1</c>.</exception>
     internal static PlusObject ReadFrom(PlusReader reader, int depth = 0)
     {
         S7SymbolicValue.CheckDepth(depth);
@@ -76,10 +78,7 @@ internal sealed class PlusObject
         var id = reader.UInt32();
         var classId = reader.VarUInt32();
         var flags = reader.VarUInt32();
-        var result = new PlusObject(id, classId, reader.VarUInt32())
-        {
-            ClassFlags = flags
-        };
+        var result = new PlusObject(id, classId, reader.VarUInt32()) { ClassFlags = flags, };
         var metadata = new HashSet<byte>();
         var entries = 0;
         while (true)
@@ -107,11 +106,13 @@ internal sealed class PlusObject
 
     /// <summary>Writes to.</summary>
     /// <param name="writer">The writer.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void WriteTo(PlusWriter writer) => WriteTo(writer, 0);
 
     /// <summary>Reads chunks.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>buffer.Count &gt; S7SymbolicValue.MaximumLength - length</c>.</exception>
     private static byte[] ReadChunks(PlusReader reader)
     {
         var buffer = new List<byte>();
@@ -130,8 +131,9 @@ internal sealed class PlusObject
     }
 
     /// <summary>Reads names.</summary>
-    /// <returns>The decoded or converted result.</returns>
     /// <param name="reader">The reader.</param>
+    /// <returns>The decoded or converted result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>totalLength &gt; S7SymbolicValue.MaximumLength</c>.</exception>
     private static string[] ReadNames(PlusReader reader)
     {
         var names = new List<string>();
@@ -163,6 +165,7 @@ internal sealed class PlusObject
     /// <summary>Writes chunks.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="bytes">The bytes.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>bytes.Length &gt; S7SymbolicValue.MaximumLength</c>.</exception>
     private static void WriteChunks(PlusWriter writer, byte[] bytes)
     {
         if (bytes.Length > S7SymbolicValue.MaximumLength)
@@ -189,6 +192,7 @@ internal sealed class PlusObject
     /// <param name="marker">The marker.</param>
     /// <param name="depth">The depth.</param>
     /// <param name="metadata">The metadata.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private static void ReadElement(PlusReader reader, PlusObject result, byte marker, int depth, HashSet<byte> metadata)
     {
         if (marker == 0xa1)
@@ -229,6 +233,7 @@ internal sealed class PlusObject
     /// <param name="reader">The reader.</param>
     /// <param name="result">The result.</param>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>result.Attributes.ContainsKey(attribute)</c>.</exception>
     private static void ReadAttribute(PlusReader reader, PlusObject result, int depth)
     {
         var attribute = reader.VarUInt32();
@@ -243,6 +248,7 @@ internal sealed class PlusObject
     /// <summary>Reads relation.</summary>
     /// <param name="reader">The reader.</param>
     /// <param name="result">The result.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>result.Relations.ContainsKey(relation)</c>.</exception>
     private static void ReadRelation(PlusReader reader, PlusObject result)
     {
         var relation = reader.VarUInt32();
@@ -258,6 +264,7 @@ internal sealed class PlusObject
     /// <param name="reader">The reader.</param>
     /// <param name="result">The result.</param>
     /// <param name="metadata">The metadata.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>!metadata.Add(TypeMetadataMarker)</c>.</exception>
     private static void ReadTypeMetadata(PlusReader reader, PlusObject result, HashSet<byte> metadata)
     {
         if (!metadata.Add(TypeMetadataMarker))
@@ -278,6 +285,7 @@ internal sealed class PlusObject
     /// <param name="reader">The reader.</param>
     /// <param name="result">The result.</param>
     /// <param name="metadata">The metadata.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>!metadata.Add(NameMetadataMarker)</c>.</exception>
     private static void ReadNameMetadata(PlusReader reader, PlusObject result, HashSet<byte> metadata)
     {
         if (!metadata.Add(NameMetadataMarker))
@@ -291,6 +299,7 @@ internal sealed class PlusObject
     /// <summary>Writes to.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="depth">The depth.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>TypeInformation.Length &lt; 0x4</c>.</exception>
     private void WriteTo(PlusWriter writer, int depth)
     {
         S7SymbolicValue.CheckDepth(depth);
@@ -340,6 +349,7 @@ internal sealed class PlusObject
 
     /// <summary>Writes names.</summary>
     /// <param name="writer">The writer.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>bytes.Length &gt; byte.MaxValue || totalLength &gt; S7SymbolicValue.MaximumLength</c>.</exception>
     private void WriteNames(PlusWriter writer)
     {
         S7SymbolicValue.CheckCount(Names.Length);

@@ -5,6 +5,7 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,11 +34,13 @@ internal sealed class UdpClient : IDisposable
     private readonly int _remotePort;
 
     /// <summary>Stores the d is po se d value.</summary>
-    private bool _disposed;
+    private int _disposeState;
 
     /// <summary>Initializes a new instance of the <see cref="UdpClient"/> class.</summary>
     /// <param name="host">The h os t value.</param>
     /// <param name="port">The p or t value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>host</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>port is &lt; IPEndPoint.MinPort or &gt; IPEndPoint.MaxPort</c>.</exception>
     internal UdpClient(string host, int port)
     {
         _remoteHost = host ?? throw new ArgumentNullException(nameof(host));
@@ -58,6 +61,7 @@ internal sealed class UdpClient : IDisposable
     /// <summary>Initializes a new instance of the <see cref="UdpClient"/> class.</summary>
     /// <param name="address">The a dd re ss value.</param>
     /// <param name="port">The p or t value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>port is &lt; IPEndPoint.MinPort or &gt; IPEndPoint.MaxPort</c>.</exception>
     internal UdpClient(IPAddress address, int port)
     {
         OmronArgumentGuards.ThrowIfNull(address, nameof(address));
@@ -78,16 +82,14 @@ internal sealed class UdpClient : IDisposable
     }
 
     /// <summary>Gets the available value.</summary>
-    internal int Available => _disposed ? 0 : _socket.Available;
+    internal int Available => (Volatile.Read(ref _disposeState) != 0) ? 0 : _socket.Available;
 
     /// <summary>Gets the socket value.</summary>
-    internal Socket? Socket => _disposed ? null : _socket;
+    internal Socket? Socket => (Volatile.Read(ref _disposeState) != 0) ? null : _socket;
 
     /// <summary>Disposes the UDP client and underlying socket.</summary>
-    public void Dispose()
-    {
-        Dispose(true);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Dispose(true);
 
     /// <summary>Sends bytes with no finite timeout.</summary>
     /// <param name="buffer">The b uf fe r value.</param>
@@ -138,6 +140,7 @@ internal sealed class UdpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> SendAsync(
         ReadOnlyMemory<byte> buffer,
         TimeSpan timeout,
@@ -195,6 +198,7 @@ internal sealed class UdpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> SendAsync(byte[] buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -285,6 +289,7 @@ internal sealed class UdpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> ReceiveAsync(Memory<byte> buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -339,6 +344,7 @@ internal sealed class UdpClient : IDisposable
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="TimeoutException">The socket operation exceeds the configured timeout.</exception>
     internal async Task<int> ReceiveAsync(byte[] buffer, TimeSpan timeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -393,7 +399,7 @@ internal sealed class UdpClient : IDisposable
     /// <param name="disposing">The d is po si ng value.</param>
     private void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
@@ -415,14 +421,13 @@ internal sealed class UdpClient : IDisposable
                 _socket.Dispose();
             }
         }
-
-        _disposed = true;
     }
 
     /// <summary>Throws if the UDP client has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
-        if (!_disposed)
+        if (Volatile.Read(ref _disposeState) == 0)
         {
             return;
         }

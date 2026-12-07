@@ -17,6 +17,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides AbstractModbusMessageWithData functionality.</summary>
 /// <typeparam name="TData">The type of the data.</typeparam>
 /// <seealso cref="AbstractModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("AbstractModbusMessageWithData: {Data}")]
 public abstract class AbstractModbusMessageWithData<TData> : AbstractModbusMessage
     where TData : IDataCollection
 {

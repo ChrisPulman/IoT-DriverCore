@@ -8,6 +8,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 /// <summary>Marks a property as a holding-register point.</summary>
 /// <param name="address">The zero-based Modbus address.</param>
+[System.Diagnostics.DebuggerDisplay("HoldingRegisterAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class HoldingRegisterAttribute(ushort address = 0) : Attribute
 {

@@ -19,6 +19,7 @@ internal static class SerialPortReceiveProcessor
     /// <param name="publishCharacter">The character publication action.</param>
     /// <param name="publishBatch">The batch publication action.</param>
     /// <returns>The number of bytes read.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>bytesRead &lt; 0 || bytesRead &gt; requestedByteCount</c>.</exception>
     internal static int ReadAndPublish(
         int availableBytes,
         byte[] buffer,

@@ -25,10 +25,7 @@ public sealed class CommonLogicalTagSetupContractTests
             var store = new LogicalTagSqliteStore($"Data Source={databasePath};Pooling=False");
             using var concrete = new ABLogicalTagClient(simulator, catalog, store);
             var group = new LogicalTagGroup("Process", "Process values");
-            var tag = new LogicalTag("Counter", "CounterValue", "DINT", new LogicalTagOptions
-            {
-                GroupName = group.Name,
-            });
+            var tag = new LogicalTag("Counter", "CounterValue", "DINT", new LogicalTagOptions { GroupName = group.Name, });
 
             await Assert.That(typeof(IManagedLogicalTagClient).IsAssignableFrom(concrete.GetType())).IsTrue();
             await ((IManagedLogicalTagClient)concrete).InitializeStoreAsync(CancellationToken.None);
@@ -46,8 +43,8 @@ public sealed class CommonLogicalTagSetupContractTests
             await Assert.That(storedGroups.Count).IsEqualTo(1);
 
             using var reader = new StringReader(
-                "Name;Address;DataType;GroupName;Description;Metadata;AccessMode;ScanIntervalMilliseconds\r\n" +
-                "Enabled;EnabledValue;BOOL;Process;Enabled state;;ReadWrite;\r\n");
+                "Name;Address;DataType;GroupName;Description;Metadata;AccessMode;ScanIntervalMilliseconds\r\n"
+                + "Enabled;EnabledValue;BOOL;Process;Enabled state;;ReadWrite;\r\n");
             var imported = await concrete.ImportCsvAsync(reader, ';', CancellationToken.None);
 #if NET8_0_OR_GREATER
             await using var writer = new StringWriter();

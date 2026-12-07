@@ -4,7 +4,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reflection;
+using IoT.Driver.S7PlcRx.Core;
 using IoT.Driver.S7PlcRx.Enums;
 
 namespace IoT.Driver.S7PlcRx.Tests;
@@ -38,19 +38,8 @@ public class S7MultiVarRequestBuilderTests
     public async Task BuildReadVarRequest_WithSingleItem_ShouldBuildPacket()
     {
         await Assert.That(DebuggerDisplay, Is.Not.Null);
-        var s7MultiVar = GetS7MultiVarType();
-        var readItemType = GetNestedType(s7MultiVar, "ReadItem");
-
-        var items = (System.Collections.IList)(Activator.CreateInstance(typeof(List<>).MakeGenericType(readItemType))
-            ?? throw new InvalidOperationException("Read item collection could not be created."));
-        _ = items.Add(Activator.CreateInstance(readItemType, DataType.DataBlock, 1, 0, 1, "T0")
-            ?? throw new InvalidOperationException("Read item could not be created."));
-
-        var method = s7MultiVar.GetMethod("BuildReadVarRequest", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("BuildReadVarRequest was not found.");
-
-        var bytes = (byte[])(method.Invoke(null, [items])
-            ?? throw new InvalidOperationException("BuildReadVarRequest returned null."));
+        S7MultiVar.ReadItem[] items = [new(DataType.DataBlock, 1, 0, 1, "T0")];
+        var bytes = S7MultiVar.BuildReadVarRequest(items);
 
         await Assert.That(bytes, Is.Not.Null);
         await Assert.That(bytes.Length, Is.GreaterThanOrEqualTo(MinimumReadRequestLength));
@@ -71,26 +60,8 @@ public class S7MultiVarRequestBuilderTests
     public async Task BuildWriteVarRequest_WithSingleItem_ShouldBuildPacket()
     {
         await Assert.That(DebuggerDisplay, Is.Not.Null);
-        var s7MultiVar = GetS7MultiVarType();
-        var writeItemType = GetNestedType(s7MultiVar, "WriteItem");
-
-        var items = (System.Collections.IList)(Activator.CreateInstance(typeof(List<>).MakeGenericType(writeItemType))
-            ?? throw new InvalidOperationException("Write item collection could not be created."));
-        _ = items.Add(Activator.CreateInstance(
-            writeItemType,
-            DataType.DataBlock,
-            1,
-            0,
-            1,
-            (byte)0x02,
-            (byte[])[0x12, 0x34],
-            "W0") ?? throw new InvalidOperationException("Write item could not be created."));
-
-        var method = s7MultiVar.GetMethod("BuildWriteVarRequest", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("BuildWriteVarRequest was not found.");
-
-        var bytes = (byte[])(method.Invoke(null, [items])
-            ?? throw new InvalidOperationException("BuildWriteVarRequest returned null."));
+        S7MultiVar.WriteItem[] items = [new(DataType.DataBlock, 1, 0, 1, 0x02, [0x12, 0x34], "W0")];
+        var bytes = S7MultiVar.BuildWriteVarRequest(items);
 
         await Assert.That(bytes, Is.Not.Null);
         await Assert.That(bytes.Length, Is.GreaterThanOrEqualTo(MinimumWriteRequestLength));
@@ -115,47 +86,13 @@ public class S7MultiVarRequestBuilderTests
     public async Task BuildReadVarRequest_WhenMoreThan255Items_ShouldThrow()
     {
         await Assert.That(DebuggerDisplay, Is.Not.Null);
-        var s7MultiVar = GetS7MultiVarType();
-        var readItemType = GetNestedType(s7MultiVar, "ReadItem");
-
-        var listType = typeof(List<>).MakeGenericType(readItemType);
-        var items = (System.Collections.IList)(Activator.CreateInstance(listType)
-            ?? throw new InvalidOperationException("Read item collection could not be created."));
+        var items = new List<S7MultiVar.ReadItem>();
         for (var i = 0; i <= MaximumRequestItemCount; i++)
         {
-            _ = items.Add(Activator.CreateInstance(
-                readItemType,
-                DataType.DataBlock,
-                1,
-                i * ItemAddressStride,
-                1,
-                $"T{i}") ?? throw new InvalidOperationException("Read item could not be created."));
+            items.Add(new(DataType.DataBlock, 1, i * ItemAddressStride, 1, $"T{i}"));
         }
 
-        var method = s7MultiVar.GetMethod("BuildReadVarRequest", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("BuildReadVarRequest was not found.");
-
-        var ex = await Assert.Throws<TargetInvocationException>(() => method.Invoke(null, [items]))
-            ?? throw new InvalidOperationException("Expected an invocation exception.");
-        await Assert.That(ex.InnerException, Is.TypeOf<ArgumentOutOfRangeException>());
-    }
-
-    /// <summary>Gets the internal <c>S7MultiVar</c> type.</summary>
-    /// <returns>The resolved internal multi-variable type.</returns>
-    private static Type GetS7MultiVarType()
-    {
-        var asm = typeof(RxS7).Assembly;
-        return asm.GetType("IoT.Driver.S7PlcRx.Core.S7MultiVar", throwOnError: false)
-            ?? throw new InvalidOperationException("S7MultiVar was not found.");
-    }
-
-    /// <summary>Gets a non-public nested type by name.</summary>
-    /// <param name="parent">The containing type.</param>
-    /// <param name="name">The nested type name.</param>
-    /// <returns>The resolved nested type.</returns>
-    private static Type GetNestedType(Type parent, string name)
-    {
-        return parent.GetNestedType(name, BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException($"Nested type '{name}' was not found.");
+        await TUnit.Assertions.Assert.That(() => S7MultiVar.BuildReadVarRequest(items))
+            .Throws<ArgumentOutOfRangeException>();
     }
 }

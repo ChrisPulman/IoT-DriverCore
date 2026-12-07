@@ -13,7 +13,7 @@ namespace IoT.Driver.TwinCATRx.Core;
 internal sealed class NodeEmulator : INodeEmulator
 {
     /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>Gets contains Child Nodes of this node.</summary>
     public HashSet<INodeEmulator>? Nodes { get; private set; } = [];
@@ -27,10 +27,8 @@ internal sealed class NodeEmulator : INodeEmulator
     public string Text { get; set; } = string.Empty;
 
     /// <summary>Releases the resources used by this node.</summary>
-    public void Dispose()
-    {
-        Dispose(true);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Dispose(true);
 
     /// <summary>Releases unmanaged and - optionally - managed resources.</summary>
     /// <param name="disposing">
@@ -39,23 +37,23 @@ internal sealed class NodeEmulator : INodeEmulator
     /// </param>
     private void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0)
         {
             return;
         }
 
-        if (Nodes is not null && disposing)
+        if (Nodes is null || !disposing)
         {
-            foreach (var item in Nodes)
-            {
-                item.Dispose();
-            }
-
-            Nodes.Clear();
-            Nodes = null;
-            Tag = null;
+            return;
         }
 
-        _disposedValue = true;
+        foreach (var item in Nodes)
+        {
+            item.Dispose();
+        }
+
+        Nodes.Clear();
+        Nodes = null;
+        Tag = null;
     }
 }

@@ -30,20 +30,20 @@ public static class DWord
     /// starting at the beginning of
     /// the array.</param>
     /// <returns>A 32-bit unsigned integer represented by the first four bytes of the array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Reads an unsigned 32-bit value from bytes at an index.</summary>
     /// <param name="bytes">The array containing the bytes to convert.</param>
     /// <param name="start">The zero-based index in the array at which to begin reading bytes.</param>
     /// <returns>A 32-bit unsigned integer representing the converted value from the specified byte sequence.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>
     /// Creates a 32-bit unsigned integer from the first four bytes of the specified read-only byte span, interpreting
     /// the bytes as big-endian.
     /// </summary>
-    /// <remarks>This method interprets the input bytes using big-endian byte order, regardless of the
-    /// system's endianness. If the span contains more than four bytes, only the first four are used.</remarks>
     /// <param name="bytes">A read-only span of bytes containing at least four bytes to convert to a 32-bit
     /// unsigned integer. The first four
     /// bytes are used in the conversion.</param>
@@ -51,6 +51,8 @@ public static class DWord
     /// big-endian.</returns>
     /// <exception cref="ArgumentException">Thrown when the length of <paramref name="bytes"/> is less than
     /// 4.</exception>
+    /// <remarks>This method interprets the input bytes using big-endian byte order, regardless of the
+    /// system's endianness. If the span contains more than four bytes, only the first four are used.</remarks>
     public static uint FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < 4)
@@ -71,33 +73,34 @@ public static class DWord
     }
 
     /// <summary>Creates a 32-bit unsigned integer from four individual bytes, using little-endian byte order.</summary>
-    /// <remarks>The bytes are combined such that v1 is the lowest-order byte and v4 is the highest-order
-    /// byte. This method is useful for reconstructing a UInt32 value from a sequence of bytes, such as when reading
-    /// binary data from a stream.</remarks>
     /// <param name="v1">The least significant byte of the resulting 32-bit unsigned integer.</param>
     /// <param name="v2">The second byte, which becomes the second least significant byte of the resulting
     /// value.</param>
     /// <param name="v3">The third byte, which becomes the third least significant byte of the resulting value.</param>
     /// <param name="v4">The most significant byte of the resulting 32-bit unsigned integer.</param>
     /// <returns>A 32-bit unsigned integer composed from the specified bytes in little-endian order.</returns>
+    /// <remarks>The bytes are combined such that v1 is the lowest-order byte and v4 is the highest-order
+    /// byte. This method is useful for reconstructing a UInt32 value from a sequence of bytes, such as when reading
+    /// binary data from a stream.</remarks>
     public static uint FromBytes(byte v1, byte v2, byte v3, byte v4) =>
         (uint)(v1 | (v2 << 8) | (v3 << 16) | (v4 << 24));
 
     /// <summary>Converts the specified byte array to an array of 32-bit unsigned integers.</summary>
-    /// <remarks>The conversion uses the default byte order of the system architecture. If the length of the
-    /// input array is not a multiple of 4, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of 4.</param>
     /// <returns>An array of 32-bit unsigned integers representing the converted values from the input byte
     /// array.</returns>
+    /// <remarks>The conversion uses the default byte order of the system architecture. If the length of the
+    /// input array is not a multiple of 4, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts the specified read-only span of bytes to an array of 32-bit unsigned integers.</summary>
-    /// <remarks>Each group of four consecutive bytes in the input span is interpreted as a single 32-bit
-    /// unsigned integer. The conversion uses the byte order expected by the FromSpan method. If the length of the span
-    /// is not a multiple of 4, any remaining bytes are ignored.</remarks>
     /// <param name="bytes">The read-only span of bytes to convert. The length must be a multiple of 4.</param>
     /// <returns>An array of 32-bit unsigned integers representing the converted values from the input byte
     /// span.</returns>
+    /// <remarks>Each group of four consecutive bytes in the input span is interpreted as a single 32-bit
+    /// unsigned integer. The conversion uses the byte order expected by the FromSpan method. If the length of the span
+    /// is not a multiple of 4, any remaining bytes are ignored.</remarks>
     public static uint[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 4;
@@ -113,12 +116,12 @@ public static class DWord
     }
 
     /// <summary>Writes an unsigned 32-bit value in big-endian order.</summary>
-    /// <remarks>This method writes the value in big-endian format, regardless of the system's native
-    /// endianness. The first byte in the span will contain the most significant byte of the value.</remarks>
     /// <param name="value">The 32-bit unsigned integer value to write to the span.</param>
     /// <param name="destination">The span of bytes that receives the big-endian representation of the value.
     /// Must be at least 4 bytes in length.</param>
     /// <exception cref="ArgumentException">Thrown if the length of destination is less than 4 bytes.</exception>
+    /// <remarks>This method writes the value in big-endian format, regardless of the system's native
+    /// endianness. The first byte in the span will contain the most significant byte of the value.</remarks>
     public static void ToSpan(uint value, Span<byte> destination)
     {
         if (destination.Length < 4)

@@ -127,10 +127,10 @@ public interface IRxS7 : ICancelable
     void Value<T>(string? variable, T? value);
 
     /// <summary>Retrieves an observable sequence containing information about the system's CPU.</summary>
-    /// <remarks>Subscribers receive updates as the CPU information changes. The format and content of each
-    /// string array may vary depending on the platform or implementation.</remarks>
     /// <returns>
     /// An observable sequence of string arrays, where each array contains details about the CPU. It emits new
     /// arrays when CPU information is updated.</returns>
+    /// <remarks>Subscribers receive updates as the CPU information changes. The format and content of each
+    /// string array may vary depending on the platform or implementation.</remarks>
     IObservable<string[]> GetCpuInfo();
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -109,9 +110,30 @@ public sealed partial class MitsubishiRx
             : ObserveIndividualReactiveTagGroup(key, groupName, pollInterval, spacing);
     }
 
+    /// <summary>Executes the ConvertTagWordsToObject operation.</summary>
+    /// <param name="tag">The tag parameter.</param>
+    /// <param name="words">The words parameter.</param>
+    /// <returns>The ConvertTagWordsToObject operation result.</returns>
+    internal static object? ConvertTagWordsToObject(MitsubishiTagDefinition tag, ushort[] words) =>
+        tag.DataType switch
+        {
+            "String" => DecodeStringFromWords(words, tag),
+            "Float" => ConvertToFloat(words, tag),
+            "DWord" or "UInt32" => ConvertToUInt32(words, tag),
+            "Int32" => ConvertToInt32(words, tag),
+            "Int16" => unchecked((short)words[0]),
+            "UInt16" => words[0],
+            _ when HasEngineeringMetadata(tag) => ApplyScaleAndOffset(
+                ReadNumericTagValue(tag, words),
+                tag),
+            null or "Word" => tag.Signed ? unchecked((short)words[0]) : words[0],
+            _ => words[0],
+        };
+
     /// <summary>Executes the GetReactiveWordCount operation.</summary>
     /// <param name="tag">The tag parameter.</param>
     /// <returns>The GetReactiveWordCount operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>tag.Length</c> is <see langword="null"/>.</exception>
     private static int GetReactiveWordCount(MitsubishiTagDefinition tag) =>
         tag.DataType switch
         {
@@ -187,30 +209,11 @@ public sealed partial class MitsubishiRx
         }
     }
 
-    /// <summary>Executes the ConvertTagWordsToObject operation.</summary>
-    /// <param name="tag">The tag parameter.</param>
-    /// <param name="words">The words parameter.</param>
-    /// <returns>The ConvertTagWordsToObject operation result.</returns>
-    private static object? ConvertTagWordsToObject(MitsubishiTagDefinition tag, ushort[] words) =>
-        tag.DataType switch
-        {
-            "String" => DecodeStringFromWords(words, tag),
-            "Float" => ConvertToFloat(words, tag),
-            "DWord" or "UInt32" => ConvertToUInt32(words, tag),
-            "Int32" => ConvertToInt32(words, tag),
-            "Int16" => unchecked((short)words[0]),
-            "UInt16" => words[0],
-            _ when HasEngineeringMetadata(tag) => ApplyScaleAndOffset(
-                ReadNumericTagValue(tag, words),
-                tag),
-            null or "Word" => tag.Signed ? unchecked((short)words[0]) : words[0],
-            _ => words[0],
-        };
-
     /// <summary>Executes the BuildContiguousWordGroupSnapshot operation.</summary>
     /// <param name="plan">The plan parameter.</param>
     /// <param name="words">The words parameter.</param>
     /// <returns>The BuildContiguousWordGroupSnapshot operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>words.Length &lt; item.WordOffset + item.WordCount</c>.</exception>
     private static MitsubishiTagGroupSnapshot BuildContiguousWordGroupSnapshot(
         ReactiveWordGroupPlan plan,
         ushort[] words)
@@ -221,8 +224,8 @@ public sealed partial class MitsubishiRx
             if (words.Length < item.WordOffset + item.WordCount)
             {
                 throw new InvalidOperationException(
-                    $"Reactive scan for group '{plan.GroupName}' did not return enough words " +
-                    $"for tag '{item.TagName}'.");
+                    $"Reactive scan for group '{plan.GroupName}' did not return enough words "
+                    + $"for tag '{item.TagName}'.");
             }
 
             var slice = words.AsSpan(item.WordOffset, item.WordCount).ToArray();
@@ -245,15 +248,16 @@ public sealed partial class MitsubishiRx
         var first = ordered[0];
         foreach (var item in ordered)
         {
-            if (!string.Equals(
+            if (string.Equals(
                     item.Address.Descriptor.Symbol,
                     first.Address.Descriptor.Symbol,
-                    StringComparison.OrdinalIgnoreCase)
-                || item.Address.Descriptor.BinaryCode != first.Address.Descriptor.BinaryCode)
+                    StringComparison.OrdinalIgnoreCase) && item.Address.Descriptor.BinaryCode == first.Address.Descriptor.BinaryCode)
             {
-                plan = null;
-                return false;
+                continue;
             }
+
+            plan = null;
+            return false;
         }
 
         var expectedNumber = first.Address.Number;
@@ -418,6 +422,7 @@ public sealed partial class MitsubishiRx
     /// <param name="pollInterval">The poll interval.</param>
     /// <param name="spacing">The minimum update spacing.</param>
     /// <returns>The shared group stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<MitsubishiReactiveValue<MitsubishiTagGroupSnapshot>>
         ObserveContiguousReactiveTagGroup(
             string key,
@@ -440,6 +445,7 @@ public sealed partial class MitsubishiRx
     /// <param name="pollInterval">The poll interval.</param>
     /// <param name="spacing">The minimum update spacing.</param>
     /// <returns>The shared group stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<MitsubishiReactiveValue<MitsubishiTagGroupSnapshot>>
         ObserveIndividualReactiveTagGroup(
             string key,
@@ -473,8 +479,8 @@ public sealed partial class MitsubishiRx
         var raw = await ExecuteObservableAsync(
                 () => EncodeWordReadRequest(plan.StartAddress, plan.TotalWords),
                 GetOneEExpectedLength(
-                    MitsubishiNumericConstants.Two +
-                    (plan.TotalWords * MitsubishiNumericConstants.Two)),
+                    MitsubishiNumericConstants.Two
+                    + (plan.TotalWords * MitsubishiNumericConstants.Two)),
                 $"Reactive scan {groupName}",
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -585,8 +591,8 @@ public sealed partial class MitsubishiRx
         /// <summary>Executes the StartIfNeeded operation.</summary>
         private void StartIfNeeded()
         {
-            bool emitInitial = false;
-            bool shouldStart = false;
+            var emitInitial = false;
+            var shouldStart = false;
             lock (_gate)
             {
                 _subscriberCount++;

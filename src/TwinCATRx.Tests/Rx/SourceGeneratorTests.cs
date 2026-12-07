@@ -80,11 +80,13 @@ public class SourceGeneratorTests
         var hasObservedValue = false;
         foreach (var value in observed)
         {
-            if (value == DirectValue)
+            if (value != DirectValue)
             {
-                hasObservedValue = true;
-                break;
+                continue;
             }
+
+            hasObservedValue = true;
+            break;
         }
 
         await TUnitAssert.That(hasObservedValue).IsTrue();
@@ -238,6 +240,7 @@ public class SourceGeneratorTests
     }
 
     /// <summary>Structure payload used by generated structured binding tests.</summary>
+    [System.Diagnostics.DebuggerDisplay("TestStructure: {Nested}")]
     public sealed class TestStructure
     {
         /// <summary>Initializes a new instance of the <see cref="TestStructure"/> class.</summary>
@@ -252,6 +255,7 @@ public class SourceGeneratorTests
     }
 
     /// <summary>Nested structure payload used by generated structured binding tests.</summary>
+    [System.Diagnostics.DebuggerDisplay("TestNestedStructure: {Value}")]
     public sealed class TestNestedStructure
     {
         /// <summary>Initializes a new instance of the <see cref="TestNestedStructure"/> class.</summary>

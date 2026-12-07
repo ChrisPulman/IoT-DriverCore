@@ -60,18 +60,6 @@ public sealed class OmronPlcSimulatorReactiveTests
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
-        where TException : Exception
-    {
-        try
-        {
-            await action().ConfigureAwait(false);
-        }
-        catch (TException exception)
-        {
-            await Assert.That(exception).IsNotNull();
-            return;
-        }
-
-        throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
-    }
+        where TException : Exception =>
+        await Assert.That(action).Throws<TException>();
 }

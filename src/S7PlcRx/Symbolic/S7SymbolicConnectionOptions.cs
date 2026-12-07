@@ -11,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Connection and certificate policy for an S7 symbolic session.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicConnectionOptions: {Host}")]
 public sealed class S7SymbolicConnectionOptions
 {
     /// <summary>Stores the default timeout seconds.</summary>
@@ -24,6 +25,7 @@ public sealed class S7SymbolicConnectionOptions
 
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicConnectionOptions"/> class.</summary>
     /// <param name="host">Controller DNS name or IP address.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(host)</c>.</exception>
     public S7SymbolicConnectionOptions(string host)
     {
 #if NETFRAMEWORK
@@ -65,6 +67,7 @@ public sealed class S7SymbolicConnectionOptions
     public S7SymbolicAuthenticationMode AuthenticationMode { get; init; }
 
     /// <summary>Validates the connection options.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>Port is &lt; 1 or &gt; MaximumPort</c>.</exception>
     internal void Validate()
     {
         if (Port is < 1 or > MaximumPort)
@@ -88,6 +91,8 @@ public sealed class S7SymbolicConnectionOptions
     }
 
     /// <summary>Validates credentials and the optional TLS host.</summary>
+    /// <exception cref="ArgumentNullException">Thrown when <c>Username is null</c>.</exception>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private void ValidateCredentials()
     {
 #if NETFRAMEWORK
@@ -115,6 +120,7 @@ public sealed class S7SymbolicConnectionOptions
     }
 
     /// <summary>Validate pin.</summary>
+    /// <exception cref="ArgumentException">Thrown when <c>CertificateSha256.Length != CertificatePinHexLength</c>.</exception>
     private void ValidatePin()
     {
         if (CertificateSha256 is null)

@@ -16,20 +16,20 @@ namespace IoT.Driver.S7PlcRx.Enums;
 public enum CpuType
 {
     /// <summary>The logo0ba8.</summary>
-    Logo0BA8,
+    Logo0BA8 = 0,
 
     /// <summary>The S7200.</summary>
-    S7200,
+    S7200 = 1,
 
     /// <summary>The S7300.</summary>
-    S7300,
+    S7300 = 2,
 
     /// <summary>The S7400.</summary>
-    S7400,
+    S7400 = 3,
 
     /// <summary>The Siemens S7 1200 CPU family.</summary>
-    S71200,
+    S71200 = 4,
 
     /// <summary>The Siemens S7 1500 CPU family.</summary>
-    S71500,
+    S71500 = 5,
 }

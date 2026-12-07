@@ -30,6 +30,7 @@ internal static class ModbusTagCodec
     /// <param name="area">The Modbus data area.</param>
     /// <param name="count">The point count.</param>
     /// <param name="type">The CLR type.</param>
+    /// <exception cref="ArgumentException"><paramref name="count"/> is invalid.</exception>
     internal static void ValidateType(ModbusDataArea area, ushort count, Type type)
     {
         var elementType = GetElementType(type);
@@ -80,6 +81,8 @@ internal static class ModbusTagCodec
     /// <param name="tag">The tag definition.</param>
     /// <param name="value">The CLR value.</param>
     /// <returns>The encoded raw points.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>value</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>values.GetValue(index)</c> is <see langword="null"/>.</exception>
     internal static Array Encode(ModbusLogicalTag tag, object? value)
     {
         ValidateValue(tag, value);
@@ -112,9 +115,27 @@ internal static class ModbusTagCodec
         return registers;
     }
 
+    /// <summary>Applies the configured reversible byte and word transform.</summary>
+    /// <param name="bytes">The bytes to transform.</param>
+    /// <param name="order">The configured order.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="order"/> is outside the supported range.</exception>
+    internal static void Transform(byte[] bytes, ModbusByteOrder order)
+    {
+        Action<byte[]>? transform = order switch
+        {
+            ModbusByteOrder.BigEndian => null,
+            ModbusByteOrder.LittleEndian => Array.Reverse,
+            ModbusByteOrder.BigEndianWordSwap => SwapBigEndianWords,
+            ModbusByteOrder.LittleEndianWordSwap => SwapLittleEndianWords,
+            _ => throw new ArgumentOutOfRangeException(nameof(order)),
+        };
+        transform?.Invoke(bytes);
+    }
+
     /// <summary>Validates a value before encoding.</summary>
     /// <param name="tag">The tag definition.</param>
     /// <param name="value">The candidate CLR value.</param>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is invalid.</exception>
     private static void ValidateValue(ModbusLogicalTag tag, object? value)
     {
         _ = (value is not null && tag.ClrDataType.IsInstanceOfType(value)) switch
@@ -150,6 +171,7 @@ internal static class ModbusTagCodec
     /// <summary>Gets the scalar element type represented by a CLR type.</summary>
     /// <param name="type">The CLR type.</param>
     /// <returns>The scalar type.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>type.GetElementType()</c> is <see langword="null"/>.</exception>
     private static Type GetElementType(Type type) => type.IsArray
         ? type.GetElementType() ?? throw new ArgumentException("Array types must define an element type.", nameof(type))
         : type;
@@ -158,6 +180,7 @@ internal static class ModbusTagCodec
     /// <param name="area">The Modbus data area.</param>
     /// <param name="type">The scalar CLR type.</param>
     /// <returns>The point count.</returns>
+    /// <exception cref="NotSupportedException">Thrown when <c>area is ModbusDataArea.Coil or ModbusDataArea.DiscreteInput</c>.</exception>
     private static int GetPointsPerValue(ModbusDataArea area, Type type)
     {
         if (area is ModbusDataArea.Coil or ModbusDataArea.DiscreteInput)
@@ -280,8 +303,8 @@ internal static class ModbusTagCodec
         for (var index = 0; index < bytes.Length / BytesPerRegister; index++)
         {
             registers[offset + index] = (ushort)(
-                (bytes[index * BytesPerRegister] << 8) |
-                bytes[(index * BytesPerRegister) + 1]);
+                (bytes[index * BytesPerRegister] << 8)
+                | bytes[(index * BytesPerRegister) + 1]);
         }
     }
 
@@ -296,22 +319,6 @@ internal static class ModbusTagCodec
     /// <returns>The encoded bytes.</returns>
     private static byte[] GetBytes(uint value) =>
         [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
-
-    /// <summary>Applies the configured reversible byte and word transform.</summary>
-    /// <param name="bytes">The bytes to transform.</param>
-    /// <param name="order">The configured order.</param>
-    private static void Transform(byte[] bytes, ModbusByteOrder order)
-    {
-        Action<byte[]>? transform = order switch
-        {
-            ModbusByteOrder.BigEndian => null,
-            ModbusByteOrder.LittleEndian => Array.Reverse,
-            ModbusByteOrder.BigEndianWordSwap => SwapBigEndianWords,
-            ModbusByteOrder.LittleEndianWordSwap => SwapLittleEndianWords,
-            _ => throw new ArgumentOutOfRangeException(nameof(order)),
-        };
-        transform?.Invoke(bytes);
-    }
 
     /// <summary>Swaps register words while preserving byte order within each word.</summary>
     /// <param name="bytes">The bytes to transform.</param>

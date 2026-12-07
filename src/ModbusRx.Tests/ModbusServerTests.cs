@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Net;
 using System.Net.Sockets;
@@ -22,8 +21,7 @@ public class ModbusServerTests
 
     /// <summary>Gets a value indicating whether the tests are running in CI environment.</summary>
     private static bool IsRunningInCI =>
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) ||
-        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
 
     /// <summary>Tests that ModbusServer can be created and disposed properly.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
@@ -32,9 +30,9 @@ public class ModbusServerTests
     {
         // Arrange & Act & Assert
         using var server = new ModbusServer();
-        _ = Assert.NotNull(server);
+        _ = await Assert.NotNull(server);
         var isRunning = await server.IsRunning.FirstAsync().ToTask();
-        Assert.False(isRunning);
+        await Assert.False(isRunning);
     }
 
     /// <summary>Tests that ModbusServer can start and stop properly.</summary>
@@ -50,14 +48,14 @@ public class ModbusServerTests
 
         // Assert
         var isRunning = await server.IsRunning.FirstAsync().ToTask();
-        Assert.True(isRunning);
+        await Assert.True(isRunning);
 
         // Act
         server.Stop();
 
         // Assert
         isRunning = await server.IsRunning.FirstAsync().ToTask();
-        Assert.False(isRunning);
+        await Assert.False(isRunning);
     }
 
     /// <summary>Tests that simulation mode can be enabled and disabled.</summary>
@@ -81,7 +79,6 @@ public class ModbusServerTests
         var timeout = GetEnvironmentTimeout(baseInterval);
         var maxRetries = IsRunningInCI ? Num.Value8 : Num.Value3; // More retries in CI due to slower execution
         var dataHasChanged = false;
-
         for (var retry = 0; retry < maxRetries && !dataHasChanged; retry++)
         {
             await Task.Delay(timeout);
@@ -90,10 +87,7 @@ public class ModbusServerTests
             // Check if any holding registers have non-zero values OR if data has changed from initial state
             var currentSum = SumFirst(currentData.HoldingRegisters, Num.Value10);
             var hasNonZeroValues = ContainsPositiveValue(currentData.HoldingRegisters);
-            var sumChanged = currentSum != initialSum;
-
-            dataHasChanged = hasNonZeroValues || sumChanged;
-
+            dataHasChanged = hasNonZeroValues || (currentSum != initialSum);
             if (!dataHasChanged && retry < maxRetries - 1)
             {
                 // If no data yet, wait a bit more for next retry
@@ -106,42 +100,71 @@ public class ModbusServerTests
             Simulation should generate non-zero data or change from initial state after {maxRetries} attempts
             with {timeout.TotalMilliseconds}ms intervals. Initial sum: {initialSum}, simulation interval: 500ms
             """;
-
-        Assert.True(dataHasChanged, errorMessage);
+        await Assert.True(dataHasChanged, errorMessage);
 
         // Act
         server.SimulationMode = false;
     }
 
     /// <summary>Tests that custom data can be loaded into the server.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_LoadSimulationData_ShouldUpdateDataStore()
+    public async Task ModbusServer_LoadSimulationData_ShouldUpdateDataStore()
     {
         // Arrange
         using var server = new ModbusServer();
-        var holdingRegs = new ushort[] { 1, 2, 3, 4, 5 };
-        var inputRegs = new ushort[] { 10, 20, 30, 40, 50 };
-        var coils = new bool[] { true, false, true, false, true };
-        var inputs = new bool[] { false, true, false, true, false };
+        var holdingRegs = new ushort[]
+        {
+            1,
+            2,
+            3,
+            4,
+            5,
+        };
+        var inputRegs = new ushort[]
+        {
+            10,
+            20,
+            30,
+            40,
+            50,
+        };
+        var coils = new[]
+        {
+            true,
+            false,
+            true,
+            false,
+            true,
+        };
+        var inputs = new[]
+        {
+            false,
+            true,
+            false,
+            true,
+            false,
+        };
 
         // Act
         server.LoadSimulationData(holdingRegs, inputRegs, coils, inputs);
         var data = server.GetCurrentData();
 
         // Assert
-        Assert.Equal(1, data.HoldingRegisters[0]);
-        Assert.Equal(Num.Value2, data.HoldingRegisters[1]);
-        Assert.Equal(Num.Value10, data.InputRegisters[0]);
-        Assert.Equal(Num.Value20, data.InputRegisters[1]);
-        Assert.True(data.Coils[0]);
-        Assert.False(data.Coils[1]);
-        Assert.False(data.Inputs[0]);
-        Assert.True(data.Inputs[1]);
+        await Assert.Equal(1, data.HoldingRegisters[0]);
+        await Assert.Equal(Num.Value2, data.HoldingRegisters[1]);
+        await Assert.Equal(Num.Value10, data.InputRegisters[0]);
+        await Assert.Equal(Num.Value20, data.InputRegisters[1]);
+        await Assert.True(data.Coils[0]);
+        await Assert.False(data.Coils[1]);
+        await Assert.False(data.Inputs[0]);
+        await Assert.True(data.Inputs[1]);
     }
 
     /// <summary>Tests that TCP server can be started and configured.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_StartTcpServer_ShouldReturnDisposable()
+    public async Task ModbusServer_StartTcpServer_ShouldReturnDisposable()
     {
         // Arrange
         using var server = new ModbusServer();
@@ -151,7 +174,7 @@ public class ModbusServerTests
         var subscription = server.StartTcpServer(port, 1);
 
         // Assert
-        _ = Assert.NotNull(subscription);
+        _ = await Assert.NotNull(subscription);
 
         // Cleanup
         subscription.Dispose();
@@ -181,15 +204,16 @@ public class ModbusServerTests
         }
 
         // Assert
-        _ = Assert.NotNull(subscription);
+        _ = await Assert.NotNull(subscription);
 
         // Cleanup
         subscription!.Dispose();
     }
 
     /// <summary>Tests reactive server extensions.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServerExtensions_CreateReactiveServer_ShouldWork()
+    public async Task ModbusServerExtensions_CreateReactiveServer_ShouldWork()
     {
         // Arrange
         var serverCreated = false;
@@ -199,10 +223,11 @@ public class ModbusServerTests
         {
             server.SimulationMode = true;
             serverCreated = true;
-        }).Subscribe();
+        })
+            .Subscribe();
 
         // Assert
-        Assert.True(serverCreated);
+        await Assert.True(serverCreated);
     }
 
     /// <summary>Tests data observation extensions.</summary>
@@ -214,32 +239,16 @@ public class ModbusServerTests
         using var server = new ReactiveModbusServer();
         server.Start();
         server.SimulationMode = true;
-
         var timeout = GetEnvironmentTimeout(TimeSpan.FromSeconds(Num.Value2));
 
         // Act
-        var dataReceived = new TaskCompletionSource<
-            (ushort[] HoldingRegisters, ushort[] InputRegisters, bool[] Coils, bool[] Inputs)>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = ReactiveModbusServerExtensions.ObserveDataChanges(server, Num.Value50)
-            .Subscribe(value => dataReceived.TrySetResult(value));
-
-#if NET6_0_OR_GREATER
+        var dataReceived = new TaskCompletionSource<(ushort[] HoldingRegisters, ushort[] InputRegisters, bool[] Coils, bool[] Inputs)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = ReactiveModbusServerExtensions.ObserveDataChanges(server, Num.Value50).Subscribe(value => dataReceived.TrySetResult(value));
         var data = await dataReceived.Task.WaitAsync(timeout);
-#else
-        var dataTask = dataReceived.Task;
-        if (await Task.WhenAny(dataTask, Task.Delay(timeout)).ConfigureAwait(false) != dataTask)
-        {
-            throw new TimeoutException("Timed out waiting for data changes.");
-        }
-
-        var data = await dataTask;
-#endif
-
-        _ = Assert.NotNull(data.HoldingRegisters);
-        _ = Assert.NotNull(data.InputRegisters);
-        _ = Assert.NotNull(data.Coils);
-        _ = Assert.NotNull(data.Inputs);
+        _ = await Assert.NotNull(data.HoldingRegisters);
+        _ = await Assert.NotNull(data.InputRegisters);
+        _ = await Assert.NotNull(data.Coils);
+        _ = await Assert.NotNull(data.Inputs);
     }
 
     /// <summary>Tests holding register observation.</summary>
@@ -250,27 +259,32 @@ public class ModbusServerTests
         // Arrange
         using var server = new ReactiveModbusServer();
         server.Start();
-
         var dataReceived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var expectedData = new ushort[] { 1, 2, 3, 4, 5 };
+        var expectedData = new ushort[]
+        {
+            1,
+            2,
+            3,
+            4,
+            5,
+        };
         var timeout = GetEnvironmentTimeout(TimeSpan.FromSeconds(Num.Value2));
 
         // Act
-        using var subscription = ReactiveModbusServerExtensions
-            .ObserveHoldingRegisters(server, 0, Num.Value5, Num.Value50)
+        using var subscription = ReactiveModbusServerExtensions.ObserveHoldingRegisters(server, 0, Num.Value5, Num.Value50)
             .Take(1)
             .Subscribe(_ => dataReceived.TrySetResult(true));
-
         server.LoadSimulationData(expectedData, null, null, null);
         var completed = await Task.WhenAny(dataReceived.Task, Task.Delay(timeout)) == dataReceived.Task;
 
         // Assert
-        Assert.True(completed);
+        await Assert.True(completed);
     }
 
     /// <summary>Tests adding TCP client configuration.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_AddTcpClient_WithValidParameters_ShouldReturnDisposable()
+    public async Task ModbusServer_AddTcpClient_WithValidParameters_ShouldReturnDisposable()
     {
         // Arrange
         using var server = new ModbusServer();
@@ -286,7 +300,7 @@ public class ModbusServerTests
         var subscription = server.AddTcpClient("test", LoopbackAddress, port, 1);
 
         // Assert
-        _ = Assert.NotNull(subscription);
+        _ = await Assert.NotNull(subscription);
 
         // Cleanup
         subscription.Dispose();
@@ -294,8 +308,9 @@ public class ModbusServerTests
     }
 
     /// <summary>Tests adding UDP client configuration.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_AddUdpClient_WithValidParameters_ShouldReturnDisposable()
+    public async Task ModbusServer_AddUdpClient_WithValidParameters_ShouldReturnDisposable()
     {
         // Arrange
         using var server = new ModbusServer();
@@ -304,7 +319,7 @@ public class ModbusServerTests
         var subscription = server.AddUdpClient("test", LoopbackAddress, GetAvailablePort(), 1);
 
         // Assert
-        _ = Assert.NotNull(subscription);
+        _ = await Assert.NotNull(subscription);
 
         // Cleanup
         subscription.Dispose();
@@ -312,23 +327,24 @@ public class ModbusServerTests
 
     /// <summary>Tests that invalid client names throw exceptions.</summary>
     /// <param name="name">The name.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
     [TUnit.Core.Arguments(null)]
     [TUnit.Core.Arguments("")]
     [TUnit.Core.Arguments("   ")]
-    public void ModbusServer_AddTcpClient_WithInvalidName_ShouldThrowException(string? name)
+    public async Task ModbusServer_AddTcpClient_WithInvalidName_ShouldThrowException(string? name)
     {
         // Arrange
         using var server = new ModbusServer();
 
         // Act & Assert
-        _ = Assert.Throws<ArgumentException>(
-            () => server.AddTcpClient(name!, LoopbackAddress, Num.Value502, 1));
+        _ = await Assert.Throws<ArgumentException>(() => server.AddTcpClient(name!, LoopbackAddress, Num.Value502, 1));
     }
 
     /// <summary>Tests custom data store assignment.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ModbusServer_CustomDataStore_ShouldBeUsed()
+    public async Task ModbusServer_CustomDataStore_ShouldBeUsed()
     {
         // Arrange
         using var server = new ModbusServer();
@@ -338,7 +354,7 @@ public class ModbusServerTests
         server.DataStore = customDataStore;
 
         // Assert
-        Assert.Equal(customDataStore, server.DataStore);
+        await Assert.Equal(customDataStore, server.DataStore);
     }
 
     /// <summary>Tests that the server handles high-frequency data updates in CI environments.</summary>
@@ -350,28 +366,24 @@ public class ModbusServerTests
         using var server = new ReactiveModbusServer();
         server.Start();
         server.SimulationMode = true;
-
         var updateCount = 0;
         var maxUpdates = IsRunningInCI ? Num.Value3 : Num.Value10; // Reduce load in CI
         var observationTimeout = GetEnvironmentTimeout(TimeSpan.FromSeconds(Num.Value2));
 
         // Act
-        using var subscription = ReactiveModbusServerExtensions.ObserveDataChanges(server, Num.Value100)
-            .Take(maxUpdates)
+        using var subscription = ReactiveModbusServerExtensions.ObserveDataChanges(server, Num.Value100).Take(maxUpdates)
             .Subscribe(_ => Interlocked.Increment(ref updateCount));
-
         await Task.Delay(observationTimeout);
 
         // Assert
-        Assert.True(updateCount > 0, $"Expected some updates, got {updateCount}");
+        await Assert.True(updateCount > 0, $"Expected some updates, got {updateCount}");
     }
 
     /// <summary>Gets an appropriate timeout based on the environment.</summary>
     /// <param name="normalTimeout">Normal timeout for local testing.</param>
     /// <returns>Appropriate timeout for the environment.</returns>
-    private static TimeSpan GetEnvironmentTimeout(TimeSpan normalTimeout) => IsRunningInCI
-        ? TimeSpan.FromMilliseconds(normalTimeout.TotalMilliseconds * Num.Value3)
-        : normalTimeout;
+    private static TimeSpan GetEnvironmentTimeout(TimeSpan normalTimeout) =>
+        IsRunningInCI ? TimeSpan.FromMilliseconds(normalTimeout.TotalMilliseconds * Num.Value3) : normalTimeout;
 
     /// <summary>Gets an available TCP port from the loopback interface.</summary>
     /// <returns>The available TCP port.</returns>

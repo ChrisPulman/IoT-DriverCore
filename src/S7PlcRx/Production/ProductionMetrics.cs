@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// <remarks>This class is typically used to capture and report operational statistics for a PLC, such as
 /// connection times, uptime percentage, and tag counts. All properties are mutable, allowing for incremental updates as
 /// new data is collected.</remarks>
+[System.Diagnostics.DebuggerDisplay("ProductionMetrics: {PLCIdentifier}")]
 public sealed class ProductionMetrics
 {
     /// <summary>Gets or sets the PLC identifier.</summary>

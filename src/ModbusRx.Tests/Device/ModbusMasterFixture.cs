@@ -96,9 +96,9 @@ public class ModbusMasterFixture
     {
         // validate numberOfPointsToRead
         await Assert.ThrowsAsync<ArgumentException>(
-            static async () => await Master.ReadWriteMultipleRegistersAsync(1, 1, 0, 1, [ 1]));
+            static async () => await Master.ReadWriteMultipleRegistersAsync(1, 1, 0, 1, [1]));
         await Assert.ThrowsAsync<ArgumentException>(
-            static async () => await Master.ReadWriteMultipleRegistersAsync(1, 1, Num.Value126, 1, [ 1]));
+            static async () => await Master.ReadWriteMultipleRegistersAsync(1, 1, Num.Value126, 1, [1]));
 
         // validate writeData
         await Assert.ThrowsAsync<ArgumentNullException>(

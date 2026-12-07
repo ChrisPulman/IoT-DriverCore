@@ -38,9 +38,13 @@ internal sealed class ModbusMasterTcpConnection : ModbusDevice
     /// <summary>Stores the message Frame value.</summary>
     private byte[]? _messageFrame;
 
+    /// <summary>Indicates that connection disposal has started.</summary>
+    private int _disposeStarted;
+
     /// <summary>Initializes a new instance of the Modbus Master Tcp Connection class.</summary>
     /// <param name="client">The client value.</param>
     /// <param name="slave">The slave value.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>client.Client.RemoteEndPoint?.ToString()</c> is <see langword="null"/>.</exception>
     public ModbusMasterTcpConnection(TcpClientRx client, ModbusTcpSlave slave)
         : base(new ModbusIpTransport(new TcpClientAdapter(client)))
     {
@@ -50,7 +54,6 @@ internal sealed class ModbusMasterTcpConnection : ModbusDevice
         EndPoint = client.Client.RemoteEndPoint?.ToString()
             ?? throw new InvalidOperationException("The TCP client does not have a remote endpoint.");
         Stream = client.Stream;
-        _ = Task.Run(HandleRequestAsync);
     }
 
     /// <summary>Occurs when a Modbus master TCP connection is closed.</summary>
@@ -65,19 +68,53 @@ internal sealed class ModbusMasterTcpConnection : ModbusDevice
     /// <summary>Gets or sets the Tcp Client value.</summary>
     internal TcpClientRx TcpClient { get; }
 
+    /// <summary>Starts processing requests after the slave registers the connection.</summary>
+    internal void Start() => _ = Task.Run(HandleRequestAsync);
+
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (!disposing || Interlocked.Exchange(ref _disposeStarted, 1) != 0)
+        {
+            return;
+        }
+
+        try
         {
             Stream.Dispose();
         }
-
-        base.Dispose(disposing);
+        finally
+        {
+            base.Dispose(disposing);
+        }
     }
 
-    /// <summary>Executes the Handle Request Async operation.</summary>
-    /// <returns>The result.</returns>
+    /// <summary>Processes requests and releases the connection when its read loop ends.</summary>
+    /// <returns>A task that represents the connection lifetime.</returns>
     private async Task HandleRequestAsync()
+    {
+        try
+        {
+            await ProcessRequestsAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception) when (Volatile.Read(ref _disposeStarted) != 0
+            && exception is IOException or ObjectDisposedException)
+        {
+            // Disposing the stream interrupts a pending socket read or write.
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError($"Modbus master connection {EndPoint} failed: {exception}");
+        }
+        finally
+        {
+            Dispose();
+            ModbusMasterTcpConnectionClosed?.Invoke(this, new TcpConnectionEventArgs(EndPoint));
+        }
+    }
+
+    /// <summary>Reads and responds to requests until the peer closes the stream.</summary>
+    /// <returns>A task that represents the read loop.</returns>
+    private async Task ProcessRequestsAsync()
     {
         while (true)
         {
@@ -96,14 +133,13 @@ internal sealed class ModbusMasterTcpConnection : ModbusDevice
             if (readBytes == 0)
             {
                 Debug.WriteLine($"0 bytes read, Master at {EndPoint} has closed Socket connection.");
-                ModbusMasterTcpConnectionClosed?.Invoke(this, new TcpConnectionEventArgs(EndPoint));
                 return;
             }
 
             var frameLength = (ushort)IPAddress.HostToNetworkOrder(BitConverter.ToInt16(_mbapHeader, Four));
             Debug.WriteLine(
-                $"Master at {EndPoint} sent header: \"{string.Join(", ", _mbapHeader)}\" " +
-                $"with {frameLength} bytes in PDU");
+                $"Master at {EndPoint} sent header: \"{string.Join(", ", _mbapHeader)}\" "
+                + $"with {frameLength} bytes in PDU");
 
             _messageFrame = new byte[frameLength];
 #if NET8_0_OR_GREATER
@@ -120,7 +156,6 @@ internal sealed class ModbusMasterTcpConnection : ModbusDevice
             if (readBytes == 0)
             {
                 Debug.WriteLine($"0 bytes read, Master at {EndPoint} has closed Socket connection.");
-                ModbusMasterTcpConnectionClosed?.Invoke(this, new TcpConnectionEventArgs(EndPoint));
                 return;
             }
 

@@ -13,10 +13,12 @@ namespace IoT.Driver.ModbusRx.IntegrationTests;
 [TUnit.Core.InheritsTests]
 public class ModbusRxJamodSerialAsciiFixture : ModbusRxMasterFixtureBase
 {
-    /// <summary>Initializes a new instance of the <see cref="ModbusRxJamodSerialAsciiFixture"/> class.</summary>
-    public ModbusRxJamodSerialAsciiFixture()
+    /// <summary>Initializes the serial fixture before each test.</summary>
+    /// <returns>A task representing initialization.</returns>
+    [TUnit.Core.Before(TUnit.Core.HookType.Test)]
+    public async Task InitializeAsync()
     {
-        StartJamodSlaveAsync(Program).GetAwaiter().GetResult();
+        await StartJamodSlaveAsync(Program);
 
         MasterSerialPort = CreateAndOpenSerialPort(DefaultMasterSerialPortName);
         Master = ModbusSerialMaster.CreateAscii(MasterSerialPort);

@@ -10,6 +10,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Device;
 using IoT.Driver.Serial;
+using TUnit.Assertions.Extensions;
+using NativeAssert = TUnit.Assertions.Assert;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests;
 
@@ -80,8 +82,8 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
 
             var coils = await master.ReadCoilsAsync(1, 1);
 
-            _ = Assert.Single(coils);
-            _ = Assert.Single(slave.Masters);
+            await NativeAssert.That(coils).Count().IsEqualTo(1);
+            await NativeAssert.That(slave.Masters).Count().IsEqualTo(1);
         }
 
         // Give the slave some time to remove the master
@@ -89,7 +91,7 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
             GetEnvironmentAppropriateTimeout(TimeSpan.FromMilliseconds(SlaveStartupDelayMilliseconds)),
             CancellationToken);
 
-        Assert.Empty(slave.Masters);
+        await NativeAssert.That(slave.Masters).IsEmpty();
     }
 
     /// <summary>Tests the zero-byte header read produced by a graceful master disconnect.</summary>
@@ -134,7 +136,7 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
         var started = await WaitForConditionAsync(
             () => startedEvent.IsSet,
             TimeSpan.FromSeconds(SlaveStartTimeoutSeconds));
-        Assert.True(started, "Slave failed to start within timeout");
+        await NativeAssert.That(started).IsTrue().Because("Slave failed to start within timeout");
 
         await Task.Delay(
             GetEnvironmentAppropriateTimeout(TimeSpan.FromMilliseconds(SlaveStartupDelayMilliseconds)),
@@ -147,9 +149,9 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
             master.Transport!.Retries = 0;
 
             var coils = await master.ReadCoilsAsync(1, 1);
-            _ = Assert.Single(coils);
+            await NativeAssert.That(coils).Count().IsEqualTo(1);
 
-            _ = Assert.Single(slave.Masters);
+            await NativeAssert.That(slave.Masters).Count().IsEqualTo(1);
 
             // Wait a bit to let slave move on to read header
             await Task.Delay(
@@ -161,7 +163,7 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
         await Task.Delay(
             GetEnvironmentAppropriateTimeout(TimeSpan.FromMilliseconds(SlaveStartupDelayMilliseconds)),
             CancellationToken);
-        Assert.Empty(slave.Masters);
+        await NativeAssert.That(slave.Masters).IsEmpty();
     }
 
     /// <summary>Modbuses the TCP slave multi threaded.</summary>
@@ -224,7 +226,7 @@ public sealed class ModbusRxTcpSlaveFixture : NetworkTestBase
         for (var i = 0; i < WorkerReadCount; i++)
         {
             var coils = await master.ReadCoilsAsync(1, 1);
-            _ = Assert.Single(coils);
+            await NativeAssert.That(coils).Count().IsEqualTo(1);
             Debug.WriteLine($"{Environment.CurrentManagedThreadId}: Reading coil value");
 
             var delay = GetEnvironmentAppropriateTimeout(

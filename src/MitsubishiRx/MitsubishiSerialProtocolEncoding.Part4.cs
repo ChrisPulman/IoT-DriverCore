@@ -22,6 +22,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "address">The address parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The Encode4CBitWriteRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CBitWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiDeviceAddress address,
@@ -47,6 +48,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "values">The values parameter.</param>
     /// <returns>The Encode4CRandomWriteRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CRandomWriteRequest(
         MitsubishiClientOptions options,
         IReadOnlyList<MitsubishiDeviceValue> values)
@@ -68,6 +70,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "options">The options parameter.</param>
     /// <param name = "request">The request parameter.</param>
     /// <returns>The Encode4CBlockWriteRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CBlockWriteRequest(
         MitsubishiClientOptions options,
         MitsubishiBlockRequest request)
@@ -88,6 +91,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <summary>Executes the Encode4CExecuteMonitorRequest operation.</summary>
     /// <param name = "options">The options parameter.</param>
     /// <returns>The Encode4CExecuteMonitorRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CExecuteMonitorRequest(MitsubishiClientOptions options)
     {
         var serial = options.ResolvedSerial;
@@ -107,6 +111,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "force">The force parameter.</param>
     /// <param name = "clearMode">The clearMode parameter.</param>
     /// <returns>The Encode4CRemoteOperationRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CRemoteOperationRequest(
         MitsubishiClientOptions options,
         ushort command,
@@ -134,6 +139,7 @@ internal static partial class MitsubishiSerialProtocolEncoding
     /// <param name = "subcommand">The subcommand parameter.</param>
     /// <param name = "body">The body parameter.</param>
     /// <returns>The Encode4CRawRequest operation result.</returns>
+    /// <exception cref="NotSupportedException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static byte[] Encode4CRawRequest(
         MitsubishiClientOptions options,
         ushort command,

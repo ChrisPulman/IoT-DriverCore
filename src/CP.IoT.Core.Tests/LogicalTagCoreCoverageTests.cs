@@ -2,7 +2,10 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+extern alias corecompat;
+
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using Microsoft.Data.Sqlite;
 using TUnit.Assertions;
@@ -263,8 +266,8 @@ public sealed class LogicalTagCoreCoverageTests
         await Assert.That(two.Equals(Activator.CreateInstance(indexType, [Two]))).IsTrue();
         await Assert.That(two.Equals("2")).IsFalse();
         await Assert.That(two.GetHashCode()).IsEqualTo(Two);
-        await Assert.That(Invoke(indexType, fromEnd, "GetOffset", Ten)).IsEqualTo(Eight);
-        await Assert.That(Invoke(indexType, null, "op_Implicit", Three)!.ToString()).IsEqualTo(Three.ToString());
+        await Assert.That(((corecompat::System.Index)fromEnd).GetOffset(Ten)).IsEqualTo(Eight);
+        await Assert.That(((corecompat::System.Index)Three).ToString()).IsEqualTo(Three.ToString());
 
         var range = Activator.CreateInstance(rangeType, [two, fromEnd])!;
         var equalRange = Activator.CreateInstance(rangeType, [two, fromEnd])!;
@@ -272,13 +275,13 @@ public sealed class LogicalTagCoreCoverageTests
         await Assert.That(range.Equals(equalRange)).IsTrue();
         await Assert.That(range.Equals("range")).IsFalse();
         await Assert.That(range.GetHashCode()).IsEqualTo(equalRange.GetHashCode());
-        var offsetAndLength = Invoke(rangeType, range, "GetOffsetAndLength", Ten)!;
-        await Assert.That(ReadTupleValue(offsetAndLength, "Item1")).IsEqualTo(Two);
-        await Assert.That(ReadTupleValue(offsetAndLength, "Item2")).IsEqualTo(Six);
-        _ = Assert.Throws<TargetInvocationException>(() => Invoke(rangeType, range, "GetOffsetAndLength", 1));
-        await Assert.That(Invoke(rangeType, null, "EndAt", fromEnd)!.ToString()).IsEqualTo("0..^2");
-        await Assert.That(Invoke(rangeType, null, "StartAt", zero)!.ToString()).IsEqualTo("0..^0");
-        await Assert.That(GetStaticProperty(rangeType, "All")!.ToString()).IsEqualTo("0..^0");
+        var offsetAndLength = ((corecompat::System.Range)range).GetOffsetAndLength(Ten);
+        await Assert.That(offsetAndLength.Offset).IsEqualTo(Two);
+        await Assert.That(offsetAndLength.Length).IsEqualTo(Six);
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => ((corecompat::System.Range)range).GetOffsetAndLength(1));
+        await Assert.That(corecompat::System.Range.EndAt((corecompat::System.Index)fromEnd).ToString()).IsEqualTo("0..^2");
+        await Assert.That(corecompat::System.Range.StartAt((corecompat::System.Index)zero).ToString()).IsEqualTo("0..^0");
+        await Assert.That(corecompat::System.Range.All.ToString()).IsEqualTo("0..^0");
     }
 
     /// <summary>Creates a valid transport address with selected overrides.</summary>
@@ -373,39 +376,17 @@ public sealed class LogicalTagCoreCoverageTests
         }
     }
 
-    /// <summary>Invokes an internal compatibility member.</summary>
-    /// <param name="type">The reflected type.</param>
-    /// <param name="instance">The instance for an instance member, or <see langword="null"/> for a static member.</param>
-    /// <param name="name">The member name.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The invocation result.</returns>
-    private static object? Invoke(Type type, object? instance, string name, params object[] arguments) =>
-        type.GetMethod(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance)!
-            .Invoke(instance, arguments);
-
-    /// <summary>Gets an internal static compatibility property.</summary>
-    /// <param name="type">The reflected type.</param>
-    /// <param name="name">The property name.</param>
-    /// <returns>The property value.</returns>
-    private static object? GetStaticProperty(Type type, string name) =>
-        type.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null);
-
-    /// <summary>Reads a named field from a reflected value tuple.</summary>
-    /// <param name="tuple">The reflected tuple.</param>
-    /// <param name="fieldName">The tuple field name.</param>
-    /// <returns>The integer field value.</returns>
-    private static int ReadTupleValue(object tuple, string fieldName) =>
-        (int)tuple.GetType().GetField(fieldName)!.GetValue(tuple)!;
-
     /// <summary>Configurable reader used to exercise typed conversion failures.</summary>
     /// <param name="result">The result returned for every read.</param>
     private sealed class ConfigurableReader(TagOperationResult<LogicalTagValue> result) : ILogicalTagReader
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<LogicalTagValue>> ReadAsync(string tagName, CancellationToken cancellationToken) =>
             Task.FromResult(result);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadManyAsync(
             IReadOnlyCollection<string> tagNames,
             CancellationToken cancellationToken) =>
@@ -417,6 +398,7 @@ public sealed class LogicalTagCoreCoverageTests
     private sealed class ConfigurableWriter(bool succeeds) : ILogicalTagWriter
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<LogicalTagValue>> WriteAsync(
             LogicalTagValue value,
             CancellationToken cancellationToken) =>
@@ -425,6 +407,7 @@ public sealed class LogicalTagCoreCoverageTests
                 : TagOperationResult<LogicalTagValue>.Failure(OfflineError));
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteManyAsync(
             IReadOnlyCollection<LogicalTagValue> values,
             CancellationToken cancellationToken) =>

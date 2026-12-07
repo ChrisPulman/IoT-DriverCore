@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -39,11 +41,13 @@ internal sealed class SystemSerialPortRuntime : ISerialPortRuntime
     /// <summary>Forwards an available-data notification.</summary>
     /// <param name="sender">The system serial port that raised the notification.</param>
     /// <param name="eventArgs">The serial data event arguments.</param>
-    private void OnDataReceived(object sender, SerialDataReceivedEventArgs eventArgs) => DataReceived?.Invoke(this, EventArgs.Empty);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void OnDataReceived(object sender, SerialDataReceivedEventArgs eventArgs) => DataReceived?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Converts a system error notification.</summary>
     /// <param name="sender">The system serial port that raised the notification.</param>
     /// <param name="eventArgs">The serial error event arguments.</param>
-    private void OnErrorReceived(object sender, SerialErrorReceivedEventArgs eventArgs) =>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void OnErrorReceived(object sender, SerialErrorReceivedEventArgs eventArgs) =>
         ErrorReceived?.Invoke(this, new SerialPortConnectionErrorEventArgs(new InvalidOperationException(eventArgs.EventType.ToString())));
 }

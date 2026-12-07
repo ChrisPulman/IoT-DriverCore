@@ -2,9 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
 using System.Net;
-using System.Reflection;
 using System.Text;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Core.Channels;
@@ -125,10 +123,7 @@ public sealed class OmronSerialChannelSimulatorTests
             "@"u8.ToArray(),
             request);
         await AssertChannelFailureAsync(
-            new("SIM-LONG")
-            {
-                MaximumFrameLength = ShortMaximumFrameLength,
-            },
+            new("SIM-LONG") { MaximumFrameLength = ShortMaximumFrameLength, },
             new byte[ShortMaximumFrameLength + 1],
             request);
     }
@@ -140,10 +135,7 @@ public sealed class OmronSerialChannelSimulatorTests
     {
         using var connection = CreateRequestConnection();
         var request = ReadClockRequest.CreateNew(connection);
-        var options = new OmronSerialOptions("SIM-SHORT")
-        {
-            MaximumFrameLength = ShortMaximumFrameLength,
-        };
+        var options = new OmronSerialOptions("SIM-SHORT") { MaximumFrameLength = ShortMaximumFrameLength, };
         using var channel = CreateChannel(options, static _ => [], []);
         await channel.InitializeAsync(TimeoutMilliseconds, CancellationToken.None);
 
@@ -213,27 +205,29 @@ public sealed class OmronSerialChannelSimulatorTests
         var capturedErrorsHaveMessages = true;
         foreach (var error in new[] { bytesToReadError, discardError, writeError, readError })
         {
-            if (error is not null && string.IsNullOrEmpty(error.Message))
+            if (error is null || !string.IsNullOrEmpty(error.Message))
             {
-                capturedErrorsHaveMessages = false;
-                break;
+                continue;
             }
+
+            capturedErrorsHaveMessages = false;
+            break;
         }
 
         await Assert.That(capturedErrorsHaveMessages).IsTrue();
     }
 
-    /// <summary>Verifies serial channel reinitialization, purge, and uninitialized guards.</summary>
+    /// <summary>Verifies serial channel reinitialization, mismatch recovery, and uninitialized guards.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task SerialChannel_ReinitializesPurgesAndRejectsUninitializedSendAsync()
+    public async Task SerialChannel_ReinitializesRecoversAndRejectsUninitializedSendAsync()
     {
         using var connection = CreateRequestConnection();
         var request = ReadClockRequest.CreateNew(connection);
         var ports = new List<ScriptedOmronSerialPort>();
         using var channel = CreateChannel(
             new("SIM-REINIT"),
-            CreateHostLinkResponse,
+            write => ports.Count == 1 ? [] : CreateHostLinkResponse(write),
             ports);
 
         await AssertThrowsAsync<OmronPLCException>(
@@ -243,20 +237,31 @@ public sealed class OmronSerialChannelSimulatorTests
                 0,
                 CancellationToken.None));
         await channel.InitializeAsync(TimeoutMilliseconds, CancellationToken.None);
-        await InvokePrivateTaskAsync(
-            channel,
-            "PurgeReceiveBufferAsync",
-            TimeoutMilliseconds,
-            CancellationToken.None);
-        await InvokePrivateTaskAsync(
-            channel,
-            "DestroyAndInitializeClientAsync",
-            TimeoutMilliseconds,
-            CancellationToken.None);
+        await channel.ProcessRequestAsync(request, ShortTimeoutMilliseconds, 1, CancellationToken.None);
 
         await Assert.That(ports.Count).IsEqualTo(ToolbusChecksumLength);
         await Assert.That(ports[0].WasClosed).IsTrue();
         await Assert.That(ports[1].WasOpened).IsTrue();
+
+        var mismatch = true;
+        using var mismatchChannel = CreateChannel(
+            new("SIM-MISMATCH"),
+            write =>
+            {
+                if (mismatch)
+                {
+                    write[HostLinkServiceIdOffset] = write[HostLinkServiceIdOffset] == (byte)'F' ? (byte)'E' : (byte)'F';
+                    mismatch = false;
+                }
+
+                return CreateHostLinkResponse(write);
+            },
+            []);
+        await mismatchChannel.InitializeAsync(TimeoutMilliseconds, CancellationToken.None);
+        await AssertThrowsAsync<OmronPLCException>(
+            () => mismatchChannel.ProcessRequestAsync(request, TimeoutMilliseconds, 0, CancellationToken.None));
+        var recovered = await mismatchChannel.ProcessRequestAsync(request, TimeoutMilliseconds, 0, CancellationToken.None);
+        await Assert.That(recovered.Response.ServiceID).IsEqualTo(request.ServiceID);
     }
 
     /// <summary>Verifies Toolbus receive validation and synchronization timeout paths.</summary>
@@ -291,15 +296,11 @@ public sealed class OmronSerialChannelSimulatorTests
             static _ => [],
             []);
         await AssertThrowsAsync<OmronPLCException>(
-            () => InvokePrivateTaskAsync(
-                uninitialized,
-                "SynchronizeToolbusAsync",
+            () => uninitialized.SynchronizeToolbusAsync(
                 ShortTimeoutMilliseconds,
                 CancellationToken.None));
         var expiredStart = TimeProvider.System.GetUtcNow().AddSeconds(-1);
-        var waitResult = await InvokePrivateTaskAsync<bool>(
-            uninitialized,
-            "WaitForSerialDataAsync",
+        var waitResult = await uninitialized.WaitForSerialDataAsync(
             expiredStart,
             ShortTimeoutMilliseconds,
             CancellationToken.None);
@@ -392,9 +393,8 @@ public sealed class OmronSerialChannelSimulatorTests
         }
 
         var declaredLength = (request[1] << 8) | request[ToolbusChecksumLength];
-        var finsLength = declaredLength - ToolbusChecksumLength;
         var finsRequest = request
-            .AsSpan(ToolbusPayloadOffset, finsLength)
+            .AsSpan(ToolbusPayloadOffset, declaredLength - ToolbusChecksumLength)
             .ToArray();
         return EncodeToolbusResponse(CreateFinsResponse(finsRequest));
     }
@@ -432,46 +432,26 @@ public sealed class OmronSerialChannelSimulatorTests
 
     /// <summary>Creates an initialized connection used to construct FINS requests.</summary>
     /// <returns>The request connection.</returns>
-    private static OmronPLCConnection CreateRequestConnection()
-    {
-        var channel = new CoreProtocolCoverageTests.TestChannel();
-        return new(
+    private static OmronPLCConnection CreateRequestConnection() =>
+        new(
             new OmronConnectionOptions(
                 LocalNode,
                 RemoteNode,
                 ConnectionMethod.UDP,
-                IPAddress.Loopback.ToString())
-            {
-                Timeout = TimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+                IPAddress.Loopback.ToString()) { Timeout = TimeoutMilliseconds, Retries = 0, },
+            new CoreProtocolCoverageTests.TestChannel().Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",
             true);
-    }
 
     /// <summary>Captures and verifies an asynchronous exception.</summary>
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
-        where TException : Exception
-    {
-        try
-        {
-            await action().ConfigureAwait(false);
-        }
-        catch (TException ex)
-        {
-            await Assert.That(ex.Message).IsNotEmpty();
-            return;
-        }
-
-        throw new InvalidOperationException(
-            string.Create(CultureInfo.InvariantCulture, $"Expected {typeof(TException).Name}."));
-    }
+        where TException : Exception =>
+        await Assert.That(action).Throws<TException>();
 
     /// <summary>Captures any synchronous exception from a closed native serial port operation.</summary>
     /// <param name="action">Action to invoke.</param>
@@ -487,42 +467,5 @@ public sealed class OmronSerialChannelSimulatorTests
         {
             return exception;
         }
-    }
-
-    /// <summary>Invokes a private asynchronous method.</summary>
-    /// <param name="target">Invocation target.</param>
-    /// <param name="methodName">Method name.</param>
-    /// <param name="arguments">Method arguments.</param>
-    /// <returns>A task representing the invocation.</returns>
-    private static async Task InvokePrivateTaskAsync(
-        object target,
-        string methodName,
-        params object?[] arguments)
-    {
-        var method = target
-            .GetType()
-            .GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(target.GetType().FullName, methodName);
-        var task = (Task)method.Invoke(target, arguments)!;
-        await task.ConfigureAwait(false);
-    }
-
-    /// <summary>Invokes a private asynchronous method returning a value.</summary>
-    /// <typeparam name="T">Result type.</typeparam>
-    /// <param name="target">Invocation target.</param>
-    /// <param name="methodName">Method name.</param>
-    /// <param name="arguments">Method arguments.</param>
-    /// <returns>The invocation result.</returns>
-    private static async Task<T> InvokePrivateTaskAsync<T>(
-        object target,
-        string methodName,
-        params object?[] arguments)
-    {
-        var method = target
-            .GetType()
-            .GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(target.GetType().FullName, methodName);
-        var task = (Task<T>)method.Invoke(target, arguments)!;
-        return await task.ConfigureAwait(false);
     }
 }

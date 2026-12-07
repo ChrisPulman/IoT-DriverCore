@@ -4,6 +4,7 @@
 
 using System.Collections.Immutable;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.ABPlcRx.SourceGeneration;
 using IoT.Driver.ABPlcRx.SourceGenerators;
 using Microsoft.CodeAnalysis;
@@ -25,6 +26,22 @@ public sealed class SourceGeneratorTests
 {
     /// <summary>Search pattern for managed assembly references.</summary>
     private const string DynamicLibraryPattern = "*.dll";
+
+    /// <summary>Runs the source generator for a source snippet.</summary>
+    /// <param name="source">The source text.</param>
+    /// <param name="reactive">True to reference the reactive runtime surface.</param>
+    /// <returns>The generator run result.</returns>
+    internal static GeneratorRun RunGenerator(string source, bool reactive = false)
+    {
+        var compilation = CreateCompilation(source, reactive);
+        var generator = new PlcModelGenerator();
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+            [generator.AsSourceGenerator()],
+            parseOptions: new(LanguageVersion.Preview));
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
+
+        return new(driver, outputCompilation, diagnostics);
+    }
 
     /// <summary>Verifies generated models expose properties and observable streams.</summary>
     /// <returns><see cref="Task"/> representing the test.</returns>
@@ -270,22 +287,6 @@ public sealed class SourceGeneratorTests
         await Assert.That(generatedSource).Contains("_externalCounterObservable");
     }
 
-    /// <summary>Runs the source generator for a source snippet.</summary>
-    /// <param name="source">The source text.</param>
-    /// <param name="reactive">True to reference the reactive runtime surface.</param>
-    /// <returns>The generator run result.</returns>
-    private static GeneratorRun RunGenerator(string source, bool reactive = false)
-    {
-        var compilation = CreateCompilation(source, reactive);
-        var generator = new PlcModelGenerator();
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(
-            [generator.AsSourceGenerator()],
-            parseOptions: new(LanguageVersion.Preview));
-        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
-
-        return new(driver, outputCompilation, diagnostics);
-    }
-
     /// <summary>Asserts that a generator run produced no compile or generator errors.</summary>
     /// <param name="run">The generator run.</param>
     /// <returns><see cref="Task"/> representing the assertion.</returns>
@@ -412,6 +413,7 @@ public sealed class SourceGeneratorTests
     /// <summary>Creates a metadata reference from an assembly path.</summary>
     /// <param name="path">The assembly path.</param>
     /// <returns>The metadata reference.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static PortableExecutableReference CreateMetadataReference(string path) => MetadataReference.CreateFromFile(path);
 
     /// <summary>Adds supported framework assembly metadata references from a directory.</summary>
@@ -468,7 +470,7 @@ public sealed class SourceGeneratorTests
     /// <param name="Driver">The generator driver.</param>
     /// <param name="OutputCompilation">The output compilation.</param>
     /// <param name="Diagnostics">The generator diagnostics.</param>
-    private sealed record GeneratorRun(
+    internal sealed record GeneratorRun(
         GeneratorDriver Driver,
         Compilation OutputCompilation,
         ImmutableArray<Diagnostic> Diagnostics);

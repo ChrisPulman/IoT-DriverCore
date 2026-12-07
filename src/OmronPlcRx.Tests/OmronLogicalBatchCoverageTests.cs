@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.OmronPlcRx.Enums;
 using IoT.Driver.OmronPlcRx.Results;
@@ -187,12 +188,7 @@ public sealed class OmronLogicalBatchCoverageTests
     [Test]
     public async Task Executor_RetainsPreparationFailuresAndNullWriteSuccess()
     {
-        var memory = new MemoryAreaDouble
-        {
-            MaximumReadWordCount = 1,
-            MaximumWriteWordCount = 1,
-            ReadWordsResult = [WordValue],
-        };
+        var memory = new MemoryAreaDouble { MaximumReadWordCount = 1, MaximumWriteWordCount = 1, ReadWordsResult = [WordValue], };
         var executor = new OmronLogicalBatchExecutor(memory);
 
         var reads = await executor.ReadManyAsync(
@@ -237,11 +233,7 @@ public sealed class OmronLogicalBatchCoverageTests
     [Test]
     public async Task Executor_ReturnsNativeReadAndWriteFailuresPerRange()
     {
-        var memory = new MemoryAreaDouble
-        {
-            ReadException = new InvalidOperationException("read failed"),
-            WriteException = new InvalidOperationException("write failed"),
-        };
+        var memory = new MemoryAreaDouble { ReadException = new InvalidOperationException("read failed"), WriteException = new InvalidOperationException("write failed"), };
         var executor = new OmronLogicalBatchExecutor(memory);
         var reads = await executor.ReadManyAsync(
         [
@@ -270,11 +262,7 @@ public sealed class OmronLogicalBatchCoverageTests
         var memory = new MemoryAreaDouble();
         var executor = new OmronLogicalBatchExecutor(memory);
         using var source = new CancellationTokenSource();
-#if NETFRAMEWORK
-        source.Cancel();
-#else
         await source.CancelAsync();
-#endif
         var token = source.Token;
 
         await Assert.That(
@@ -316,11 +304,7 @@ public sealed class OmronLogicalBatchCoverageTests
     [Test]
     public async Task Client_ReturnsGroupedProviderAndPreparationFailures()
     {
-        using var plc = new BatchPlcDouble
-        {
-            ReadBatchException = new InvalidOperationException("batch read failed"),
-            WriteBatchException = new InvalidOperationException("batch write failed"),
-        };
+        using var plc = new BatchPlcDouble { ReadBatchException = new InvalidOperationException("batch read failed"), WriteBatchException = new InvalidOperationException("batch write failed"), };
         using var client = new OmronLogicalTagClient(plc);
         _ = client.CreateTag(new PlcTag<short>(FirstTagName, "D1"));
         _ = client.CreateTag(new PlcTag<short>(SecondTagName, "D2"));
@@ -345,11 +329,7 @@ public sealed class OmronLogicalBatchCoverageTests
             invalidWrites,
             CancellationToken.None);
         using var source = new CancellationTokenSource();
-#if NETFRAMEWORK
-        source.Cancel();
-#else
         await source.CancelAsync();
-#endif
 
         await Assert.That(OperationResultsMatch(readFailures, false, "batch read failed")).IsTrue();
         await Assert.That(OperationResultsMatch(writeFailures, false, "batch write failed")).IsTrue();
@@ -596,27 +576,34 @@ public sealed class OmronLogicalBatchCoverageTests
         public bool IsDisposed => _inner.IsDisposed;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void AddUpdateTagItem<T>(PlcTag<T> tag) => _inner.AddUpdateTagItem(tag);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool RemoveTagItem(string tagName) => _inner.RemoveTagItem(tagName);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => _inner.Observe(tag);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public T? GetValue<T>(LogicalTagKey<T> tag) => _inner.GetValue(tag);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadValueAsync<T>(
             LogicalTagKey<T> tag,
             CancellationToken cancellationToken) =>
             _inner.ReadValueAsync(tag, cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetValue<T>(LogicalTagKey<T> tag, T? value) => _inner.SetValue(tag, value);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task WriteValueAsync<T>(
             LogicalTagKey<T> tag,
             T? value,
@@ -624,16 +611,19 @@ public sealed class OmronLogicalBatchCoverageTests
             _inner.WriteValueAsync(tag, value, cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<ReadClockResult> ReadClockAsync(CancellationToken cancellationToken) =>
             _inner.ReadClockAsync(cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<WriteClockResult> WriteClockAsync(
             DateTimeOffset newDateTime,
             CancellationToken cancellationToken) =>
             _inner.WriteClockAsync(newDateTime, cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<WriteClockResult> WriteClockAsync(
             DateTimeOffset newDateTime,
             int newDayOfWeek,
@@ -641,10 +631,12 @@ public sealed class OmronLogicalBatchCoverageTests
             _inner.WriteClockAsync(newDateTime, newDayOfWeek, cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<ReadCycleTimeResult> ReadCycleTimeAsync(CancellationToken cancellationToken) =>
             _inner.ReadCycleTimeAsync(cancellationToken);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _inner.Dispose();
 
         /// <inheritdoc />

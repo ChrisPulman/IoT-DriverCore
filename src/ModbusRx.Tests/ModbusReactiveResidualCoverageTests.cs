@@ -37,11 +37,13 @@ public sealed class ModbusReactiveResidualCoverageTests
         var metrics = new ModbusObservationMetrics();
         var explicitSnapshots = new List<ModbusServerDataSnapshot>();
         var defaultSnapshots = new List<ModbusServerDataSnapshot>();
-        using var explicitSubscription = EnhancedModbusServerExtensions
+        var explicitSubscription = EnhancedModbusServerExtensions
             .ObserveDataChangesEventDriven(server, null, metrics)
+
             .Subscribe(explicitSnapshots.Add);
-        using var defaultSubscription = EnhancedModbusServerExtensions
+        var defaultSubscription = EnhancedModbusServerExtensions
             .ObserveDataChangesEventDriven(server)
+
             .Subscribe(defaultSnapshots.Add);
         var dataStore = server.DataStore!;
         ushort[] firstValues = [FirstValue];
@@ -54,7 +56,6 @@ public sealed class ModbusReactiveResidualCoverageTests
         await NativeAssert.That(metrics.WriteNotifications).IsEqualTo(1L);
         await NativeAssert.That(metrics.SnapshotsCreated).IsEqualTo(1L);
         await NativeAssert.That(metrics.SnapshotsEmitted).IsEqualTo(1L);
-
         explicitSubscription.Dispose();
         defaultSubscription.Dispose();
         ushort[] secondValues = [SecondValue];
@@ -77,6 +78,7 @@ public sealed class ModbusReactiveResidualCoverageTests
                 configured = true;
                 created = server;
             })
+
             .Subscribe();
 
         await NativeAssert.That(configured).IsTrue();

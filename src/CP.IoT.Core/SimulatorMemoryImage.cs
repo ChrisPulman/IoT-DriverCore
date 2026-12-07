@@ -3,10 +3,12 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 namespace IoT.Driver.Core;
 
 /// <summary>Provides a thread-safe sparse byte image, typed codec views, ordered journaling, and change subscriptions.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulatorMemoryImage: {CurrentSequence}")]
 public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
 {
     /// <summary>The default retained journal capacity.</summary>
@@ -52,6 +54,8 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
     /// <summary>Initializes a new instance of the <see cref="SimulatorMemoryImage"/> class.</summary>
     /// <param name="clock">The clock used to timestamp changes.</param>
     /// <param name="journalCapacity">The positive maximum number of changes retained in memory.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>journalCapacity &lt;= 0</c>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <c>clock</c> is <see langword="null"/>.</exception>
     public SimulatorMemoryImage(ISimulatorClock clock, int journalCapacity)
     {
         if (journalCapacity <= 0)
@@ -78,6 +82,8 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
     /// <summary>Reads an exact byte range, returning zero for every location that has not been written.</summary>
     /// <param name="address">The byte-addressed range to read.</param>
     /// <returns>A defensive byte-array snapshot.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address is null</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>address.Length &gt; int.MaxValue</c>.</exception>
     public byte[] Read(TagTransportAddress address)
     {
         if (address is null)
@@ -101,6 +107,7 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
     /// <param name="address">The byte-addressed range to read.</param>
     /// <param name="decoder">The decoder applied to the defensive byte snapshot.</param>
     /// <returns>The decoded value.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>decoder is null</c>.</exception>
     public T Read<T>(TagTransportAddress address, Func<IReadOnlyList<byte>, T> decoder)
     {
         if (decoder is null)
@@ -115,6 +122,8 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
     /// <param name="address">The byte-addressed range to write.</param>
     /// <param name="bytes">Exactly <see cref="TagTransportAddress.Length"/> bytes.</param>
     /// <returns>The immutable change appended to the journal.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address is null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>address.Length != bytes.Count</c>.</exception>
     public SimulatorMemoryChange Write(TagTransportAddress address, IReadOnlyList<byte> bytes)
     {
         if (address is null)
@@ -180,6 +189,7 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
     /// <param name="value">The typed value to encode.</param>
     /// <param name="encoder">The encoder that produces the exact byte range.</param>
     /// <returns>The immutable change appended to the journal.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>encoder is null</c>.</exception>
     public SimulatorMemoryChange Write<T>(
         TagTransportAddress address,
         T value,
@@ -195,11 +205,13 @@ public sealed class SimulatorMemoryImage : IObservable<SimulatorMemoryChange>
 
     /// <summary>Returns retained changes with a sequence greater than the supplied cursor.</summary>
     /// <returns>An immutable snapshot in ascending sequence order.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IReadOnlyList<SimulatorMemoryChange> GetChanges() => GetChanges(0);
 
     /// <summary>Returns retained changes with a sequence greater than the supplied cursor.</summary>
     /// <param name="afterSequence">The non-negative exclusive sequence cursor.</param>
     /// <returns>An immutable snapshot in ascending sequence order.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>afterSequence &lt; 0</c>.</exception>
     public IReadOnlyList<SimulatorMemoryChange> GetChanges(long afterSequence)
     {
         if (afterSequence < 0)

@@ -16,6 +16,7 @@ using ReactiveUI.Primitives.Disposables;
 namespace IoT.Driver.OmronPlcRx.Dashboard.ViewModels;
 
 /// <summary>Main window view model coordinating connection and tags.</summary>
+[System.Diagnostics.DebuggerDisplay("MainWindowViewModel: {ConnectionMethods}")]
 public sealed class MainWindowViewModel : ReactiveObject, IDisposable
 {
     /// <summary>Stores the connection stabilization delay.</summary>
@@ -41,16 +42,16 @@ public sealed class MainWindowViewModel : ReactiveObject, IDisposable
         SerialHandshakes = Enum.GetValues<Handshake>();
         SerialFrameModes = Enum.GetValues<OmronHostLinkFinsFrameMode>();
 
-        var canConnect = this.WhenAnyValue(v => v.IsConnected).Select(static isConnected => !isConnected);
-        var canDisconnect = this.WhenAnyValue(v => v.IsConnected);
+        var canConnect = this.WhenAnyValue(static v => v.IsConnected).Select(static isConnected => !isConnected);
+        var canDisconnect = this.WhenAnyValue(static v => v.IsConnected);
         ConnectCommand = ReactiveCommand.CreateFromTask(ConnectAsync, canConnect);
         DisconnectCommand = ReactiveCommand.Create(Disconnect, canDisconnect);
         AddTagCommand = ReactiveCommand.CreateFromTask(
             AddTagAsync,
-            this.WhenAnyValue(v => v.IsConnected));
+            this.WhenAnyValue(static v => v.IsConnected));
         WriteTagCommand = ReactiveCommand.CreateFromTask<TagDefinition>(
             WriteTagAsync,
-            this.WhenAnyValue(v => v.IsConnected));
+            this.WhenAnyValue(static v => v.IsConnected));
     }
 
     /// <summary>Gets the connection methods value.</summary>
@@ -178,12 +179,7 @@ public sealed class MainWindowViewModel : ReactiveObject, IDisposable
                         Settings.LocalNodeId,
                         Settings.RemoteNodeId,
                         Settings.Method,
-                        Settings.Host)
-                    {
-                        Port = Settings.Port,
-                        Timeout = Settings.Timeout,
-                        Retries = Settings.Retries,
-                    },
+                        Settings.Host) { Port = Settings.Port, Timeout = Settings.Timeout, Retries = Settings.Retries, },
                     TimeSpan.FromMilliseconds(Settings.PollMs));
             _ = _plc.Errors
                 .SubscribeSafe(
@@ -292,6 +288,8 @@ public sealed class MainWindowViewModel : ReactiveObject, IDisposable
     /// <param name="methodName">Method name.</param>
     /// <param name="valueType">Generic tag value type.</param>
     /// <returns>The closed generic method.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_plc</c> is <see langword="null"/>.</exception>
+    /// <exception cref="MissingMethodException">The requested generic PLC method is unavailable.</exception>
     private System.Reflection.MethodInfo GetGenericPlcMethod(
         string methodName,
         Type valueType)

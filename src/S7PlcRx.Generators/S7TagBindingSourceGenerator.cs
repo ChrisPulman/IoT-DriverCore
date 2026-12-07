@@ -104,13 +104,15 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         var properties = new List<BindingProperty>();
         foreach (var member in classSymbol.GetMembers())
         {
-            if (member is IPropertySymbol propertySymbol)
+            if (member is not IPropertySymbol propertySymbol)
             {
-                var property = TryCreateBindingProperty(propertySymbol);
-                if (property is not null)
-                {
-                    properties.Add(property);
-                }
+                continue;
+            }
+
+            var property = TryCreateBindingProperty(propertySymbol);
+            if (property is not null)
+            {
+                properties.Add(property);
             }
         }
 
@@ -197,8 +199,8 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
     /// <returns>The type name to emit into generated source.</returns>
     private static string GetFullyQualifiedTypeName(ITypeSymbol type)
     {
-        if (type is INamedTypeSymbol namedType &&
-            namedType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+        if (type is INamedTypeSymbol namedType
+            && namedType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
         {
             var underlyingType = namedType.TypeArguments[0]
                 .ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -267,8 +269,8 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
                 $"global::{libraryRoot}.Binding.S7TagValueObservable<{property.FullyQualifiedTypeName}>";
             AppendLine(
                 builder,
-                $"    private readonly {observableType} {GetObservableFieldName(property.Name)} = " +
-                $"new {observableType}();");
+                $"    private readonly {observableType} {GetObservableFieldName(property.Name)} = "
+                + $"new {observableType}();");
         }
 
         AppendLine(builder);
@@ -316,8 +318,8 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         AppendLine(builder, NestedBlockOpen);
         AppendLine(
             builder,
-            $"            if (global::System.Collections.Generic.EqualityComparer<{property.FullyQualifiedTypeName}>" +
-            $".Default.Equals({backingField}, value))");
+            $"            if (global::System.Collections.Generic.EqualityComparer<{property.FullyQualifiedTypeName}>"
+            + $".Default.Equals({backingField}, value))");
         AppendLine(builder, "            {");
         AppendLine(builder, "                return;");
         AppendLine(builder, "            }");
@@ -343,15 +345,15 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         AppendLine(builder, $"    /// <summary>Gets an observable for {property.Name} values.</summary>");
         AppendLine(
             builder,
-            $"    public global::System.IObservable<{property.FullyQualifiedTypeName}> {property.Name}Observable => " +
-            $"{GetObservableFieldName(property.Name)};");
+            $"    public global::System.IObservable<{property.FullyQualifiedTypeName}> {property.Name}Observable => "
+            + $"{GetObservableFieldName(property.Name)};");
         AppendLine(builder);
         AppendLine(builder, $"    /// <summary>Gets an async sequence for {property.Name} values.</summary>");
         AppendLine(
             builder,
-            $"    public global::System.Collections.Generic.IAsyncEnumerable<{property.FullyQualifiedTypeName}> " +
-            $"{property.Name}ObservableAsync => global::{libraryRoot}.Binding.S7TagObservableAdapter" +
-            $".ToAsyncEnumerable({GetObservableFieldName(property.Name)});");
+            $"    public global::System.Collections.Generic.IAsyncEnumerable<{property.FullyQualifiedTypeName}> "
+            + $"{property.Name}ObservableAsync => global::{libraryRoot}.Binding.S7TagObservableAdapter"
+            + $".ToAsyncEnumerable({GetObservableFieldName(property.Name)});");
         AppendLine(builder);
         var resultType = $"global::IoT.Driver.Core.TagOperationResult<{property.FullyQualifiedTypeName}>";
         GenerateReadOperation(builder, libraryRoot, property, resultType);
@@ -378,13 +380,13 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         AppendLine(builder, MemberBlockOpen);
         AppendLine(
             builder,
-            "        var client = __s7LogicalClient ?? throw new global::System.InvalidOperationException(" +
-            "\"Call Bind before reading generated S7 tags.\");");
+            "        var client = __s7LogicalClient ?? throw new global::System.InvalidOperationException("
+            + "\"Call Bind before reading generated S7 tags.\");");
         AppendLine(
             builder,
-            $"        return global::{libraryRoot}.LogicalTags.S7LogicalTagExtensions" +
-            $".ReadAsync<{property.FullyQualifiedTypeName}>(client, nameof({property.Name}), " +
-            $"default({property.FullyQualifiedTypeName}), cancellationToken);");
+            $"        return global::{libraryRoot}.LogicalTags.S7LogicalTagExtensions"
+            + $".ReadAsync<{property.FullyQualifiedTypeName}>(client, nameof({property.Name}), "
+            + $"default({property.FullyQualifiedTypeName}), cancellationToken);");
         AppendLine(builder, MemberBlockClose);
         AppendLine(builder);
     }
@@ -414,12 +416,12 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         AppendLine(builder, MemberBlockOpen);
         AppendLine(
             builder,
-            "        var client = __s7LogicalClient ?? throw new global::System.InvalidOperationException(" +
-            "\"Call Bind before writing generated S7 tags.\");");
+            "        var client = __s7LogicalClient ?? throw new global::System.InvalidOperationException("
+            + "\"Call Bind before writing generated S7 tags.\");");
         AppendLine(
             builder,
-            $"        return global::{libraryRoot}.LogicalTags.S7LogicalTagExtensions" +
-            $".WriteAsync(client, nameof({property.Name}), value, cancellationToken);");
+            $"        return global::{libraryRoot}.LogicalTags.S7LogicalTagExtensions"
+            + $".WriteAsync(client, nameof({property.Name}), value, cancellationToken);");
         AppendLine(builder, MemberBlockClose);
         AppendLine(builder);
     }
@@ -437,18 +439,18 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
         AppendLine(builder, "    /// <summary>Gets the generated S7 tag definitions.</summary>");
         AppendLine(
             builder,
-            $"    public static global::System.Collections.Generic.IReadOnlyList<{definitionType}> " +
-            $"S7TagDefinitions {{ get; }} = new {definitionType}[]");
+            $"    public static global::System.Collections.Generic.IReadOnlyList<{definitionType}> "
+            + $"S7TagDefinitions {{ get; }} = new {definitionType}[]");
         AppendLine(builder, MemberBlockOpen);
         foreach (var property in properties)
         {
             AppendLine(
                 builder,
-                $"        new {definitionType}(nameof({property.Name}), {ToLiteral(property.Address)}, " +
-                $"typeof({property.FullyQualifiedTypeName}), " +
-                $"{property.PollIntervalMs.ToString(CultureInfo.InvariantCulture)}, " +
-                $"global::{libraryRoot}.Binding.S7TagDirection.{property.Direction}, " +
-                $"{property.ArrayLength.ToString(CultureInfo.InvariantCulture)}),");
+                $"        new {definitionType}(nameof({property.Name}), {ToLiteral(property.Address)}, "
+                + $"typeof({property.FullyQualifiedTypeName}), "
+                + $"{property.PollIntervalMs.ToString(CultureInfo.InvariantCulture)}, "
+                + $"global::{libraryRoot}.Binding.S7TagDirection.{property.Direction}, "
+                + $"{property.ArrayLength.ToString(CultureInfo.InvariantCulture)}),");
         }
 
         AppendLine(builder, $"{MemberBlockClose};");
@@ -518,12 +520,12 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
             AppendLine(builder, "                {");
             AppendLine(
                 builder,
-                $"                    {GetBackingFieldName(property.Name)} = " +
-                $"__s7ConvertReadValue<{property.FullyQualifiedTypeName}>(value);");
+                $"                    {GetBackingFieldName(property.Name)} = "
+                + $"__s7ConvertReadValue<{property.FullyQualifiedTypeName}>(value);");
             AppendLine(
                 builder,
-                $"                    {GetObservableFieldName(property.Name)}" +
-                $".Publish({GetBackingFieldName(property.Name)});");
+                $"                    {GetObservableFieldName(property.Name)}"
+                + $".Publish({GetBackingFieldName(property.Name)});");
             AppendLine(builder, "                    break;");
             AppendLine(builder, "                }");
         }
@@ -587,8 +589,8 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
     private static bool IsAttribute(AttributeData attribute, string firstMetadataName, string secondMetadataName)
     {
         var attributeName = attribute.AttributeClass?.ToDisplayString();
-        return string.Equals(attributeName, firstMetadataName, StringComparison.Ordinal) ||
-            string.Equals(attributeName, secondMetadataName, StringComparison.Ordinal);
+        return string.Equals(attributeName, firstMetadataName, StringComparison.Ordinal)
+            || string.Equals(attributeName, secondMetadataName, StringComparison.Ordinal);
     }
 
     /// <summary>Checks whether a property declaration is partial.</summary>
@@ -645,10 +647,7 @@ public sealed partial class S7TagBindingSourceGenerator : IIncrementalGenerator
     /// <summary>Appends one line to generated source.</summary>
     /// <param name="builder">The generated source builder.</param>
     /// <param name="value">The line value.</param>
-    private static void AppendLine(StringBuilder builder, string value = "")
-    {
-        _ = builder.AppendLine(value);
-    }
+    private static void AppendLine(StringBuilder builder, string value = "") => _ = builder.AppendLine(value);
 
     /// <summary>Describes a class that should receive generated bindings.</summary>
     private sealed class BindingClass

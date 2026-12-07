@@ -8,6 +8,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 /// <summary>Marks a property as a discrete-input point.</summary>
 /// <param name="address">The zero-based Modbus address.</param>
+[System.Diagnostics.DebuggerDisplay("DiscreteInputAttribute: {Address}")]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class DiscreteInputAttribute(ushort address = 0) : Attribute
 {

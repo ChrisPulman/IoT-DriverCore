@@ -52,6 +52,7 @@ namespace IoT.Driver.ModbusRx;
         /// <returns>
         /// The master and connection status.
         /// </returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> TcpIpMaster(
             string hostAddress,
             int port) =>
@@ -98,6 +99,7 @@ namespace IoT.Driver.ModbusRx;
         /// <returns>
         /// The master and connection status.
         /// </returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> UdpIpMaster(
             string hostAddress,
             int port) =>
@@ -145,6 +147,7 @@ namespace IoT.Driver.ModbusRx;
         /// <returns>
         /// The master and connection status.
         /// </returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> SerialIpMaster(
             string port,
             int baudRate) =>
@@ -261,6 +264,7 @@ namespace IoT.Driver.ModbusRx;
         /// <typeparam name="TSlave">The concrete slave type.</typeparam>
         /// <param name="factory">Creates the slave for one subscription.</param>
         /// <returns>A shared observable of the active slave.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static IObservable<TSlave> ObserveSlave<TSlave>(Func<TSlave> factory)
             where TSlave : ModbusSlave =>
             Observable.CreateWithState<TSlave, Func<TSlave>>(factory, static (factory, observer) =>

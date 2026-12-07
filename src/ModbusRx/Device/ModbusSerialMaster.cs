@@ -30,6 +30,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus serial master device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSerialMaster: {ToString(),nq}")]
 public sealed class ModbusSerialMaster : ModbusMaster, IModbusSerialMaster
 {
     /// <summary>Initializes a new instance of the Modbus Serial Master class.</summary>
@@ -69,6 +70,7 @@ public sealed class ModbusSerialMaster : ModbusMaster, IModbusSerialMaster
     /// <param name="udpClient">The UDP client.</param>
     /// <returns>A ModbusSerialMaster.</returns>
     /// <exception cref="System.ArgumentNullException">udpClient.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!udpClient.Client.Connected</c>.</exception>
     public static ModbusSerialMaster CreateAscii(UdpClientRx udpClient)
     {
         udpClient = ArgumentGuard.NotNull(udpClient, nameof(udpClient));
@@ -118,6 +120,7 @@ public sealed class ModbusSerialMaster : ModbusMaster, IModbusSerialMaster
     /// <param name="udpClient">The UDP client.</param>
     /// <returns>A ModbusSerialMaster.</returns>
     /// <exception cref="System.ArgumentNullException">udpClient.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!udpClient.Client.Connected</c>.</exception>
     public static ModbusSerialMaster CreateRtu(UdpClientRx udpClient)
     {
         udpClient = ArgumentGuard.NotNull(udpClient, nameof(udpClient));

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.OmronPlcRx.Enums;
 using IoT.Driver.OmronPlcRx.Results;
@@ -12,6 +13,7 @@ using ReactiveUI.Primitives.Signals;
 namespace IoT.Driver.OmronPlcRx.Tests;
 
 /// <summary>In-memory PLC test double used by generated stream tests.</summary>
+[System.Diagnostics.DebuggerDisplay("FakeOmronPlcRx: {ObserveAll}")]
 public sealed class FakeOmronPlcRx : IOmronPlcRx
 {
     /// <summary>Publishes PLC errors.</summary>
@@ -108,21 +110,25 @@ public sealed class FakeOmronPlcRx : IOmronPlcRx
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReadClockResult> ReadClockAsync(CancellationToken cancellationToken) =>
         Task.FromResult(default(ReadClockResult));
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         CancellationToken cancellationToken) => Task.FromResult(default(WriteClockResult));
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         int newDayOfWeek,
         CancellationToken cancellationToken) => WriteClockAsync(newDateTime, cancellationToken);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ReadCycleTimeResult> ReadCycleTimeAsync(CancellationToken cancellationToken) =>
         Task.FromResult(default(ReadCycleTimeResult));
 
@@ -161,6 +167,7 @@ public sealed class FakeOmronPlcRx : IOmronPlcRx
     /// <summary>Fails one tag stream with a deterministic exception.</summary>
     /// <param name="tagName">The tag name.</param>
     /// <param name="exception">The stream failure.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Fail(string tagName, Exception exception) =>
         GetSubject(tagName).OnError(exception);
 
@@ -192,11 +199,13 @@ public sealed class FakeOmronPlcRx : IOmronPlcRx
     /// <param name="TagName">The tag name.</param>
     /// <param name="Address">The PLC address.</param>
     /// <param name="TagType">The tag value type.</param>
+    [System.Diagnostics.DebuggerDisplay("Registration: {ToString(),nq}")]
     public sealed record Registration(string TagName, string Address, Type TagType);
 
     /// <summary>Captures a PLC tag write.</summary>
     /// <param name="TagName">The tag name.</param>
     /// <param name="Value">The written value.</param>
     /// <param name="TagType">The tag value type.</param>
+    [System.Diagnostics.DebuggerDisplay("Write: {ToString(),nq}")]
     public sealed record Write(string TagName, object? Value, Type TagType);
 }

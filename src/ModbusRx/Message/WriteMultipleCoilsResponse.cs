@@ -13,6 +13,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides WriteMultipleCoilsResponse functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("WriteMultipleCoilsResponse: {NumberOfPoints}")]
 public class WriteMultipleCoilsResponse : AbstractModbusMessage, IModbusMessage
 {
     /// <summary>Initializes a new instance of the <see cref="WriteMultipleCoilsResponse"/> class.</summary>

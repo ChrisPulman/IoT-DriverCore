@@ -98,10 +98,7 @@ public class S7PlcRxLargeDataTests
         var seedBytes = StringListToBytes(seedStrings);
         await TUnitAssert.That(seedBytes.Length).IsEqualTo(actualTotalBytes);
 
-        using var server = new MockServer
-        {
-            DefaultDb1Size = Math.Max(MinimumDb1Size, actualTotalBytes + AdditionalDb1Capacity),
-        };
+        using var server = new MockServer { DefaultDb1Size = Math.Max(MinimumDb1Size, actualTotalBytes + AdditionalDb1Capacity), };
         await TUnitAssert.That(server.Start()).IsEqualTo(0);
 
         using var plc = new RxS7(new(new(IoT.Driver.S7PlcRx.Enums.CpuType.S71500, MockServer.Localhost, 0, 1)));
@@ -144,10 +141,8 @@ public class S7PlcRxLargeDataTests
         var list = new List<string>(count);
         for (var i = 0; i < count; i++)
         {
-            // Create strings of varying lengths that fit within the reserved area.
-            var len = (i % StringReservedLength) + 1;
             list.Add(
-                new string((char)('A' + (i % AlphabetSize)), len)
+                new string((char)('A' + (i % AlphabetSize)), (i % StringReservedLength) + 1)
                 + i.ToString(CultureInfo.InvariantCulture));
 
             // Truncate to reserved length if the i.ToString() made it too long.

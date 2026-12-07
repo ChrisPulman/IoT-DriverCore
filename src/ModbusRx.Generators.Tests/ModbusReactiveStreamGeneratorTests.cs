@@ -352,6 +352,7 @@ public partial class TaglessMap
     /// <param name="source">The source code to compile.</param>
     /// <param name="validateGeneratorDiagnostics">Whether generator errors should fail the harness.</param>
     /// <returns>The generated trees and updated compilation.</returns>
+    /// <exception cref="InvalidOperationException">The generator reports unexpected errors.</exception>
     private static GeneratorRunResult RunGenerator(
         string source,
         bool validateGeneratorDiagnostics = true)

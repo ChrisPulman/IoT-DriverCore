@@ -10,6 +10,7 @@ using IoT.Driver.Serial;
 namespace IoT.Driver.ModbusRx.DriverTest;
 
 /// <summary>Tests the SerialDeviceEmulator behavior.</summary>
+[DebuggerDisplay("Port = {_port.PortName}")]
 public class SerialDeviceEmulator : IDisposable
 {
     /// <summary>The serial port baud rate used by the emulator.</summary>
@@ -40,7 +41,7 @@ public class SerialDeviceEmulator : IDisposable
     private readonly TimeProvider _timeProvider;
 
     /// <summary>A value indicating whether the emulator has been disposed.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>Initializes a new instance of the <see cref="SerialDeviceEmulator"/> class.</summary>
     /// <param name="portName">Name of the port.</param>
@@ -54,6 +55,7 @@ public class SerialDeviceEmulator : IDisposable
     /// <param name="portName">Name of the port.</param>
     /// <param name="slaveId">The slave identifier.</param>
     /// <param name="timeProvider">The clock used for diagnostic output.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is null.</exception>
     public SerialDeviceEmulator(string portName, byte slaveId, TimeProvider timeProvider)
     {
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
@@ -79,17 +81,12 @@ public class SerialDeviceEmulator : IDisposable
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0 || !disposing)
         {
             return;
         }
 
-        if (disposing)
-        {
-            _port.Dispose();
-        }
-
-        _disposedValue = true;
+        _port.Dispose();
     }
 
     /// <summary>Receives and handles Modbus RTU frames from the serial port.</summary>
@@ -103,29 +100,33 @@ public class SerialDeviceEmulator : IDisposable
             {
                 var b = (byte)_port.ReadByte();
                 buffer.Add(b);
-                if (buffer.Count >= MinimumFrameLength)
+                if (buffer.Count < MinimumFrameLength)
                 {
-                    var frame = buffer.ToArray();
-                    var crcReceived = (ushort)(frame[^CrcLength] | (frame[^1] << 8));
-                    var crcCalc = ModbusCrc.Compute(frame, frame.Length - CrcLength);
-                    if (crcReceived == crcCalc)
-                    {
-                        var receivedTimestamp = _timeProvider.GetLocalNow().ToString(TimestampFormat, CultureInfo.InvariantCulture);
-                        Debug.WriteLine($"{receivedTimestamp} Emulator RX: {BitConverter.ToString(frame)}");
-                        var response = _handler.HandleRequest(frame, frame.Length);
-                        if (response is not null)
-                        {
-                            var transmittedTimestamp = _timeProvider.GetLocalNow().ToString(
-                                TimestampFormat,
-                                CultureInfo.InvariantCulture);
-                            var responseText = BitConverter.ToString(response);
-                            Debug.WriteLine($"{transmittedTimestamp} Emulator TX: {responseText}");
-                            _port.Write(response, 0, response.Length);
-                        }
-
-                        buffer.Clear();
-                    }
+                    continue;
                 }
+
+                var frame = buffer.ToArray();
+                var crcReceived = (ushort)(frame[^CrcLength] | (frame[^1] << 8));
+                var crcCalc = ModbusCrc.Compute(frame, frame.Length - CrcLength);
+                if (crcReceived != crcCalc)
+                {
+                    continue;
+                }
+
+                var receivedTimestamp = _timeProvider.GetLocalNow().ToString(TimestampFormat, CultureInfo.InvariantCulture);
+                Debug.WriteLine($"{receivedTimestamp} Emulator RX: {BitConverter.ToString(frame)}");
+                var response = _handler.HandleRequest(frame, frame.Length);
+                if (response is not null)
+                {
+                    var transmittedTimestamp = _timeProvider.GetLocalNow().ToString(
+                        TimestampFormat,
+                        CultureInfo.InvariantCulture);
+                    var responseText = BitConverter.ToString(response);
+                    Debug.WriteLine($"{transmittedTimestamp} Emulator TX: {responseText}");
+                    _port.Write(response, 0, response.Length);
+                }
+
+                buffer.Clear();
             }
         }
         catch (OperationCanceledException)

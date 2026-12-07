@@ -21,6 +21,7 @@ internal static class WriteClockResponse
     /// <summary>Initializes a new instance of the <see cref="Validate"/> class.</summary>
     /// <param name="request">The r eq ue st value.</param>
     /// <param name="response">The r es po ns e value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>request</c> is <see langword="null"/>.</exception>
     internal static void Validate(WriteClockRequest request, FINSResponse response)
     {
         _ = request ?? throw new ArgumentNullException(nameof(request));

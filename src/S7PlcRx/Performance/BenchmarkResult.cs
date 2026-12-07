@@ -17,6 +17,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// reliability and score. Errors encountered during benchmarking are available in the <see cref="Errors"/> collection
 /// for troubleshooting. This type is immutable except for its settable properties; thread safety is not guaranteed if
 /// modified concurrently.</remarks>
+[System.Diagnostics.DebuggerDisplay("BenchmarkResult: {StartTime}")]
 public sealed class BenchmarkResult
 {
     /// <summary>Gets or sets the benchmark start time.</summary>

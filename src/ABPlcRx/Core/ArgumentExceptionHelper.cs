@@ -15,6 +15,7 @@ internal static class ArgumentExceptionHelper
     /// <typeparam name="T">The argument type.</typeparam>
     /// <param name="argument">The argument value.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentNullException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfNull<T>(T? argument, string paramName)
         where T : class
     {
@@ -29,6 +30,7 @@ internal static class ArgumentExceptionHelper
     /// <summary>Throws when a string argument is null, empty, or whitespace.</summary>
     /// <param name="argument">The argument value.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfNullOrWhiteSpace(string? argument, string paramName)
     {
         if (argument?.Trim().Length > 0)
@@ -42,6 +44,7 @@ internal static class ArgumentExceptionHelper
     /// <summary>Throws when an integer argument is negative.</summary>
     /// <param name="argument">The argument value.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfNegative(int argument, string paramName)
     {
         if (argument >= 0)
@@ -55,6 +58,7 @@ internal static class ArgumentExceptionHelper
     /// <summary>Throws when an integer argument is zero or negative.</summary>
     /// <param name="argument">The argument value.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfNegativeOrZero(int argument, string paramName)
     {
         if (argument > 0)
@@ -69,6 +73,7 @@ internal static class ArgumentExceptionHelper
     /// <param name="argument">The argument value.</param>
     /// <param name="limit">The inclusive upper limit.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfGreaterThan(int argument, int limit, string paramName)
     {
         if (argument <= limit)
@@ -83,6 +88,7 @@ internal static class ArgumentExceptionHelper
     /// <param name="argument">The argument value.</param>
     /// <param name="limit">The exclusive upper limit.</param>
     /// <param name="paramName">The parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static void ThrowIfGreaterThanOrEqual(int argument, int limit, string paramName)
     {
         if (argument < limit)

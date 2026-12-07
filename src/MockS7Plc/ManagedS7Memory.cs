@@ -5,6 +5,7 @@
 namespace IoT.Driver.S7PlcRx.Mock;
 
 /// <summary>Provides deterministic, byte-addressable S7 memory.</summary>
+[System.Diagnostics.DebuggerDisplay("ManagedS7Memory: {_syncRoot}")]
 public sealed class ManagedS7Memory
 {
     /// <summary>Synchronizes memory access and registration.</summary>
@@ -24,6 +25,7 @@ public sealed class ManagedS7Memory
     /// <param name="area">The area.</param>
     /// <param name="dbNumber">The DB number.</param>
     /// <param name="buffer">The backing buffer.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>buffer is null</c>.</exception>
     public void Register(S7MemoryArea area, ushort dbNumber, byte[] buffer)
     {
 #if NET8_0_OR_GREATER
@@ -46,6 +48,7 @@ public sealed class ManagedS7Memory
     /// <param name="dbNumber">The DB number.</param>
     /// <param name="size">The size in bytes.</param>
     /// <returns>The registered buffer.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>size &lt;= 0</c>.</exception>
     public byte[] Register(S7MemoryArea area, ushort dbNumber, int size)
     {
 #if NET8_0_OR_GREATER
@@ -78,6 +81,7 @@ public sealed class ManagedS7Memory
     /// <param name="area">The area.</param>
     /// <param name="dbNumber">The DB number.</param>
     /// <returns>The backing buffer.</returns>
+    /// <exception cref="KeyNotFoundException">The requested operation is invalid.</exception>
     public byte[] GetBuffer(S7MemoryArea area, ushort dbNumber)
     {
         lock (_syncRoot)
@@ -111,6 +115,7 @@ public sealed class ManagedS7Memory
     /// <param name="dbNumber">The DB number.</param>
     /// <param name="offset">The byte offset.</param>
     /// <param name="data">The bytes to write.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>data is null</c>.</exception>
     public void Write(S7MemoryArea area, ushort dbNumber, int offset, byte[] data)
     {
 #if NET8_0_OR_GREATER
@@ -145,6 +150,7 @@ public sealed class ManagedS7Memory
     /// <param name="buffer">The registered backing buffer.</param>
     /// <param name="offset">The requested byte offset.</param>
     /// <param name="length">The requested byte count.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The requested operation is invalid.</exception>
     private static void ValidateRange(byte[] buffer, int offset, int length)
     {
         if (offset >= 0 && length >= 0 && offset <= buffer.Length - length)
@@ -159,6 +165,7 @@ public sealed class ManagedS7Memory
     /// <param name="area">The S7 memory area.</param>
     /// <param name="dbNumber">The DB number.</param>
     /// <returns>The registered backing buffer.</returns>
+    /// <exception cref="KeyNotFoundException">The requested operation is invalid.</exception>
     private byte[] GetBufferCore(S7MemoryArea area, ushort dbNumber) =>
         _areas.TryGetValue((area, NormalizeDbNumber(area, dbNumber)), out var buffer)
             ? buffer

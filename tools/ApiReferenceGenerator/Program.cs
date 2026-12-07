@@ -10,24 +10,24 @@ internal static class ApiReferenceProgram
 {
     internal const BindingFlags DeclaredPublic = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public;
 
-    public static Task<int> RunAsync(string[] args)
+    public static async Task<int> RunAsync(string[] args)
     {
         try
         {
             var options = Options.Parse(args);
             Generate(options);
-            return Task.FromResult(0);
+            return 0;
         }
         catch (ArgumentException exception)
         {
-            Console.Error.WriteLine(exception.Message);
-            Console.Error.WriteLine(Options.Usage);
-            return Task.FromResult(2);
+            await Console.Error.WriteLineAsync(exception.Message);
+            await Console.Error.WriteLineAsync(Options.Usage);
+            return 2;
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"API reference generation failed: {exception}");
-            return Task.FromResult(1);
+            await Console.Error.WriteLineAsync($"API reference generation failed: {exception}");
+            return 1;
         }
     }
 

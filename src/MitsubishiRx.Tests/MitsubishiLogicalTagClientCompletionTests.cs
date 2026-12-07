@@ -70,14 +70,7 @@ internal sealed class MitsubishiLogicalTagClientCompletionTests
         logical.RegisterTag(new("BadMetadata", "D2", UInt16DataType, new LogicalTagOptions
         {
             Description = " ",
-            Metadata = new Dictionary<string, string>
-            {
-                ["Scale"] = InvalidMetadata,
-                ["Offset"] = InvalidMetadata,
-                ["Length"] = InvalidMetadata,
-                ["Signed"] = InvalidMetadata,
-                ["Encoding"] = " ",
-            },
+            Metadata = new Dictionary<string, string> { ["Scale"] = InvalidMetadata, ["Offset"] = InvalidMetadata, ["Length"] = InvalidMetadata, ["Signed"] = InvalidMetadata, ["Encoding"] = " ", },
         }));
 
         var mapped = owner.TagDatabase!.GetRequired(TagName);
@@ -158,14 +151,13 @@ internal sealed class MitsubishiLogicalTagClientCompletionTests
         var values = new List<LogicalTagValue>();
         var typed = new List<ushort>();
         Exception? typeError = null;
-        using var first = logical.Observe(TagName).Take(1).Subscribe(values.Add);
+        using var first = (await Task.Run(() => logical.Observe(TagName))).Take(1).Subscribe(values.Add);
         using var second = logical.Observe(new LogicalTagKey<ushort>(TagName)).Take(1).Subscribe(typed.Add);
         using var wrong = logical
             .Observe(new LogicalTagKey<string>(TagName))
             .Take(1)
             .Subscribe(static _ => { }, error => typeError = error);
-        using var many = logical
-            .ObserveMany([TagName, OtherTagName])
+        using var many = (await Task.Run(() => logical.ObserveMany([TagName, OtherTagName])))
             .Take(MetadataLength)
             .Subscribe(values.Add);
         TestSchedulerDriver.AdvanceBy(scheduler, SchedulerStep);
@@ -224,7 +216,7 @@ internal sealed class MitsubishiLogicalTagClientCompletionTests
             () => _ = new MitsubishiLogicalTagClient(owner, null, null, null, null!));
         _ = Assert.Throws<ArgumentOutOfRangeException>(
             () => _ = new MitsubishiLogicalTagClient(owner, null, TimeSpan.Zero, null));
-        using var logical = owner.CreateLogicalTagClient(null, null, null);
+        var logical = owner.CreateLogicalTagClient(null, null, null);
         _ = Assert.Throws<ArgumentNullException>(() => logical.RegisterTag(null!));
         _ = Assert.Throws<ArgumentNullException>(() => logical.RegisterRange(null!));
         _ = Assert.Throws<ArgumentNullException>(() => logical.CreateTag(null!));

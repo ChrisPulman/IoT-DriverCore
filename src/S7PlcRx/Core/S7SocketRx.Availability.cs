@@ -24,10 +24,11 @@ internal partial class S7SocketRx
     /// <param name="timeProvider">The time provider used by socket diagnostics.</param>
     /// <param name="cancellationToken">The token that controls socket shutdown.</param>
     /// <returns>The cancellation registration.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static CancellationTokenRegistration RegisterSocketClose(
         Socket socket,
         TimeProvider timeProvider,
-        CancellationToken cancellationToken) => cancellationToken.Register(
+        CancellationToken cancellationToken) => cancellationToken.UnsafeRegister(
             static state =>
             {
                 var (registeredSocket, registeredTimeProvider) = ((Socket, TimeProvider))state!;
@@ -90,8 +91,8 @@ internal partial class S7SocketRx
             return;
         }
 
-        var initialized = _initComplete ||
-            await InitializeSiemensConnectionOptimizedAsync().ConfigureAwait(false);
+        var initialized = _initComplete
+            || await InitializeSiemensConnectionOptimizedAsync().ConfigureAwait(false);
         if (LifecycleIsStopped())
         {
             return;
@@ -248,8 +249,8 @@ internal partial class S7SocketRx
         using var handshakeCancellation = CancellationTokenSource.CreateLinkedTokenSource(
             _lifetimeCancellation.Token);
         handshakeCancellation.CancelAfter(HandshakeTimeoutMilliseconds);
-        return CheckConnectionStatusOptimized(socket) &&
-            await PerformOptimizedHandshakeAsync(
+        return CheckConnectionStatusOptimized(socket)
+            && await PerformOptimizedHandshakeAsync(
                 socket,
                 profile,
                 handshakeCancellation.Token).ConfigureAwait(false);
@@ -338,6 +339,17 @@ internal partial class S7SocketRx
             }
 
             _availabilityProbeTask = Task.Run(() => ProbeAvailabilityAndNotifyAsync(observer));
+        }
+    }
+
+    /// <summary>Evaluates and commits a connection probe without overwriting a concurrently adopted session.</summary>
+    /// <returns>The current initialized connection state.</returns>
+    private bool UpdateConnectionState()
+    {
+        lock (_lifecycleSync)
+        {
+            _isConnected = EvaluateConnectionStateWithHysteresis();
+            return _initComplete && _isConnected == true;
         }
     }
 

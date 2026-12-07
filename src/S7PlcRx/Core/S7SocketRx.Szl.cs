@@ -46,15 +46,15 @@ internal partial class S7SocketRx
         ]);
 
     /// <summary>Retrieves System-Zustandsliste (SZL) data from the PLC for the specified SZL area and index.</summary>
-    /// <remarks>This method performs a low-level SZL read operation using enhanced communication protocols.
-    /// The returned data format depends on the specified SZL area and index. If the requested SZL area or index is not
-    /// available, the returned data will be empty. This method is intended for advanced scenarios where direct access
-    /// to PLC system information is required.</remarks>
     /// <param name="szlArea">The SZL area code that identifies the type of system information to retrieve.</param>
     /// <param name="index">The index within the SZL area to access. The default is 0.</param>
     /// <returns>A tuple containing a byte array with the SZL data and a ushort indicating the size of the data. Returns
     /// an empty
     /// array and zero size if the operation fails.</returns>
+    /// <remarks>This method performs a low-level SZL read operation using enhanced communication protocols.
+    /// The returned data format depends on the specified SZL area and index. If the requested SZL area or index is not
+    /// available, the returned data will be empty. This method is intended for advanced scenarios where direct access
+    /// to PLC system information is required.</remarks>
     internal (byte[] Data, ushort Size) GetSZLData(ushort szlArea, ushort index = 0)
     {
         var (s7Szl1, s7Szl2) = CreateSzlRequestPackets();
@@ -119,8 +119,6 @@ internal partial class S7SocketRx
     }
 
     /// <summary>Receives ISO protocol data for a tag into a byte array.</summary>
-    /// <remarks>The method expects the incoming data to conform to the ISO protocol format. If the received
-    /// data does not meet protocol requirements, the method returns 0 to indicate failure.</remarks>
     /// <param name="tag">The tag representing the communication endpoint from which to receive ISO data.</param>
     /// <param name="bytes">A reference to the byte array that receives the data. The array must be large enough
     /// to hold the received
@@ -129,6 +127,8 @@ internal partial class S7SocketRx
     /// <returns>
     /// The total number of bytes received if the operation is successful; otherwise, 0 if an error occurs.
     /// </returns>
+    /// <remarks>The method expects the incoming data to conform to the ISO protocol format. If the received
+    /// data does not meet protocol requirements, the method returns 0 to indicate failure.</remarks>
     internal int ReceiveIsoData(Tag tag, ref byte[] bytes)
     {
         var size = 0;
@@ -149,8 +149,8 @@ internal partial class S7SocketRx
         }
 
         // Receive S7 ISO Payload
-        return ReceiveExact(tag, bytes, size - IsoDataHeaderLength, IsoDataHeaderLength) ==
-            size - IsoDataHeaderLength ? size : 0;
+        return ReceiveExact(tag, bytes, size - IsoDataHeaderLength, IsoDataHeaderLength)
+            == size - IsoDataHeaderLength ? size : 0;
     }
 
     /// <summary>Releases unmanaged and - optionally - managed resources.</summary>
@@ -356,8 +356,8 @@ internal partial class S7SocketRx
     {
         try
         {
-            return socket.Connected &&
-                !(socket.Poll(SocketPollMicroseconds, SelectMode.SelectRead) && socket.Available == 0);
+            return socket.Connected
+                && !(socket.Poll(SocketPollMicroseconds, SelectMode.SelectRead) && socket.Available == 0);
         }
         catch (Exception ex) when (ex is SocketException or ObjectDisposedException)
         {

@@ -35,9 +35,7 @@ public class ModbusRxSerialRtuMasterDl06SlaveFixture : ModbusSerialMasterFixture
     /// <summary>
     /// Not supported by the DL06.
     /// </summary>
-    public override void ReturnQueryData()
-    {
-    }
+    public override Task ReturnQueryData() => Task.CompletedTask;
 
     /// <summary>
     /// Reads the coils.

@@ -53,6 +53,7 @@ public static class S7String
     /// Failed to parse {VarType.S7String} from data. Following fields were read: size: '{size}', actual
     /// length: '{length}', total number of bytes (including header): '{bytes.Length}'.
     /// </exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static string FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Converts S7 bytes from span to a string.</summary>
@@ -97,9 +98,9 @@ public static class S7String
         {
             throw new PlcException(
                 ErrorCode.ReadData,
-                $"Failed to parse {VarType.S7String} from data. Following fields were read: " +
-                $"size: '{size}', actual length: '{length}', total number of bytes (including header): " +
-                $"'{bytes.Length}'.",
+                $"Failed to parse {VarType.S7String} from data. Following fields were read: "
+                + $"size: '{size}', actual length: '{length}', total number of bytes (including header): "
+                + $"'{bytes.Length}'.",
                 e);
         }
     }
@@ -145,8 +146,8 @@ public static class S7String
         if (bytes.Length > reservedLength)
         {
             throw new ArgumentException(
-                $"The provided string length ({bytes.Length}) is larger than the specified reserved length " +
-                $"({reservedLength}).");
+                $"The provided string length ({bytes.Length}) is larger than the specified reserved length "
+                + $"({reservedLength}).");
         }
 
         // Clear the destination area
@@ -175,8 +176,8 @@ public static class S7String
     {
         bytesWritten = 0;
 
-        if (value is null || reservedLength > MaximumReservedLength ||
-            destination.Length < HeaderLengthInBytes + reservedLength)
+        if (value is null || reservedLength > MaximumReservedLength
+            || destination.Length < HeaderLengthInBytes + reservedLength)
         {
             return false;
         }

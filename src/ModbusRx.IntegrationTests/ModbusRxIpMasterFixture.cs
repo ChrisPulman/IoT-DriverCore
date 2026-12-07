@@ -52,20 +52,16 @@ public class ModbusRxIpMasterFixture : NetworkTestBase
         var started = await WaitForConditionAsync(
             () => startedEvent.IsSet,
             TimeSpan.FromSeconds(slaveStartupTimeoutSeconds));
-        Assert.True(started, "Slave failed to start within timeout");
+        await Assert.That(started).IsTrue().Because("Slave failed to start within timeout");
 
         await Task.Delay(socketBindingDelayMilliseconds, CancellationToken); // Give a bit more time for socket binding
 
         // Act & Assert
-        using var client = new TcpClientRx(ModbusRxMasterFixtureBase.TcpHost.ToString(), port)
-        {
-            ReadTimeout = readTimeoutMilliseconds,
-            WriteTimeout = writeTimeoutMilliseconds,
-        };
+        using var client = new TcpClientRx(ModbusRxMasterFixtureBase.TcpHost.ToString(), port) { ReadTimeout = readTimeoutMilliseconds, WriteTimeout = writeTimeoutMilliseconds, };
 
         using var master = ModbusIpMaster.CreateIp(client);
-        Assert.Equal(readTimeoutMilliseconds, client.ReadTimeout);
-        Assert.Equal(writeTimeoutMilliseconds, client.WriteTimeout);
+        await Assert.That(client.ReadTimeout).IsEqualTo(readTimeoutMilliseconds);
+        await Assert.That(client.WriteTimeout).IsEqualTo(writeTimeoutMilliseconds);
     }
 
     /// <summary>Overrides the timeout on network stream.</summary>
@@ -116,7 +112,7 @@ public class ModbusRxIpMasterFixture : NetworkTestBase
         var started = await WaitForConditionAsync(
             () => startedEvent.IsSet,
             TimeSpan.FromSeconds(slaveStartupTimeoutSeconds));
-        Assert.True(started, "Slave failed to start within timeout");
+        await Assert.That(started).IsTrue().Because("Slave failed to start within timeout");
 
         await Task.Delay(socketBindingDelayMilliseconds, CancellationToken); // Give a bit more time for socket binding
 
@@ -126,7 +122,7 @@ public class ModbusRxIpMasterFixture : NetworkTestBase
         client.Stream.WriteTimeout = writeTimeoutMilliseconds;
 
         using var master = ModbusIpMaster.CreateIp(client);
-        Assert.Equal(readTimeoutMilliseconds, client.ReadTimeout);
-        Assert.Equal(writeTimeoutMilliseconds, client.WriteTimeout);
+        await Assert.That(client.ReadTimeout).IsEqualTo(readTimeoutMilliseconds);
+        await Assert.That(client.WriteTimeout).IsEqualTo(writeTimeoutMilliseconds);
     }
 }

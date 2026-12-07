@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.Core;
 
 /// <summary>Provides deterministic FIFO latency and fault outcomes independently for read and write transfers.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulatorScript: {_clock}")]
 public sealed class SimulatorScript
 {
     /// <summary>Applies scripted latency.</summary>
@@ -24,12 +27,14 @@ public sealed class SimulatorScript
 
     /// <summary>Initializes a new instance of the <see cref="SimulatorScript"/> class.</summary>
     /// <param name="clock">The clock used to apply scripted latency.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>clock</c> is <see langword="null"/>.</exception>
     public SimulatorScript(ISimulatorClock clock) =>
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
     /// <summary>Adds one outcome to the FIFO queue for an operation kind.</summary>
     /// <param name="kind">The operation kind.</param>
     /// <param name="outcome">The outcome to enqueue.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>outcome is null</c>.</exception>
     public void Enqueue(SimulatorOperationKind kind, SimulatorOutcome outcome)
     {
         ValidateKind(kind);
@@ -65,6 +70,7 @@ public sealed class SimulatorScript
     /// <summary>Consumes and applies the next outcome, defaulting to immediate success when the queue is empty.</summary>
     /// <param name="kind">The operation kind.</param>
     /// <returns>The consumed outcome.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<SimulatorOutcome> NextAsync(SimulatorOperationKind kind) =>
         NextAsync(kind, CancellationToken.None);
 
@@ -96,6 +102,7 @@ public sealed class SimulatorScript
 
     /// <summary>Validates an operation-kind enum value.</summary>
     /// <param name="kind">The operation kind.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The operation kind is invalid.</exception>
     private static void ValidateKind(SimulatorOperationKind kind)
     {
         if (Enum.IsDefined(typeof(SimulatorOperationKind), kind))

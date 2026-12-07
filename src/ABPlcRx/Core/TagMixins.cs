@@ -20,6 +20,7 @@ public static class TagMixins
     /// <param name="minScale">The minimum scale.</param>
     /// <param name="maxScale">The maximum scale.</param>
     /// <returns>A Value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>minRaw &gt;= maxRaw || minScale &gt; maxScale</c>.</exception>
     public static double ScaleLinear(IPlcTag tag, double minRaw, double maxRaw, double minScale, double maxScale)
     {
 #if NET8_0_OR_GREATER
@@ -44,6 +45,7 @@ public static class TagMixins
     /// <param name="minScale">The minimum scale.</param>
     /// <param name="maxScale">The maximum scale.</param>
     /// <returns>A Value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>minRaw &gt;= maxRaw || minScale &gt; maxScale</c>.</exception>
     public static double ScaleSquareRoot(IPlcTag tag, double minRaw, double maxRaw, double minScale, double maxScale)
     {
 #if NET8_0_OR_GREATER

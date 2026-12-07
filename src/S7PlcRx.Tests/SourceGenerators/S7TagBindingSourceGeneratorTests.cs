@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.S7PlcRx.SourceGeneration;
 using IoT.Driver.S7PlcRx.SourceGenerators;
@@ -129,15 +130,14 @@ public sealed class S7TagBindingSourceGeneratorTests
     /// <summary>Runs the S7 binding generator against the supplied source.</summary>
     /// <param name="source">The compilation source to process.</param>
     /// <returns>The generator driver results.</returns>
-    internal static GeneratorDriverRunResult RunGenerator(string source)
-    {
-        return RunGenerator(source, validateOutputCompilation: true);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static GeneratorDriverRunResult RunGenerator(string source) => RunGenerator(source, validateOutputCompilation: true);
 
     /// <summary>Runs the S7 binding generator against the supplied source.</summary>
     /// <param name="source">The compilation source to process.</param>
     /// <param name="validateOutputCompilation">Whether generated compilation errors should fail the test.</param>
     /// <returns>The generator driver results.</returns>
+    /// <exception cref="InvalidOperationException">The generated compilation has errors.</exception>
     private static GeneratorDriverRunResult RunGenerator(string source, bool validateOutputCompilation)
     {
         var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);

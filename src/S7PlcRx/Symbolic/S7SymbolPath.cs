@@ -31,6 +31,7 @@ internal sealed class S7SymbolPath(string name, int[] indices)
     /// <summary>Parses a symbolic path into its segments.</summary>
     /// <param name="path">The symbolic path.</param>
     /// <returns>The parsed segments.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrWhiteSpace(path) || path.Length &gt; ProtocolValue4096</c>.</exception>
     internal static S7SymbolPath[] Parse(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || path.Length > ProtocolValue4096)
@@ -71,6 +72,7 @@ internal sealed class S7SymbolPath(string name, int[] indices)
     /// <param name="path">The symbolic path.</param>
     /// <param name="position">The current character position.</param>
     /// <returns>The symbol name.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>path[position] is ']' or '"' || char.IsWhiteSpace(path[position])</c>.</exception>
     private static string ReadName(string path, ref int position)
     {
         var name = new StringBuilder();
@@ -104,6 +106,7 @@ internal sealed class S7SymbolPath(string name, int[] indices)
     /// <param name="path">The symbolic path.</param>
     /// <param name="position">The current character position.</param>
     /// <param name="name">The name receiving decoded characters.</param>
+    /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
     private static void ReadQuotedName(string path, ref int position, StringBuilder name)
     {
         position++;
@@ -140,6 +143,7 @@ internal sealed class S7SymbolPath(string name, int[] indices)
     /// <param name="path">The symbolic path.</param>
     /// <param name="position">The current character position.</param>
     /// <returns>The array coordinates.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>end &lt; 0</c>.</exception>
     private static int[] ReadIndices(string path, ref int position)
     {
         var indices = new List<int>();

@@ -14,11 +14,11 @@ namespace IoT.Driver.S7PlcRx.Binding;
 public enum S7TagDirection
 {
     /// <summary>The tag is read from and written to the PLC.</summary>
-    ReadWrite,
+    ReadWrite = 0,
 
     /// <summary>The tag is read from the PLC only.</summary>
-    ReadOnly,
+    ReadOnly = 1,
 
     /// <summary>The tag is written to the PLC only.</summary>
-    WriteOnly,
+    WriteOnly = 2,
 }

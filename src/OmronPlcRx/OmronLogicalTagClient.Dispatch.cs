@@ -97,9 +97,8 @@ public sealed partial class OmronLogicalTagClient
     /// <summary>Registers a logical tag with the typed Omron API.</summary>
     /// <param name="plc">Omron PLC facade that owns the registration.</param>
     /// <param name="tag">Logical tag to register.</param>
-    private static void RegisterWithPlc(IOmronPlcRx plc, LogicalTag tag)
-    {
-        _ = GetTypeKey(tag) switch
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
+    private static void RegisterWithPlc(IOmronPlcRx plc, LogicalTag tag) => _ = GetTypeKey(tag) switch
         {
             "BOOLEAN" or "BOOL" => RegisterTyped<bool>(plc, tag),
             "BYTE" => RegisterTyped<byte>(plc, tag),
@@ -117,7 +116,6 @@ public sealed partial class OmronLogicalTagClient
             _ => throw new NotSupportedException(
                 $"Logical tag data type '{tag.DataType}' is not supported by OmronPlcRx."),
         };
-    }
 
     /// <summary>Registers one typed logical tag.</summary>
     /// <typeparam name="T">PLC value type.</typeparam>
@@ -135,6 +133,7 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="timeProvider">Time provider used to stamp observed values.</param>
     /// <param name="tag">Logical tag to observe.</param>
     /// <returns>The logical value stream.</returns>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     private static IObservable<LogicalTagValue> ObserveFromPlc(
         IOmronPlcRx plc,
         TimeProvider timeProvider,
@@ -176,6 +175,7 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="value">Logical value.</param>
     /// <param name="cancellationToken">Token used to cancel the write.</param>
     /// <returns>The boxed written value.</returns>
+    /// <exception cref="NotSupportedException">The requested PLC data type or operation is unsupported.</exception>
     private static Task<object?> WriteToPlcAsync(
         IOmronPlcRx plc,
         LogicalTag tag,
@@ -226,6 +226,7 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="value">Logical value to convert.</param>
     /// <param name="cancellationToken">Token used to cancel the write.</param>
     /// <returns>The boxed written value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task<object?> WriteConvertedAsync<T>(
         IOmronPlcRx plc,
         LogicalTag tag,
@@ -303,6 +304,7 @@ public sealed partial class OmronLogicalTagClient
 
     /// <summary>Gets the configured SQLite store.</summary>
     /// <returns>The configured store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private LogicalTagSqliteStore GetStore()
     {
         ThrowIfDisposed();
@@ -312,9 +314,10 @@ public sealed partial class OmronLogicalTagClient
     }
 
     /// <summary>Throws when the client has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
-        if (!_disposed)
+        if (Volatile.Read(ref _disposeState) == 0)
         {
             return;
         }
@@ -327,8 +330,7 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="source">Typed source observable.</param>
     /// <param name="tagName">Logical tag name.</param>
     /// <param name="timeProvider">Time provider used to stamp tag values.</param>
-    private sealed class TagValueObservable<T>(IObservable<T?> source, string tagName, TimeProvider timeProvider)
-        : IObservable<LogicalTagValue>
+    private sealed class TagValueObservable<T>(IObservable<T?> source, string tagName, TimeProvider timeProvider) : IObservable<LogicalTagValue>
     {
         /// <inheritdoc />
         public IDisposable Subscribe(IObserver<LogicalTagValue> observer)
@@ -344,39 +346,42 @@ public sealed partial class OmronLogicalTagClient
     /// <param name="observer">Logical value observer.</param>
     /// <param name="tagName">Logical tag name.</param>
     /// <param name="timeProvider">Time provider used to stamp tag values.</param>
-    private sealed class TagValueObserver<T>(IObserver<LogicalTagValue> observer, string tagName, TimeProvider timeProvider)
-        : IObserver<T?>
+    private sealed class TagValueObserver<T>(IObserver<LogicalTagValue> observer, string tagName, TimeProvider timeProvider) : IObserver<T?>
     {
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => observer.OnCompleted();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => observer.OnError(error);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T? value) =>
             observer.OnNext(new(tagName, value, timeProvider.GetUtcNow()));
     }
 
     /// <summary>Writes observer notifications to an asynchronous channel.</summary>
     /// <param name="writer">Logical value channel writer.</param>
-    private sealed class ChannelObserver(ChannelWriter<LogicalTagValue> writer)
-        : IObserver<LogicalTagValue>
+    private sealed class ChannelObserver(ChannelWriter<LogicalTagValue> writer) : IObserver<LogicalTagValue>
     {
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => writer.TryComplete();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => writer.TryComplete(error);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(LogicalTagValue value) => writer.TryWrite(value);
     }
 
     /// <summary>Merges multiple logical tag observables.</summary>
     /// <param name="sources">Logical value source observables.</param>
-    private sealed class MergedObservable(IReadOnlyList<IObservable<LogicalTagValue>> sources)
-        : IObservable<LogicalTagValue>
+    private sealed class MergedObservable(IReadOnlyList<IObservable<LogicalTagValue>> sources) : IObservable<LogicalTagValue>
     {
         /// <inheritdoc />
         public IDisposable Subscribe(IObserver<LogicalTagValue> observer)
@@ -405,8 +410,7 @@ public sealed partial class OmronLogicalTagClient
 
     /// <summary>Disposes a collection of subscriptions together.</summary>
     /// <param name="subscriptions">Subscriptions to dispose.</param>
-    private sealed class CompositeSubscription(IReadOnlyList<IDisposable> subscriptions)
-        : IDisposable
+    private sealed class CompositeSubscription(IReadOnlyList<IDisposable> subscriptions) : IDisposable
     {
         /// <summary>Tracks whether the subscription group is disposed.</summary>
         private int _disposed;

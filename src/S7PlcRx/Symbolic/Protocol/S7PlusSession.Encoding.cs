@@ -14,6 +14,7 @@ internal sealed partial class S7PlusSession
     /// <summary>Rejects a missing operation argument on each supported framework.</summary>
     /// <param name="value">The argument value.</param>
     /// <param name="name">The argument name.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     private static void RequireNotNull(object? value, string name)
     {
 #if NETFRAMEWORK
@@ -31,6 +32,7 @@ internal sealed partial class S7PlusSession
     /// <summary>Handles Positive limit.</summary>
     /// <param name = "value">The value.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>limit == 0 || limit &gt; MaximumBatchLimit</c>.</exception>
     private static int PositiveLimit(S7SymbolicValue value)
     {
         var limit = Convert.ToUInt32(value.Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -45,6 +47,9 @@ internal sealed partial class S7PlusSession
     /// <summary>Handles Uses modern authentication.</summary>
     /// <param name = "serverVersion">The serverVersion.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <code>serverVersion.Value is not S7SymbolicStruct version || !version.Fields.TryGetValue(PaomVersionId, out var paom)
+    /// || paom.Value is not string text</code>.</exception>
+    /// <exception cref="NotSupportedException">The requested representation is unsupported.</exception>
     private static bool UsesModernAuthentication(S7SymbolicValue serverVersion)
     {
         if (serverVersion.Value is not S7SymbolicStruct version || !version.Fields.TryGetValue(PaomVersionId, out var paom) || paom.Value is not string text)
@@ -91,10 +96,10 @@ internal sealed partial class S7PlusSession
                 start++;
             }
 
-            if (start + ThirdModelDigitOffset < orderNumber.Length &&
-                char.IsDigit(orderNumber[start]) &&
-                char.IsDigit(orderNumber[start + 1]) &&
-                char.IsDigit(orderNumber[start + ThirdModelDigitOffset]))
+            if (start + ThirdModelDigitOffset < orderNumber.Length
+                && char.IsDigit(orderNumber[start])
+                && char.IsDigit(orderNumber[start + 1])
+                && char.IsDigit(orderNumber[start + ThirdModelDigitOffset]))
             {
                 return orderNumber[start];
             }
@@ -133,6 +138,7 @@ internal sealed partial class S7PlusSession
 
     /// <summary>Handles Check return.</summary>
     /// <param name = "reader">The reader.</param>
+    /// <exception cref="S7SymbolicException">The operation cannot complete successfully.</exception>
     private static void CheckReturn(PlusReader reader)
     {
         var code = reader.VarUInt64();
@@ -205,6 +211,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "index">The index.</param>
     /// <param name = "count">The count.</param>
     /// <param name = "seen">The seen.</param>
+    /// <exception cref="InvalidDataException">Thrown when <c>index &gt; count || seen[index - 1]</c>.</exception>
     private static void ValidateIndex(uint index, int count, bool[] seen)
     {
         if (index > count || seen[index - 1])

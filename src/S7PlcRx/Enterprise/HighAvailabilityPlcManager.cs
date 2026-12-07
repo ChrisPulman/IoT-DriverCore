@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.Enterprise;
 #else
@@ -9,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 #endif
 
 /// <summary>Provides high-availability management for PLC connections.</summary>
+[System.Diagnostics.DebuggerDisplay("HighAvailabilityPlcManager: {ActivePLC}")]
 public sealed class HighAvailabilityPlcManager : IDisposable
 {
     /// <summary>Defines the default health-check interval.</summary>
@@ -27,7 +30,7 @@ public sealed class HighAvailabilityPlcManager : IDisposable
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Indicates whether this manager has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="HighAvailabilityPlcManager"/> class.</summary>
     /// <param name="primaryPlc">The primary PLC.</param>
@@ -78,19 +81,19 @@ public sealed class HighAvailabilityPlcManager : IDisposable
 
     /// <summary>Manually triggers a failover to the next available backup.</summary>
     /// <returns>A value indicating whether failover was successful.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> TriggerFailoverAsync() => PerformFailoverAsync("Manual failover triggered.");
 
     /// <summary>Disposes the high-availability manager.</summary>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         _healthCheckTimer.Dispose();
         _failoverEvents.Dispose();
-        _disposed = true;
     }
 
     /// <summary>Starts a health check without blocking the timer callback.</summary>
@@ -100,7 +103,7 @@ public sealed class HighAvailabilityPlcManager : IDisposable
     /// <returns>A task that represents the operation.</returns>
     private async Task PerformHealthCheckAsync()
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
@@ -126,19 +129,21 @@ public sealed class HighAvailabilityPlcManager : IDisposable
     {
         foreach (var backupPlc in _backupPlcs)
         {
-            if (backupPlc.IsConnectedValue)
+            if (!backupPlc.IsConnectedValue)
             {
-                var oldPlc = ActivePLC;
-                ActivePLC = backupPlc;
-                _failoverEvents.OnNext(new PlcFailoverEvent
-                {
-                    Timestamp = _timeProvider.GetUtcNow(),
-                    Reason = reason,
-                    OldPlc = $"{oldPlc.IP}:{oldPlc.PLCType}",
-                    NewPlc = $"{backupPlc.IP}:{backupPlc.PLCType}",
-                });
-                return true;
+                continue;
             }
+
+            var oldPlc = ActivePLC;
+            ActivePLC = backupPlc;
+            _failoverEvents.OnNext(new PlcFailoverEvent
+            {
+                Timestamp = _timeProvider.GetUtcNow(),
+                Reason = reason,
+                OldPlc = $"{oldPlc.IP}:{oldPlc.PLCType}",
+                NewPlc = $"{backupPlc.IP}:{backupPlc.PLCType}",
+            });
+            return true;
         }
 
         await Task.CompletedTask;

@@ -57,6 +57,7 @@ internal readonly struct Range : IEquatable<Range>
     /// <summary>Calculates the start offset and element count for a collection of the given length.</summary>
     /// <param name="length">The total number of elements in the collection.</param>
     /// <returns>A tuple of the zero-based start offset and the element count covered by this range.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(uint)end &gt; (uint)length || (uint)start &gt; (uint)end</c>.</exception>
     internal (int Offset, int Length) GetOffsetAndLength(int length)
     {
         var start = Start.GetOffset(length);

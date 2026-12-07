@@ -5,6 +5,7 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using Org.BouncyCastle.Tls;
 using Org.BouncyCastle.Utilities.Encoders;
 using TAssert = TUnit.Assertions.Assert;
@@ -177,13 +178,7 @@ internal sealed class PlusLoopbackPeer : IAsyncDisposable
     internal int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
 
     /// <summary>Gets the SHA-256 pin of the independently generated certificate.</summary>
-    internal string CertificatePin
-    {
-        get
-        {
-            return Hex.ToHexString(PlusLoopbackWire.Digest(_server.CertificateBytes, false));
-        }
-    }
+    internal string CertificatePin => Hex.ToHexString(PlusLoopbackWire.Digest(_server.CertificateBytes, false));
 
     /// <summary>Gets whether the server authenticated the client's Finished message.</summary>
     internal bool HandshakeComplete => _server.HandshakeComplete;
@@ -216,7 +211,11 @@ internal sealed class PlusLoopbackPeer : IAsyncDisposable
         using var registration = cancellationToken.Register(_listener.Stop);
         _socket = await _listener.AcceptTcpClientAsync();
 #endif
+#if NET6_0_OR_GREATER
+        _connectionCancellation = cancellationToken.UnsafeRegister(static state => ((TcpClient?)state)?.Close(), _socket);
+#else
         _connectionCancellation = cancellationToken.Register(static state => ((TcpClient?)state)?.Close(), _socket);
+#endif
         _socket.NoDelay = true;
         _stream = _socket.GetStream();
         var cr = await ReadPacketAsync(cancellationToken);
@@ -239,6 +238,7 @@ internal sealed class PlusLoopbackPeer : IAsyncDisposable
 
     /// <summary>Obtains an independently negotiated OMS exporter.</summary>
     /// <returns>The exporter bytes from the server context.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal byte[] Export() => _server.Export();
 
     /// <summary>Reassembles an encrypted Plus request and checks its operation and session identity.</summary>
@@ -400,6 +400,7 @@ internal sealed class PlusLoopbackPeer : IAsyncDisposable
     /// <param name="length">The required length.</param>
     /// <param name="cancellationToken">Bounds the receive.</param>
     /// <returns>The received bytes.</returns>
+    /// <exception cref="EndOfStreamException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     private async Task<byte[]> ReadExactAsync(int length, CancellationToken cancellationToken)
     {
         var bytes = new byte[length];

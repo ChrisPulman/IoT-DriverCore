@@ -33,49 +33,53 @@ public static class Word
     /// <summary>Creates a 16-bit unsigned integer from a byte array.</summary>
     /// <param name="bytes">The byte array containing the bytes to convert. Must contain at least two elements.</param>
     /// <returns>A 16-bit unsigned integer represented by the first two bytes of the array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Creates a 16-bit unsigned integer from a byte array starting at the specified index.</summary>
     /// <param name="bytes">The byte array containing the data to convert.</param>
     /// <param name="start">The zero-based index in the array at which to begin reading the value.</param>
     /// <returns>A 16-bit unsigned integer formed from the specified bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>Creates a 16-bit unsigned integer from a span containing two bytes in little-endian order.</summary>
-    /// <remarks>This method interprets the first two bytes of the span as a little-endian encoded unsigned
-    /// 16-bit integer. The caller must ensure that the span contains at least two bytes to avoid an
-    /// exception.</remarks>
     /// <param name="bytes">A read-only span of bytes that provides the two bytes to convert. The span must
     /// have a length of at least 2,
     /// with the least significant byte at index 0 and the most significant byte at index 1.</param>
     /// <returns>A 16-bit unsigned integer represented by the two bytes in the specified span.</returns>
+    /// <remarks>This method interprets the first two bytes of the span as a little-endian encoded unsigned
+    /// 16-bit integer. The caller must ensure that the span contains at least two bytes to avoid an
+    /// exception.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort FromSpan(ReadOnlySpan<byte> bytes) => FromBytes(bytes[1], bytes[0]);
 
     /// <summary>Creates an unsigned 16-bit value from low and high bytes.</summary>
-    /// <remarks>The resulting value is calculated as (highValue * 256) + lowValue, with lowValue as the least
-    /// significant byte and highValue as the most significant byte. This method assumes a little-endian byte
-    /// order.</remarks>
     /// <param name="lowValue">The low-order byte of the resulting 16-bit unsigned integer.</param>
     /// <param name="highValue">The high-order byte of the resulting 16-bit unsigned integer.</param>
     /// <returns>A 16-bit unsigned integer composed from the specified low and high bytes.</returns>
+    /// <remarks>The resulting value is calculated as (highValue * 256) + lowValue, with lowValue as the least
+    /// significant byte and highValue as the most significant byte. This method assumes a little-endian byte
+    /// order.</remarks>
     public static ushort FromBytes(byte lowValue, byte highValue) => (ushort)((highValue * ByteValueRange) + lowValue);
 
     /// <summary>Converts a byte array to an array of 16-bit unsigned integers.</summary>
-    /// <remarks>The conversion interprets each pair of bytes in the input array as a single 16-bit unsigned
-    /// integer. If the length of the input array is not a multiple of 2, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of 2.</param>
     /// <returns>An array of 16-bit unsigned integers representing the converted values from the input byte
     /// array.</returns>
+    /// <remarks>The conversion interprets each pair of bytes in the input array as a single 16-bit unsigned
+    /// integer. If the length of the input array is not a multiple of 2, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static ushort[] ToArray(byte[] bytes) => TypeConverter.ToArray(bytes, FromByteArray);
 
     /// <summary>Converts a read-only span of bytes to an array of 16-bit unsigned integers.</summary>
-    /// <remarks>Each pair of bytes in the input span is interpreted as a single 16-bit unsigned integer. The
-    /// conversion uses the byte order expected by the FromSpan method. If the length of the input span is not a
-    /// multiple of 2, any remaining bytes are ignored.</remarks>
     /// <param name="bytes">The input span containing the bytes to convert. The length must be a multiple of 2.</param>
     /// <returns>An array of 16-bit unsigned integers parsed from the input bytes. The length of the array is
     /// half the length of
     /// the input span.</returns>
+    /// <remarks>Each pair of bytes in the input span is interpreted as a single 16-bit unsigned integer. The
+    /// conversion uses the byte order expected by the FromSpan method. If the length of the input span is not a
+    /// multiple of 2, any remaining bytes are ignored.</remarks>
     public static ushort[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 2;
@@ -126,12 +130,12 @@ public static class Word
     }
 
     /// <summary>Writes the specified 16-bit unsigned integer to the provided span in big-endian byte order.</summary>
-    /// <remarks>The method writes the most significant byte of value to destination[0] and the least
-    /// significant byte to destination[1].</remarks>
     /// <param name="value">The 16-bit unsigned integer value to write to the span.</param>
     /// <param name="destination">The span of bytes that receives the big-endian representation of the value.
     /// Must be at least 2 bytes in length.</param>
     /// <exception cref="ArgumentException">Thrown if destination is less than 2 bytes in length.</exception>
+    /// <remarks>The method writes the most significant byte of value to destination[0] and the least
+    /// significant byte to destination[1].</remarks>
     public static void ToSpan(ushort value, Span<byte> destination)
     {
         if (destination.Length < 2)

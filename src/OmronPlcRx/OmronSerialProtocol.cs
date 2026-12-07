@@ -12,8 +12,8 @@ namespace IoT.Driver.OmronPlcRx;
 public enum OmronSerialProtocol
 {
     /// <summary>Host Link FINS using ASCII FA frames.</summary>
-    HostLinkFins,
+    HostLinkFins = 0,
 
     /// <summary>Omron Toolbus using binary 0xAB frames carrying binary FINS messages.</summary>
-    Toolbus,
+    Toolbus = 1,
 }

@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -149,7 +150,7 @@ internal sealed class S7TlsClient : DefaultTlsClient
     {
         var ip = IPAddress.TryParse(host, out var address);
         var hasDnsNames = false;
-        foreach (System.Security.Cryptography.X509Certificates.X509Extension extension in certificate.Extensions)
+        foreach (var extension in certificate.Extensions)
         {
             if (extension.Oid?.Value != "2.5.29.17")
             {
@@ -174,6 +175,8 @@ internal sealed class S7TlsClient : DefaultTlsClient
     /// <param name="label">The label.</param>
     /// <param name="length">The length.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>!string.Equals(label, OmsExporterLabel, StringComparison.Ordinal) || length != OmsExporterLength</c>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!HandshakeComplete || _omsExporter is null</c>.</exception>
     internal byte[] Export(string label, int length)
     {
         if (!string.Equals(label, OmsExporterLabel, StringComparison.Ordinal) || length != OmsExporterLength)
@@ -278,8 +281,8 @@ internal sealed class S7TlsClient : DefaultTlsClient
         dnsName = address is null && name.TagNo == GeneralName.DnsName;
         return dnsName
             ? MatchesDns(DerIA5String.GetInstance(name.Name).GetString(), host)
-            : address is not null && name.TagNo == GeneralName.IPAddress &&
-                new IPAddress(Asn1OctetString.GetInstance(name.Name).GetOctets()).Equals(address);
+            : address is not null && name.TagNo == GeneralName.IPAddress
+                && new IPAddress(Asn1OctetString.GetInstance(name.Name).GetOctets()).Equals(address);
     }
 
     /// <summary>Certificate digest.</summary>
@@ -308,10 +311,12 @@ internal sealed class S7TlsClient : DefaultTlsClient
         /// <summary>Get client credentials.</summary>
         /// <param name="certificateRequest">The certificate request.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TlsCredentials? GetClientCredentials(BcCertificateRequest certificateRequest) => null;
 
         /// <summary>Notify server certificate.</summary>
         /// <param name="serverCertificate">The server certificate.</param>
+        /// <exception cref="TlsFatalAlert">Thrown when <c>certificates.Length == 0</c>.</exception>
         public void NotifyServerCertificate(TlsServerCertificate serverCertificate)
         {
             var certificates = serverCertificate.Certificate.GetCertificateList();

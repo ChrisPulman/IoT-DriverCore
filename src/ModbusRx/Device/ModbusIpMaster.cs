@@ -48,6 +48,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <exception cref="System.ArgumentNullException">udpClient.</exception>
     /// New instance of Modbus IP master device using provided UDP client.
     /// </returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!udpClient.Client.Connected</c>.</exception>
     public static ModbusIpMaster CreateIp(UdpClientRx udpClient)
     {
         udpClient = ArgumentGuard.NotNull(udpClient, nameof(udpClient));
@@ -90,6 +91,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin reading.</param>
     /// <param name="numberOfPoints">Number of coils to read.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool[]> ReadCoilsAsync(ushort startAddress, ushort numberOfPoints) =>
         ReadCoilsAsync(Modbus.DefaultIpSlaveUnitId, startAddress, numberOfPoints);
 
@@ -97,6 +99,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin reading.</param>
     /// <param name="numberOfPoints">Number of discrete inputs to read.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<bool[]> ReadInputsAsync(ushort startAddress, ushort numberOfPoints) =>
         ReadInputsAsync(Modbus.DefaultIpSlaveUnitId, startAddress, numberOfPoints);
 
@@ -104,6 +107,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin reading.</param>
     /// <param name="numberOfPoints">Number of holding registers to read.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<ushort[]> ReadHoldingRegistersAsync(ushort startAddress, ushort numberOfPoints) =>
         ReadHoldingRegistersAsync(Modbus.DefaultIpSlaveUnitId, startAddress, numberOfPoints);
 
@@ -111,6 +115,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin reading.</param>
     /// <param name="numberOfPoints">Number of holding registers to read.</param>
     /// <returns>A task that represents the asynchronous read operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<ushort[]> ReadInputRegistersAsync(ushort startAddress, ushort numberOfPoints) =>
         ReadInputRegistersAsync(Modbus.DefaultIpSlaveUnitId, startAddress, numberOfPoints);
 
@@ -118,6 +123,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="coilAddress">Address to write value to.</param>
     /// <param name="value">Value to write.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteSingleCoilAsync(ushort coilAddress, bool value) =>
         WriteSingleCoilAsync(Modbus.DefaultIpSlaveUnitId, coilAddress, value);
 
@@ -125,6 +131,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="registerAddress">Address to write.</param>
     /// <param name="value">Value to write.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteSingleRegisterAsync(ushort registerAddress, ushort value) =>
         WriteSingleRegisterAsync(Modbus.DefaultIpSlaveUnitId, registerAddress, value);
 
@@ -132,6 +139,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin writing values.</param>
     /// <param name="data">Values to write.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteMultipleRegistersAsync(ushort startAddress, ushort[] data) =>
         WriteMultipleRegistersAsync(Modbus.DefaultIpSlaveUnitId, startAddress, data);
 
@@ -139,6 +147,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startAddress">Address to begin writing values.</param>
     /// <param name="data">Values to write.</param>
     /// <returns>A task that represents the asynchronous write operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task WriteMultipleCoilsAsync(ushort startAddress, bool[] data) =>
         WriteMultipleCoilsAsync(Modbus.DefaultIpSlaveUnitId, startAddress, data);
 
@@ -151,6 +160,7 @@ public sealed class ModbusIpMaster : ModbusMaster
     /// <param name="startWriteAddress">The zero-based holding-register address at which to begin writing.</param>
     /// <param name="writeData">Register values to write.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<ushort[]> ReadWriteMultipleRegistersAsync(
         ushort startReadAddress,
         ushort numberOfPointsToRead,

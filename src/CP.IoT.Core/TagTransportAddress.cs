@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Represents an opaque, parser-provided physical address suitable for protocol-neutral batch planning.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransportAddress: {TransportPartition}")]
 public sealed class TagTransportAddress : IEquatable<TagTransportAddress>
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransportAddress"/> class.</summary>
@@ -15,6 +16,8 @@ public sealed class TagTransportAddress : IEquatable<TagTransportAddress>
     /// <param name="route">The adapter-defined route; an empty route represents the adapter default route.</param>
     /// <param name="offset">The non-negative numeric offset within <paramref name="memoryArea"/>.</param>
     /// <param name="length">The positive number of addressable units occupied by the tag.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>!Enum.IsDefined(typeof(TagTransferAccess), access)</c>.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <c>route is null</c>.</exception>
     public TagTransportAddress(string transportPartition, string memoryArea, string encoding, TagTransferAccess access, string route, long offset, long length)
     {
         TransportPartition = LogicalTag.Required(transportPartition, nameof(transportPartition));

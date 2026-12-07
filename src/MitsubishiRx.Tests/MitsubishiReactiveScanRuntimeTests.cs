@@ -175,8 +175,8 @@ internal sealed class MitsubishiReactiveScanRuntimeTests
     /// <param name="transport">The transport parameter.</param>
     /// <param name="scheduler">The scheduler parameter.</param>
     /// <returns>The CreateClient operation result.</returns>
-    private static MitsubishiRx CreateClient(FakeTransport transport, TestScheduler scheduler)
-        => new(
+    private static MitsubishiRx CreateClient(FakeTransport transport, TestScheduler scheduler) =>
+        new(
             new MitsubishiClientOptions(
                 Host: "127.0.0.1",
                 Port: 5003,

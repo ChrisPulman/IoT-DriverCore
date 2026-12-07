@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using ReactiveUI.Primitives.Async;
 
@@ -18,6 +19,7 @@ public static class ObservableBridgeExtensions
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="source">The source observable.</param>
     /// <returns>An async observable that subscribes to the source observable.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>source is null</c>.</exception>
     public static IObservableAsync<T> ToAsyncObservable<T>(IObservable<T> source)
     {
 #if NET
@@ -36,6 +38,7 @@ public static class ObservableBridgeExtensions
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="source">The source observable.</param>
     /// <returns>The subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeTo<T>(IObservable<T> source) =>
         SubscribeTo(source, static _ => { });
 
@@ -44,6 +47,7 @@ public static class ObservableBridgeExtensions
     /// <param name="source">The source observable.</param>
     /// <param name="onNext">The value handler.</param>
     /// <returns>The subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeTo<T>(IObservable<T> source, Action<T> onNext) =>
         SubscribeTo(source, onNext, ThrowObservableError, static () => { });
 
@@ -54,6 +58,7 @@ public static class ObservableBridgeExtensions
     /// <param name="onError">The error handler.</param>
     /// <param name="onCompleted">The completion handler.</param>
     /// <returns>The subscription.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>source is null</c>.</exception>
     public static IDisposable SubscribeTo<T>(
         IObservable<T> source,
         Action<T> onNext,
@@ -92,5 +97,6 @@ public static class ObservableBridgeExtensions
 
     /// <summary>Throws an observable error while preserving the original stack trace.</summary>
     /// <param name="error">The observable error.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void ThrowObservableError(Exception error) => ExceptionDispatchInfo.Capture(error).Throw();
 }

@@ -197,10 +197,7 @@ public sealed class NativeTagBehaviorTests
     internal async Task ABPlcManagesGroupsTagsAndBulkOperationsAsync()
     {
         var native = new FakePlcTagNative();
-        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native)
-        {
-            Timeout = OperationTimeout,
-        };
+        var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native) { Timeout = OperationTimeout, };
         var addedTags = new List<IPlcTag>();
         var removedTags = new List<IPlcTag>();
 
@@ -269,11 +266,7 @@ public sealed class NativeTagBehaviorTests
     internal async Task PlcTagUsesNativeAdapterForLifecycleAndErrorsAsync()
     {
         var native = new FakePlcTagNative();
-        using var plc = new ABPlc("10.0.0.5", PlcType.SLC, "1,0", native)
-        {
-            AutoWriteValue = true,
-            Timeout = OperationTimeout,
-        };
+        using var plc = new ABPlc("10.0.0.5", PlcType.SLC, "1,0", native) { AutoWriteValue = true, Timeout = OperationTimeout, };
         var observedResults = new List<PlcTagResult>();
         var tag = new PlcTag<int>(plc, CounterTagName, "N7:0", DataLength.INT32);
 
@@ -317,6 +310,7 @@ public sealed class NativeTagBehaviorTests
 
     /// <summary>Verifies wrapper native value access and composite mapping.</summary>
     /// <returns><see cref="Task"/> representing the test.</returns>
+    /// <exception cref="InvalidOperationException">The wrapper returns an unexpected array value.</exception>
     [Test]
     internal async Task PlcTagWrapperReadsWritesNativeValuesAndCompositeTypesAsync()
     {
@@ -378,12 +372,7 @@ public sealed class NativeTagBehaviorTests
 
         await Assert.That(readValues).IsEquivalentTo(values);
 
-        var composite = new WrapperComposite
-        {
-            Count = SampleIntValue,
-            Enabled = true,
-            Text = SampleStringValue,
-        };
+        var composite = new WrapperComposite { Count = SampleIntValue, Enabled = true, Text = SampleStringValue, };
         wrapper.SetType(composite, 0);
         var readComposite = (WrapperComposite)wrapper.GetType(new WrapperComposite(), 0);
 
@@ -402,10 +391,7 @@ public sealed class NativeTagBehaviorTests
     internal async Task TagMixinsOperateOnTypedPlcTagsAsync()
     {
         var native = new FakePlcTagNative();
-        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native)
-        {
-            AutoWriteValue = false,
-        };
+        using var plc = new ABPlc(LoopbackAddress, PlcType.SLC, null, native) { AutoWriteValue = false, };
         using var tag = new PlcTag<short>(plc, "Flag", "B3:0", DataLength.INT16);
 
         TagMixins.SetBit(tag, SampleBitIndex, true);
@@ -460,6 +446,7 @@ public sealed class NativeTagBehaviorTests
 
         /// <summary>Handles values.</summary>
         /// <param name="value">The observed value.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 
@@ -500,8 +487,10 @@ public sealed class NativeTagBehaviorTests
         /// <summary>Reads a signed 32-bit value.</summary>
         /// <param name="handle">The native handle.</param>
         /// <returns>The value.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int ReadInt32(int handle) => BitConverter.ToInt32(GetBuffer(handle), 0);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.Abort(int handle) => PlcTagStatus.StatusOK;
 
         int IPlcTagNative.Create(string url, int timeout)
@@ -519,30 +508,42 @@ public sealed class NativeTagBehaviorTests
             return PlcTagStatus.StatusOK;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         float IPlcTagNative.GetFloat32(int handle, int offset) => BitConverter.ToSingle(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         double IPlcTagNative.GetFloat64(int handle, int offset) => BitConverter.ToDouble(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         short IPlcTagNative.GetInt16(int handle, int offset) => BitConverter.ToInt16(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.GetInt32(int handle, int offset) => BitConverter.ToInt32(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         long IPlcTagNative.GetInt64(int handle, int offset) => BitConverter.ToInt64(GetBuffer(handle), offset);
 
         sbyte IPlcTagNative.GetInt8(int handle, int offset) => unchecked((sbyte)GetBuffer(handle)[offset]);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.GetSize(int handle) => GetBuffer(handle).Length;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.GetStatus(int handle) => PlcTagStatus.StatusOK;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         ushort IPlcTagNative.GetUInt16(int handle, int offset) => BitConverter.ToUInt16(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         uint IPlcTagNative.GetUInt32(int handle, int offset) => BitConverter.ToUInt32(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         ulong IPlcTagNative.GetUInt64(int handle, int offset) => BitConverter.ToUInt64(GetBuffer(handle), offset);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         byte IPlcTagNative.GetUInt8(int handle, int offset) => GetBuffer(handle)[offset];
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.Lock(int handle) => PlcTagStatus.StatusOK;
 
         int IPlcTagNative.Read(int handle, int timeout)
@@ -551,40 +552,49 @@ public sealed class NativeTagBehaviorTests
             return ReadStatusCode;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetFloat32(int handle, int offset, float value) =>
             BinaryPrimitives.WriteInt32LittleEndian(
                 GetBuffer(handle).AsSpan(offset),
                 BitConverterCompatibility.SingleToInt32Bits(value));
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetFloat64(int handle, int offset, double value) =>
             BinaryPrimitives.WriteInt64LittleEndian(
                 GetBuffer(handle).AsSpan(offset),
                 BitConverterCompatibility.DoubleToInt64Bits(value));
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetInt16(int handle, int offset, short value) =>
             BinaryPrimitives.WriteInt16LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetInt32(int handle, int offset, int value) =>
             BinaryPrimitives.WriteInt32LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetInt64(int handle, int offset, long value) =>
             BinaryPrimitives.WriteInt64LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
         void IPlcTagNative.SetInt8(int handle, int offset, sbyte value) =>
             GetBuffer(handle)[offset] = unchecked((byte)value);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetUInt16(int handle, int offset, ushort value) =>
             BinaryPrimitives.WriteUInt16LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetUInt32(int handle, int offset, uint value) =>
             BinaryPrimitives.WriteUInt32LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         void IPlcTagNative.SetUInt64(int handle, int offset, ulong value) =>
             BinaryPrimitives.WriteUInt64LittleEndian(GetBuffer(handle).AsSpan(offset), value);
 
         void IPlcTagNative.SetUInt8(int handle, int offset, byte value) =>
             GetBuffer(handle)[offset] = value;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTagNative.Unlock(int handle) => PlcTagStatus.StatusOK;
 
         int IPlcTagNative.Write(int handle, int timeout)
@@ -662,22 +672,28 @@ public sealed class NativeTagBehaviorTests
 
         PlcTagWrapper IPlcTag.ValueManager => null!;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Abort() => PlcTagStatus.StatusOK;
 
         void IDisposable.Dispose()
         {
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetSize() => size;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTag.GetStatus() => PlcTagStatus.StatusOK;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Lock() => PlcTagStatus.StatusOK;
 
         PlcTagResult IPlcTag.Read() => null!;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         int IPlcTag.Unlock() => PlcTagStatus.StatusOK;
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         PlcTagResult IPlcTag.Write() => ((IPlcTag)this).Read();
     }
 }

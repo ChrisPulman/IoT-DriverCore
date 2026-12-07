@@ -152,6 +152,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="options">The connection options.</param>
     /// <param name="writeGate">The gate for concurrent write operations.</param>
     /// <param name="receiveGate">The gate for concurrent receive operations.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>options</c> is <see langword="null"/>.</exception>
     internal S7PlusTransport(S7SymbolicConnectionOptions options, S7OperationGate? writeGate, S7OperationGate? receiveGate)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -163,6 +164,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Connect async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_socket is not null</c>.</exception>
+    /// <exception cref="OperationCanceledException">The operation cannot complete successfully.</exception>
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -210,6 +213,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Upgrade to tls async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_tls is not null</c>.</exception>
+    /// <exception cref="OperationCanceledException">The operation cannot complete successfully.</exception>
     public async Task UpgradeToTlsAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -251,6 +256,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="label">The label.</param>
     /// <param name="length">The length.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>string.IsNullOrEmpty(label) || length &lt;= 0 || length &gt; MaximumPort</c>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_tlsClient?.Export(label, length)</c> is <see langword="null"/>.</exception>
     public byte[] ExportKeyingMaterial(string label, int length)
     {
         ThrowIfDisposed();
@@ -269,6 +276,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="message">The message.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <c>message.Payload.Length &gt; MaximumMessage</c>.</exception>
+    /// <exception cref="OperationCanceledException">The operation cannot complete successfully.</exception>
     public async Task SendAsync(PlusMessage message, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -338,6 +347,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Receive async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <c>body.Length == 0</c>.</exception>
+    /// <exception cref="OperationCanceledException">The operation cannot complete successfully.</exception>
     public async Task<PlusMessage> ReceiveAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -377,7 +388,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
                 }
 
                 var fragment = await ReadPlainAsync(length, timeout.Token).ConfigureAwait(false);
-                body.Write(fragment, 0, fragment.Length);
+                await body.WriteAsync(fragment, timeout.Token).ConfigureAwait(false);
                 if (version == SystemEventVersion)
                 {
                     return new(version, body.ToArray());
@@ -414,7 +425,11 @@ internal sealed class S7PlusTransport : IS7PlusTransport
         _socket?.Close();
         using var receiveLease = await _receiveGate.AcquireAsync(cancellationToken).ConfigureAwait(false);
         using var writeLease = await _writeGate.AcquireAsync(cancellationToken).ConfigureAwait(false);
-        _stream?.Dispose();
+        if (_stream is not null)
+        {
+            await _stream.DisposeAsync().ConfigureAwait(false);
+        }
+
         _stream = null;
         _socket = null;
         lock (_tlsGate)
@@ -446,6 +461,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Validate connection confirm.</summary>
     /// <param name="cotp">The cotp.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <c>!IsValidConfirmHeader(cotp)</c>.</exception>
     internal static int ValidateConnectionConfirm(byte[] cotp)
     {
         if (!IsValidConfirmHeader(cotp))
@@ -482,21 +498,24 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="cotp">The cotp.</param>
     /// <returns>Whether the fixed confirmation header is valid.</returns>
     private static bool IsValidConfirmHeader(byte[] cotp) =>
-        cotp.Length >= CotpConnectionHeaderLength && cotp[0] + 1 == cotp.Length &&
-        cotp[1] == ConnectionConfirmCode && cotp[WordByteCount] == 0 &&
-        cotp[CotpDataHeaderLength] == 1 && cotp[CotpClassOffset] == 0;
+        cotp.Length >= CotpConnectionHeaderLength && cotp[0] + 1 == cotp.Length
+        && cotp[1] == ConnectionConfirmCode && cotp[WordByteCount] == 0
+        && cotp[CotpDataHeaderLength] == 1 && cotp[CotpClassOffset] == 0;
 
     /// <summary>Register cancellation.</summary>
     /// <param name="socket">The socket.</param>
     /// <param name="token">The token.</param>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static CancellationTokenRegistration RegisterCancellation(TcpClient? socket, CancellationToken token) =>
-        token.Register(static state => ((TcpClient?)state)?.Close(), socket);
+        token.UnsafeRegister(static state => ((TcpClient?)state)?.Close(), socket);
 
     /// <summary>Validate fragment header.</summary>
     /// <param name="header">The header.</param>
     /// <param name="version">The version.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <code>header[0] != PlusMarker || header[1] != version || version is not (1 or WordByteCount or CotpDataHeaderLength or
+    /// SystemEventVersion)</code>.</exception>
     private static int ValidateFragmentHeader(byte[] header, byte version)
     {
         if (header[0] != PlusMarker || header[1] != version || version is not (1 or WordByteCount or CotpDataHeaderLength or SystemEventVersion))
@@ -546,14 +565,14 @@ internal sealed class S7PlusTransport : IS7PlusTransport
         var receiveShutdown = _receiveGate.DisposeAsync().AsTask();
         var writeShutdown = _writeGate.DisposeAsync().AsTask();
 
-#if NET8_0_OR_GREATER
         await _lifetime.CancelAsync().ConfigureAwait(false);
-#else
-        _lifetime.Cancel();
-#endif
         _socket?.Close();
         await Task.WhenAll(receiveShutdown, writeShutdown).ConfigureAwait(false);
-        _stream?.Dispose();
+        if (_stream is not null)
+        {
+            await _stream.DisposeAsync().ConfigureAwait(false);
+        }
+
         lock (_tlsGate)
         {
             _tlsClient?.ClearExporter();
@@ -575,7 +594,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
         return token;
     }
 
-    /// <summary>Throw if disposed.</summary>
+    /// <summary>Throws when the transport has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The transport has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
 #if NETFRAMEWORK
@@ -688,6 +708,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="bytes">The bytes.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_stream</c> is <see langword="null"/>.</exception>
     private async Task WriteDtAsync(byte[] bytes, CancellationToken cancellationToken)
     {
         var packet = new byte[bytes.Length + CotpConnectionHeaderLength];
@@ -704,6 +725,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Read dt async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <code>packet.Length &lt; CotpDataHeaderLength || packet[0] != WordByteCount || packet[1] != DataTpduCode ||
+    /// (packet[WordByteCount] &amp; TpduNumberMask) != 0 || packet.Length &gt; _tpduSize</code>.</exception>
     private async Task<byte[]> ReadDtAsync(CancellationToken cancellationToken)
     {
 #if NET8_0_OR_GREATER
@@ -720,7 +743,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
                 throw new IOException("Invalid COTP data packet.");
             }
 
-            assembled.Write(packet, CotpDataHeaderLength, packet.Length - CotpDataHeaderLength);
+            await assembled.WriteAsync(packet.AsMemory(CotpDataHeaderLength), cancellationToken).ConfigureAwait(false);
             if (assembled.Length > MaximumMessage)
             {
                 throw new IOException("COTP data exceeds transport limit.");
@@ -735,6 +758,7 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <summary>Read tpkt async.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="IOException">Thrown when <c>header[0] != CotpDataHeaderLength || header[1] != 0 || length &lt; CotpConnectionHeaderLength</c>.</exception>
     private async Task<byte[]> ReadTpktAsync(CancellationToken cancellationToken)
     {
         var header = await ReadExactlyAsync(PlusHeaderLength, cancellationToken).ConfigureAwait(false);
@@ -751,6 +775,8 @@ internal sealed class S7PlusTransport : IS7PlusTransport
     /// <param name="length">The length.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_stream</c> is <see langword="null"/>.</exception>
+    /// <exception cref="EndOfStreamException">Thrown when <c>count == 0</c>.</exception>
     private async Task<byte[]> ReadExactlyAsync(int length, CancellationToken cancellationToken)
     {
         var stream = _stream ?? throw new InvalidOperationException("Transport is not connected.");

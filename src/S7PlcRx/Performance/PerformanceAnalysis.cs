@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// <remarks>Use this class to encapsulate data collected during a performance monitoring session, such as the
 /// frequency of tag changes and suggested improvements. The properties provide access to both raw metrics and
 /// calculated values, enabling further reporting or decision-making based on the analysis.</remarks>
+[System.Diagnostics.DebuggerDisplay("PerformanceAnalysis: {StartTime}")]
 public class PerformanceAnalysis
 {
     /// <summary>Gets or sets the start time of the analysis.</summary>

@@ -14,6 +14,7 @@ internal readonly struct Index : IEquatable<Index>
 
     /// <summary>Initializes a new instance of the <see cref="Index"/> class.</summary>
     /// <param name="value">The index value; must be non-negative.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>value &lt; 0</c>.</exception>
     public Index(int value)
     {
         if (value < 0)
@@ -27,6 +28,7 @@ internal readonly struct Index : IEquatable<Index>
     /// <summary>Initializes a new instance of the <see cref="Index"/> class.</summary>
     /// <param name="value">The index value; must be non-negative.</param>
     /// <param name="fromEnd">Whether this index counts from the end of the collection.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>value &lt; 0</c>.</exception>
     public Index(int value, bool fromEnd)
     {
         if (value < 0)

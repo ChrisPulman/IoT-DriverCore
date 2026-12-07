@@ -49,6 +49,7 @@ internal sealed class ReactiveSerialMitsubishiTransport : IMitsubishiTransport
     /// <param name="options">The options parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ConnectAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>options.TransportKind != MitsubishiTransportKind.Serial</c>.</exception>
     public async ValueTask ConnectAsync(
         MitsubishiClientOptions options,
         CancellationToken cancellationToken = default)
@@ -92,6 +93,7 @@ internal sealed class ReactiveSerialMitsubishiTransport : IMitsubishiTransport
     /// <param name="request">The request parameter.</param>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The ExchangeAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_options is null</c>.</exception>
     public async ValueTask<byte[]> ExchangeAsync(
         MitsubishiTransportRequest request,
         CancellationToken cancellationToken = default)
@@ -154,6 +156,7 @@ internal sealed class ReactiveSerialMitsubishiTransport : IMitsubishiTransport
     /// <summary>Executes the EnsureConnectedCoreAsync operation.</summary>
     /// <param name="cancellationToken">The cancellationToken parameter.</param>
     /// <returns>The EnsureConnectedCoreAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_options is null</c>.</exception>
     private async ValueTask EnsureConnectedCoreAsync(CancellationToken cancellationToken)
     {
         if (IsConnected)

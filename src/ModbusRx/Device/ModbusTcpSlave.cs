@@ -27,6 +27,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus TCP slave device.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusTcpSlave: {Masters}")]
 public sealed class ModbusTcpSlave : ModbusSlave
 {
     /// <summary>Stores the server Lock value.</summary>
@@ -48,6 +49,7 @@ public sealed class ModbusTcpSlave : ModbusSlave
     /// <summary>Initializes a new instance of the Modbus Tcp Slave class.</summary>
     /// <param name="unitId">The unit Id value.</param>
     /// <param name="tcpListener">The tcp Listener value.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="tcpListener"/> is null.</exception>
     private ModbusTcpSlave(byte unitId, TcpListener tcpListener)
         : base(unitId, new EmptyTransport())
     {
@@ -125,6 +127,7 @@ public sealed class ModbusTcpSlave : ModbusSlave
 
     /// <summary>Start slave listening for requests.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>client.Client.RemoteEndPoint?.ToString()</c> is <see langword="null"/>.</exception>
     public override async Task ListenAsync()
     {
         Debug.WriteLine("Start Modbus Tcp Server.");
@@ -148,10 +151,17 @@ public sealed class ModbusTcpSlave : ModbusSlave
             {
                 var client = await server.AcceptTcpClientAsync().ConfigureAwait(false);
                 var masterConnection = new ModbusMasterTcpConnection(new(client), this);
-                masterConnection.ModbusMasterTcpConnectionClosed += OnMasterConnectionClosedHandler;
-                var endpoint = client.Client.RemoteEndPoint?.ToString()
-                    ?? throw new InvalidOperationException("The TCP client does not have a remote endpoint.");
-                _ = _masters.TryAdd(endpoint, masterConnection);
+                lock (_serverLock)
+                {
+                    if (!_isListening || !ReferenceEquals(_server, server) || !_masters.TryAdd(masterConnection.EndPoint, masterConnection))
+                    {
+                        masterConnection.Dispose();
+                        continue;
+                    }
+
+                    masterConnection.ModbusMasterTcpConnectionClosed += OnMasterConnectionClosedHandler;
+                    masterConnection.Start();
+                }
             }
         }
         catch (ObjectDisposedException) when (IsStopping(server))
@@ -208,11 +218,13 @@ public sealed class ModbusTcpSlave : ModbusSlave
 
                 foreach (var master in _masters)
                 {
-                    if (_masters.TryRemove(master.Key, out var connection))
+                    if (!_masters.TryRemove(master.Key, out var connection))
                     {
-                        connection.ModbusMasterTcpConnectionClosed -= OnMasterConnectionClosedHandler;
-                        connection.Dispose();
+                        continue;
                     }
+
+                    connection.ModbusMasterTcpConnectionClosed -= OnMasterConnectionClosedHandler;
+                    connection.Dispose();
                 }
             }
         }

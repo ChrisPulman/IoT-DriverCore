@@ -22,93 +22,91 @@ namespace IoT.Driver.ModbusRx.Extensions.Enron;
 /// <summary>Utility extensions for the Enron Modbus dialect.</summary>
 public static class EnronModbusExtensions
 {
-    /// <summary>Read contiguous block of 32 bit holding registers.</summary>
-    /// <param name="master">The extension receiver.</param>
-    /// <param name="slaveAddress">Address of device to read values from.</param>
-    /// <param name="startAddress">Address to begin reading.</param>
-    /// <param name="numberOfPoints">Number of holding registers to read.</param>
-    /// <returns>Holding registers status.</returns>
-    public static async Task<uint[]> ReadHoldingRegisters32Async(
-        ModbusMaster master,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints)
+    /// <summary>Extension members for <c>ModbusMaster</c>.</summary>
+    /// <param name="master">The Modbus master that sends the request.</param>
+    extension(ModbusMaster master)
     {
-        master = ModbusGuard.NotNull(master, nameof(master));
-
-        ValidateNumberOfPoints(numberOfPoints, SixtyTwo);
-
-        // read 16 bit chunks and perform conversion
-        var rawRegisters = await master.ReadHoldingRegistersAsync(
-            slaveAddress,
-            startAddress,
-            (ushort)(numberOfPoints * Two));
-
-        return Convert(rawRegisters);
-    }
-
-    /// <summary>Read contiguous block of 32 bit input registers.</summary>
-    /// <param name="master">The extension receiver.</param>
-    /// <param name="slaveAddress">Address of device to read values from.</param>
-    /// <param name="startAddress">Address to begin reading.</param>
-    /// <param name="numberOfPoints">Number of holding registers to read.</param>
-    /// <returns>Input registers status.</returns>
-    public static async Task<uint[]> ReadInputRegisters32Async(
-        ModbusMaster master,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints)
-    {
-        master = ModbusGuard.NotNull(master, nameof(master));
-
-        ValidateNumberOfPoints(numberOfPoints, SixtyTwo);
-
-        var rawRegisters = await master.ReadInputRegistersAsync(
-            slaveAddress,
-            startAddress,
-            (ushort)(numberOfPoints * Two));
-
-        return Convert(rawRegisters);
-    }
-
-    /// <summary>Write a single 16 bit holding register.</summary>
-    /// <param name="master">The extension receiver.</param>
-    /// <param name="slaveAddress">Address of the device to write to.</param>
-    /// <param name="registerAddress">Address to write.</param>
-    /// <param name="value">Value to write.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    public static Task WriteSingleRegister32Async(
-        ModbusMaster master,
-        byte slaveAddress,
-        ushort registerAddress,
-        uint value)
-    {
-        master = ModbusGuard.NotNull(master, nameof(master));
-
-        return WriteMultipleRegisters32Async(master, slaveAddress, registerAddress, [value]);
-    }
-
-    /// <summary>Write a block of contiguous 32 bit holding registers.</summary>
-    /// <param name="master">The extension receiver.</param>
-    /// <param name="slaveAddress">Address of the device to write to.</param>
-    /// <param name="startAddress">Address to begin writing values.</param>
-    /// <param name="data">Values to write.</param>
-    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
-    public static async Task WriteMultipleRegisters32Async(
-        ModbusMaster master,
-        byte slaveAddress,
-        ushort startAddress,
-        uint[] data)
-    {
-        master = ModbusGuard.NotNull(master, nameof(master));
-        data = ModbusGuard.NotNull(data, nameof(data));
-
-        if (data.Length is 0 or > SixtyOne)
+        /// <summary>Read contiguous block of 32 bit holding registers.</summary>
+        /// <param name="slaveAddress">Address of device to read values from.</param>
+        /// <param name="startAddress">Address to begin reading.</param>
+        /// <param name="numberOfPoints">Number of holding registers to read.</param>
+        /// <returns>Holding registers status.</returns>
+        public async Task<uint[]> ReadHoldingRegisters32Async(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints)
         {
-            throw new ArgumentException("The length of argument data must be between 1 and 61 inclusive.");
+            master = ModbusGuard.NotNull(master, nameof(master));
+
+            ValidateNumberOfPoints(numberOfPoints, SixtyTwo);
+
+            // read 16 bit chunks and perform conversion
+            var rawRegisters = await master.ReadHoldingRegistersAsync(
+                slaveAddress,
+                startAddress,
+                (ushort)(numberOfPoints * Two));
+
+            return Convert(rawRegisters);
         }
 
-        await master.WriteMultipleRegistersAsync(slaveAddress, startAddress, Convert(data));
+        /// <summary>Read contiguous block of 32 bit input registers.</summary>
+        /// <param name="slaveAddress">Address of device to read values from.</param>
+        /// <param name="startAddress">Address to begin reading.</param>
+        /// <param name="numberOfPoints">Number of holding registers to read.</param>
+        /// <returns>Input registers status.</returns>
+        public async Task<uint[]> ReadInputRegisters32Async(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints)
+        {
+            master = ModbusGuard.NotNull(master, nameof(master));
+
+            ValidateNumberOfPoints(numberOfPoints, SixtyTwo);
+
+            var rawRegisters = await master.ReadInputRegistersAsync(
+                slaveAddress,
+                startAddress,
+                (ushort)(numberOfPoints * Two));
+
+            return Convert(rawRegisters);
+        }
+
+        /// <summary>Write a single 16 bit holding register.</summary>
+        /// <param name="slaveAddress">Address of the device to write to.</param>
+        /// <param name="registerAddress">Address to write.</param>
+        /// <param name="value">Value to write.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
+        public Task WriteSingleRegister32Async(
+            byte slaveAddress,
+            ushort registerAddress,
+            uint value)
+        {
+            master = ModbusGuard.NotNull(master, nameof(master));
+
+            return WriteMultipleRegisters32Async(master, slaveAddress, registerAddress, [value]);
+        }
+
+        /// <summary>Write a block of contiguous 32 bit holding registers.</summary>
+        /// <param name="slaveAddress">Address of the device to write to.</param>
+        /// <param name="startAddress">Address to begin writing values.</param>
+        /// <param name="data">Values to write.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+        /// <exception cref="ArgumentException">Thrown when <c>data.Length is 0 or &gt; SixtyOne</c>.</exception>
+        public async Task WriteMultipleRegisters32Async(
+            byte slaveAddress,
+            ushort startAddress,
+            uint[] data)
+        {
+            master = ModbusGuard.NotNull(master, nameof(master));
+            data = ModbusGuard.NotNull(data, nameof(data));
+
+            if (data.Length is 0 or > SixtyOne)
+            {
+                throw new ArgumentException("The length of argument data must be between 1 and 61 inclusive.");
+            }
+
+            await master.WriteMultipleRegistersAsync(slaveAddress, startAddress, Convert(data));
+        }
     }
 
     /// <summary>Convert the 32 bit registers to two 16 bit values.</summary>
@@ -145,6 +143,7 @@ public static class EnronModbusExtensions
     /// <summary>Executes the Validate Number Of Points operation.</summary>
     /// <param name="numberOfPoints">The number Of Points value.</param>
     /// <param name="maxNumberOfPoints">The max Number Of Points value.</param>
+    /// <exception cref="ArgumentException">The supplied value is invalid.</exception>
     private static void ValidateNumberOfPoints(ushort numberOfPoints, ushort maxNumberOfPoints)
     {
         if (numberOfPoints >= 1 && numberOfPoints <= maxNumberOfPoints)

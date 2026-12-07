@@ -274,6 +274,7 @@ public sealed class SerialPortReactiveValueConverterTests
     }
 
     /// <summary>Represents a type whose deterministic converter declines every string value.</summary>
+    [System.Diagnostics.DebuggerDisplay("{Payload}")]
     [TypeConverter(typeof(NullValueConverter))]
     public sealed class NullConvertedValue
     {

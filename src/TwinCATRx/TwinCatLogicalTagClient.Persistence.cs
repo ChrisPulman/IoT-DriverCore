@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -16,10 +17,12 @@ public sealed partial class TwinCatLogicalTagClient
     /// <summary>Imports CSV definitions into the live registry.</summary>
     /// <param name="reader">The CSV reader.</param>
     /// <returns>The imported tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(TextReader reader) =>
         ImportCsvAsync(reader, replaceExisting: true, CancellationToken.None);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(
         TextReader reader,
         char delimiter,
@@ -30,6 +33,7 @@ public sealed partial class TwinCatLogicalTagClient
     /// <param name="reader">The CSV reader.</param>
     /// <param name="replaceExisting">Whether imported tags replace matching live tags.</param>
     /// <returns>The imported tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(TextReader reader, bool replaceExisting) =>
         ImportCsvAsync(reader, replaceExisting, CancellationToken.None);
 
@@ -38,6 +42,7 @@ public sealed partial class TwinCatLogicalTagClient
     /// <param name="replaceExisting">Whether imported tags replace matching live tags.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The imported tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ImportCsvAsync(
         TextReader reader,
         bool replaceExisting,
@@ -78,14 +83,16 @@ public sealed partial class TwinCatLogicalTagClient
     /// <summary>Exports the live registry as CSV.</summary>
     /// <param name="writer">The CSV writer.</param>
     /// <returns>The export operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer) => ExportCsvAsync(writer, CancellationToken.None);
 
     /// <summary>Exports the live registry as CSV.</summary>
     /// <param name="writer">The CSV writer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The export operation.</returns>
-    public Task ExportCsvAsync(TextWriter writer, CancellationToken cancellationToken)
-        => ExportCsvAsync(writer, ',', cancellationToken);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task ExportCsvAsync(TextWriter writer, CancellationToken cancellationToken) =>
+        ExportCsvAsync(writer, ',', cancellationToken);
 
     /// <inheritdoc/>
     public Task ExportCsvAsync(
@@ -99,26 +106,31 @@ public sealed partial class TwinCatLogicalTagClient
 
     /// <summary>Initializes the configured SQLite store.</summary>
     /// <returns>The initialization operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync() => InitializeStoreAsync(CancellationToken.None);
 
     /// <summary>Initializes the configured SQLite store.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The initialization operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(CancellationToken cancellationToken) =>
         RequireStore().InitializeAsync(cancellationToken);
 
     /// <summary>Dynamically loads persisted tags into the live registry.</summary>
     /// <returns>The loaded tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> LoadTagsAsync() =>
         LoadTagsAsync(replaceExisting: true, CancellationToken.None);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> LoadTagsAsync(CancellationToken cancellationToken) =>
         LoadTagsAsync(replaceExisting: true, cancellationToken);
 
     /// <summary>Dynamically loads persisted tags into the live registry.</summary>
     /// <param name="replaceExisting">Whether persisted tags replace matching live tags.</param>
     /// <returns>The loaded tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> LoadTagsAsync(bool replaceExisting) =>
         LoadTagsAsync(replaceExisting, CancellationToken.None);
 
@@ -150,28 +162,33 @@ public sealed partial class TwinCatLogicalTagClient
     /// <summary>Gets a persisted tag.</summary>
     /// <param name="name">The logical tag name.</param>
     /// <returns>The persisted tag, or null.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(string name) => GetTagAsync(name, CancellationToken.None);
 
     /// <summary>Gets a persisted tag.</summary>
     /// <param name="name">The logical tag name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted tag, or null.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(string name, CancellationToken cancellationToken) =>
         RequireStore().GetTagAsync(TwinCatLogicalTagHelpers.Required(name, nameof(name)), cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync(CancellationToken cancellationToken) =>
         RequireStore().ListTagsAsync(cancellationToken);
 
     /// <summary>Upserts a tag in SQLite and the live registry.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <returns>The upsert operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task UpsertTagAsync(LogicalTag tag) => UpsertTagAsync(tag, CancellationToken.None);
 
     /// <summary>Upserts a tag in SQLite and the live registry.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The upsert operation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public async Task UpsertTagAsync(LogicalTag tag, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -191,12 +208,14 @@ public sealed partial class TwinCatLogicalTagClient
     /// <summary>Edits an existing SQLite tag and refreshes the live registry.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <returns>Whether an existing tag was edited.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> EditTagAsync(LogicalTag tag) => EditTagAsync(tag, CancellationToken.None);
 
     /// <summary>Edits an existing SQLite tag and refreshes the live registry.</summary>
     /// <param name="tag">The logical tag.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Whether an existing tag was edited.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public async Task<bool> EditTagAsync(LogicalTag tag, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -221,6 +240,7 @@ public sealed partial class TwinCatLogicalTagClient
     /// <summary>Deletes a tag from SQLite and the live registry.</summary>
     /// <param name="name">The logical tag name.</param>
     /// <returns>Whether an existing tag was deleted.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteTagAsync(string name) => DeleteTagAsync(name, CancellationToken.None);
 
     /// <summary>Deletes a tag from SQLite and the live registry.</summary>
@@ -241,6 +261,7 @@ public sealed partial class TwinCatLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(
         string name,
         CancellationToken cancellationToken) =>
@@ -249,6 +270,7 @@ public sealed partial class TwinCatLogicalTagClient
             cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync(CancellationToken cancellationToken) =>
         RequireStore().ListGroupsAsync(cancellationToken);
 
@@ -264,6 +286,7 @@ public sealed partial class TwinCatLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(
         string name,
         CancellationToken cancellationToken) =>

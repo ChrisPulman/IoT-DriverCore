@@ -31,6 +31,7 @@ internal sealed class MitsubishiHardeningTests
 
     /// <summary>Executes the RemoteRunAsyncEncodesAscii3EForceAndClearMode operation.</summary>
     /// <returns>The RemoteRunAsyncEncodesAscii3EForceAndClearMode operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.IsSucceed</c>.</exception>
     [Test]
     internal async Task RemoteRunAsyncEncodesAscii3EForceAndClearModeAsync()
     {
@@ -61,6 +62,7 @@ internal sealed class MitsubishiHardeningTests
 
     /// <summary>Executes the RegisterMonitorAsyncEncodesAscii3EAddresses operation.</summary>
     /// <returns>The RegisterMonitorAsyncEncodesAscii3EAddresses operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.IsSucceed</c>.</exception>
     [Test]
     internal async Task RegisterMonitorAsyncEncodesAscii3EAddressesAsync()
     {
@@ -121,6 +123,7 @@ internal sealed class MitsubishiHardeningTests
 
     /// <summary>Executes the ReadBlocksAsyncEncodesAscii3EBlockCounts operation.</summary>
     /// <returns>The ReadBlocksAsyncEncodesAscii3EBlockCounts operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.IsSucceed</c>.</exception>
     [Test]
     internal async Task ReadBlocksAsyncEncodesAscii3EBlockCountsAsync()
     {

@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -33,8 +34,8 @@ internal sealed partial class MitsubishiGeneratedClientTests
             .IsTrue();
         await Assert.That(
             generated.Contains(
-                "public static GeneratedMitsubishiTagClient Generated(this " +
-                "global::IoT.Driver.MitsubishiRx.MitsubishiRx owner) => new(owner);"))
+                "public static GeneratedMitsubishiTagClient Generated(this "
+                + "global::IoT.Driver.MitsubishiRx.MitsubishiRx owner) => new(owner);"))
             .IsTrue();
         await Assert.That(
             generated.Contains("public sealed partial class GeneratedMitsubishiTagClient"))
@@ -44,30 +45,30 @@ internal sealed partial class MitsubishiGeneratedClientTests
         await Assert.That(generated.Contains("public MotorSpeedTag MotorSpeed => new(_owner);")).IsTrue();
         await Assert.That(
             generated.Contains(
-                "public Task<Responce<float>> ReadAsync(CancellationToken cancellationToken = default) => " +
-                "_owner.ReadFloatByTagAsync(\"MotorSpeed\", cancellationToken);"))
+                "public Task<Responce<float>> ReadAsync(CancellationToken cancellationToken = default) => "
+                + "_owner.ReadFloatByTagAsync(\"MotorSpeed\", cancellationToken);"))
             .IsTrue();
         await Assert.That(
             generated.Contains(
-                "public Task<Responce> WriteAsync(float value, CancellationToken cancellationToken = default) => " +
-                "_owner.WriteFloatByTagAsync(\"MotorSpeed\", value, cancellationToken);"))
+                "public Task<Responce> WriteAsync(float value, CancellationToken cancellationToken = default) => "
+                + "_owner.WriteFloatByTagAsync(\"MotorSpeed\", value, cancellationToken);"))
             .IsTrue();
         await Assert.That(
             generated.Contains(
-                "public IObservable<MitsubishiReactiveValue<float>> Observe(TimeSpan pollInterval, " +
-                "TimeSpan? minimumUpdateSpacing = null) => _owner.ObserveReactiveTag(" +
-                "new LogicalTagKey<float>(\"MotorSpeed\"), pollInterval, minimumUpdateSpacing);"))
+                "public IObservable<MitsubishiReactiveValue<float>> Observe(TimeSpan pollInterval, "
+                + "TimeSpan? minimumUpdateSpacing = null) => _owner.ObserveReactiveTag("
+                + "new LogicalTagKey<float>(\"MotorSpeed\"), pollInterval, minimumUpdateSpacing);"))
             .IsTrue();
         await Assert.That(generated.Contains("public ModeTag Mode => new(_owner);")).IsTrue();
         await Assert.That(
             generated.Contains(
-                "public Task<Responce<ushort>> ReadAsync(CancellationToken cancellationToken = default) => " +
-                "_owner.ReadUInt16ByTagAsync(\"Mode\", cancellationToken);"))
+                "public Task<Responce<ushort>> ReadAsync(CancellationToken cancellationToken = default) => "
+                + "_owner.ReadUInt16ByTagAsync(\"Mode\", cancellationToken);"))
             .IsTrue();
         await Assert.That(
             generated.Contains(
-                "public Task<Responce> WriteAsync(ushort value, CancellationToken cancellationToken = default) => " +
-                "_owner.WriteUInt16ByTagAsync(\"Mode\", value, cancellationToken);"))
+                "public Task<Responce> WriteAsync(ushort value, CancellationToken cancellationToken = default) => "
+                + "_owner.WriteUInt16ByTagAsync(\"Mode\", value, cancellationToken);"))
             .IsTrue();
     }
 
@@ -147,8 +148,8 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <summary>Creates source containing only a schema marker.</summary>
     /// <param name="schema">The serialized tag schema.</param>
     /// <returns>The source text.</returns>
-    private static string CreateSchemaMarkerSource(string schema)
-        => $$"""
+    private static string CreateSchemaMarkerSource(string schema) =>
+        $$"""
         using IoT.Driver.MitsubishiRx;
 
         /// <summary>Provides the SchemaMarker type.</summary>
@@ -159,8 +160,8 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <summary>Creates source that exercises the generated extension surface.</summary>
     /// <param name="schema">The serialized tag schema.</param>
     /// <returns>The source text.</returns>
-    private static string CreateGeneratedExtensionUsageSource(string schema)
-        => $$"""
+    private static string CreateGeneratedExtensionUsageSource(string schema) =>
+        $$"""
         using System;
         using System.Threading.Tasks;
         using IoT.Driver.MitsubishiRx;
@@ -198,6 +199,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Throws when generator compilation produced errors.</summary>
     /// <param name="diagnostics">The generator diagnostics.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static void ThrowIfGeneratorErrors(IReadOnlyList<Diagnostic> diagnostics)
     {
         var errors = GetErrorDiagnostics(diagnostics);
@@ -230,7 +232,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <returns>A task that completes after the file is written.</returns>
     private static Task WriteConsumerProjectFileAsync(string consumerProjectPath, string version)
     {
-        string targetFramework = GetCurrentTargetFramework();
+        var targetFramework = GetCurrentTargetFramework();
         return File.WriteAllTextAsync(
             consumerProjectPath,
             $$"""
@@ -252,8 +254,9 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <summary>Writes the generated-client consumer source file.</summary>
     /// <param name="programPath">The consumer source path.</param>
     /// <returns>A task that completes after the file is written.</returns>
-    private static Task WriteConsumerProgramFileAsync(string programPath)
-        => File.WriteAllTextAsync(
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Task WriteConsumerProgramFileAsync(string programPath) =>
+        File.WriteAllTextAsync(
             programPath,
             """
             using System.Threading.Tasks;
@@ -287,6 +290,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <summary>Executes the RunGenerator operation.</summary>
     /// <param name="source">The source parameter.</param>
     /// <returns>The RunGenerator operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>string.IsNullOrWhiteSpace(result.Generated)</c>.</exception>
     private static string RunGenerator(string source)
     {
         var result = RunGeneratorCompilation(source);
@@ -308,7 +312,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
         var syntaxTree = CSharpSyntaxTree.ParseText(source);
         var generatorAssembly = typeof(MitsubishiTagClientGenerator).Assembly;
         var references = new List<MetadataReference>();
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
             if (!assembly.IsDynamic && !string.IsNullOrWhiteSpace(assembly.Location))
             {
@@ -337,9 +341,9 @@ internal sealed partial class MitsubishiGeneratedClientTests
         var runResult = driver.GetRunResult();
 
         var generatedSources = new List<string>();
-        foreach (GeneratorRunResult generatorResult in runResult.Results)
+        foreach (var generatorResult in runResult.Results)
         {
-            foreach (GeneratedSourceResult generatedSource in generatorResult.GeneratedSources)
+            foreach (var generatedSource in generatorResult.GeneratedSources)
             {
                 generatedSources.Add(generatedSource.SourceText.ToString());
             }
@@ -361,7 +365,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <param name="assemblyLocation">The assemblyLocation parameter.</param>
     private static void AddReference(List<MetadataReference> references, string assemblyLocation)
     {
-        foreach (MetadataReference metadataReference in references)
+        foreach (var metadataReference in references)
         {
             if (metadataReference is PortableExecutableReference reference
                 && string.Equals(reference.FilePath, assemblyLocation, StringComparison.OrdinalIgnoreCase))
@@ -376,20 +380,22 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <summary>Executes the ToLiteral operation.</summary>
     /// <param name="value">The value parameter.</param>
     /// <returns>The ToLiteral operation result.</returns>
-    private static string ToLiteral(string value)
-        => SymbolDisplay.FormatLiteral(value, quote: true);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string ToLiteral(string value) =>
+        SymbolDisplay.FormatLiteral(value, quote: true);
 
     /// <summary>Executes the CreateTemporaryDirectory operation.</summary>
     /// <returns>The CreateTemporaryDirectory operation result.</returns>
     private static string CreateTemporaryDirectory()
     {
-        string directory = Path.Combine(Path.GetTempPath(), $"mitsubishirx-generated-{Guid.NewGuid():N}");
+        var directory = Path.Combine(Path.GetTempPath(), $"mitsubishirx-generated-{Guid.NewGuid():N}");
         _ = Directory.CreateDirectory(directory);
         return directory;
     }
 
     /// <summary>Executes the GetRepositoryRoot operation.</summary>
     /// <returns>The GetRepositoryRoot operation result.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string GetRepositoryRoot()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);
@@ -409,6 +415,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the PackMitsubishiRxPackageAsync operation.</summary>
     /// <returns>The PackMitsubishiRxPackageAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_cachedPackedPackagePath</c> is <see langword="null"/>.</exception>
     private static async Task<string> PackMitsubishiRxPackageAsync()
     {
         if (HasValidPackageCache())
@@ -424,9 +431,9 @@ internal sealed partial class MitsubishiGeneratedClientTests
                 return _cachedPackedPackagePath!;
             }
 
-            string repoRoot = GetRepositoryRoot();
-            string outputDirectory = CreateTemporaryDirectory();
-            string targetFramework = GetCurrentTargetFramework();
+            var repoRoot = GetRepositoryRoot();
+            var outputDirectory = CreateTemporaryDirectory();
+            var targetFramework = GetCurrentTargetFramework();
             await PackMitsubishiPackagesAsync(repoRoot, outputDirectory, targetFramework).ConfigureAwait(false);
             _cachedPackedPackagePath = FindRuntimePackage(outputDirectory);
             _cachedPackedGeneratorPackagePath = FindPackage(outputDirectory, GeneratorPackageId);
@@ -458,7 +465,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
         string outputDirectory,
         string targetFramework)
     {
-        string sourceRoot = Path.Combine(repoRoot, "src");
+        var sourceRoot = Path.Combine(repoRoot, "src");
         await PackProjectAsync(
             Path.Combine(sourceRoot, "CP.IoT.Core", "CP.IoT.Core.csproj"),
             outputDirectory,
@@ -486,7 +493,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <returns>The runtime package path, or <see langword="null"/> when absent.</returns>
     private static string? FindRuntimePackage(string outputDirectory)
     {
-        foreach (string packagePath in Directory.GetFiles(
+        foreach (var packagePath in Directory.GetFiles(
             outputDirectory,
             $"{RuntimePackageId}.*.nupkg",
             SearchOption.TopDirectoryOnly))
@@ -509,7 +516,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <returns>The package path, or <see langword="null"/> when absent.</returns>
     private static string? FindPackage(string outputDirectory, string packageId)
     {
-        foreach (string packagePath in Directory.GetFiles(
+        foreach (var packagePath in Directory.GetFiles(
             outputDirectory,
             $"{packageId}.*.nupkg",
             SearchOption.TopDirectoryOnly))
@@ -529,19 +536,20 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <param name="workingDirectory">The pack working directory.</param>
     /// <param name="targetFramework">The target framework to include.</param>
     /// <returns>A task that completes when the dependency package has been created.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>restore.ExitCode != 0</c>.</exception>
     private static async Task PackProjectAsync(
         string projectPath,
         string outputDirectory,
         string workingDirectory,
         string targetFramework)
     {
-        string projectName = Path.GetFileNameWithoutExtension(projectPath);
-        string intermediateDirectory = Path.Combine(
+        var projectName = Path.GetFileNameWithoutExtension(projectPath);
+        var intermediateDirectory = Path.Combine(
             outputDirectory,
             "obj",
             $"{projectName}-{targetFramework}");
         _ = Directory.CreateDirectory(intermediateDirectory);
-        string projectExtensionsPath = intermediateDirectory + Path.DirectorySeparatorChar;
+        var projectExtensionsPath = intermediateDirectory + Path.DirectorySeparatorChar;
         string[] targetProperties =
         [
             $"/p:TargetFramework={targetFramework}",
@@ -590,10 +598,11 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Gets the target framework that produced the active test assembly.</summary>
     /// <returns>The SDK target framework moniker used by the active test assembly.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>AppContext.TargetFrameworkName</c> is <see langword="null"/>.</exception>
     private static string GetCurrentTargetFramework()
     {
         const string FrameworkNamePrefix = ".NETCoreApp,Version=v";
-        string frameworkName = AppContext.TargetFrameworkName
+        var frameworkName = AppContext.TargetFrameworkName
             ?? throw new InvalidOperationException("The active test target framework is unavailable.");
 
         if (!frameworkName.StartsWith(FrameworkNamePrefix, StringComparison.Ordinal))
@@ -610,6 +619,8 @@ internal sealed partial class MitsubishiGeneratedClientTests
     /// <param name="workingDirectory">The workingDirectory parameter.</param>
     /// <param name="extraArguments">The extraArguments parameter.</param>
     /// <returns>The RunDotNetAsync operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>Process.Start(startInfo)</c> is <see langword="null"/>.</exception>
+    /// <exception cref="TimeoutException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static async Task<(int ExitCode, string Output)> RunDotNetAsync(
         string command,
         string projectPath,
@@ -629,7 +640,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
         startInfo.ArgumentList.Add(command);
         startInfo.ArgumentList.Add(projectPath);
         startInfo.ArgumentList.Add("--disable-build-servers");
-        foreach (string argument in extraArguments)
+        foreach (var argument in extraArguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
@@ -637,14 +648,14 @@ internal sealed partial class MitsubishiGeneratedClientTests
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start dotnet process.");
 
-        Task<string> standardOutputTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> standardErrorTask = process.StandardError.ReadToEndAsync();
+        var standardOutputTask = process.StandardOutput.ReadToEndAsync();
+        var standardErrorTask = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(DotNetCommandTimeout);
         int exitCode;
         try
         {
 #if NET11_0_OR_GREATER
-            ProcessExitStatus status = await process.WaitForExitStatusAsync(timeout.Token).ConfigureAwait(false);
+            var status = await process.WaitForExitStatusAsync(timeout.Token).ConfigureAwait(false);
             if (status.Signal is not null)
             {
                 throw new InvalidOperationException($"dotnet {command} was terminated by signal {status.Signal}.");
@@ -664,32 +675,33 @@ internal sealed partial class MitsubishiGeneratedClientTests
                 await process.WaitForExitAsync().ConfigureAwait(false);
             }
 
-            string timedOutStandardOutput = await standardOutputTask.ConfigureAwait(false);
-            string timedOutStandardError = await standardErrorTask.ConfigureAwait(false);
+            var timedOutStandardOutput = await standardOutputTask.ConfigureAwait(false);
+            var timedOutStandardError = await standardErrorTask.ConfigureAwait(false);
             throw new TimeoutException(
-                $"dotnet {command} exceeded {DotNetCommandTimeout}.{Environment.NewLine}" +
-                timedOutStandardOutput +
-                Environment.NewLine +
-                timedOutStandardError,
+                $"dotnet {command} exceeded {DotNetCommandTimeout}.{Environment.NewLine}"
+                + timedOutStandardOutput
+                + Environment.NewLine
+                + timedOutStandardError,
                 ex);
         }
 
-        string standardOutput = await standardOutputTask.ConfigureAwait(false);
-        string standardError = await standardErrorTask.ConfigureAwait(false);
+        var standardOutput = await standardOutputTask.ConfigureAwait(false);
+        var standardError = await standardErrorTask.ConfigureAwait(false);
         return (exitCode, standardOutput + Environment.NewLine + standardError);
     }
 
     /// <summary>Gets the .NET host that loaded the current test process.</summary>
     /// <returns>The absolute path to the current .NET host.</returns>
+    /// <exception cref="FileNotFoundException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string GetCurrentDotNetHostPath()
     {
-        string? hostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        var hostPath = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
         if (!string.IsNullOrWhiteSpace(hostPath) && File.Exists(hostPath))
         {
             return hostPath;
         }
 
-        string? processPath = Environment.ProcessPath;
+        var processPath = Environment.ProcessPath;
         if (!string.IsNullOrWhiteSpace(processPath)
             && string.Equals(
                 Path.GetFileNameWithoutExtension(processPath),
@@ -700,7 +712,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
         }
 
         var runtimeDirectory = new DirectoryInfo(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory());
-        string? runtimeHostPath = runtimeDirectory.Parent?.Parent?.Parent is DirectoryInfo dotnetRoot
+        var runtimeHostPath = runtimeDirectory.Parent?.Parent?.Parent is DirectoryInfo dotnetRoot
             ? Path.Combine(dotnetRoot.FullName, "dotnet.exe")
             : null;
         if (!string.IsNullOrWhiteSpace(runtimeHostPath) && File.Exists(runtimeHostPath))
@@ -713,6 +725,7 @@ internal sealed partial class MitsubishiGeneratedClientTests
 
     /// <summary>Executes the TryDeleteDirectory operation.</summary>
     /// <param name="path">The path parameter.</param>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static void TryDeleteDirectory(string path)
     {
         try

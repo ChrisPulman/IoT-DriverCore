@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// <remarks>Use this class to track and analyze the performance of tag-related operations, such as reads and
 /// writes, over time. The metrics provided can help identify bottlenecks, monitor reliability, and optimize system
 /// performance. All properties are intended to be updated as new operation data becomes available.</remarks>
+[System.Diagnostics.DebuggerDisplay("TagPerformanceMetrics: {TagName}")]
 public class TagPerformanceMetrics
 {
     /// <summary>Gets or sets the tag name.</summary>

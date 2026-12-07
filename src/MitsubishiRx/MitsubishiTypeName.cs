@@ -15,4 +15,5 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiTypeName record.</summary>
 /// <param name="ModelName">The ModelName parameter.</param>
 /// <param name="ModelCode">The ModelCode parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTypeName: {ToString(),nq}")]
 public sealed record MitsubishiTypeName(string ModelName, ushort ModelCode);

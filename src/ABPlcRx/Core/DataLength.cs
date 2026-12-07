@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVELIST_REACTIVE
 namespace IoT.Driver.ABPlcRx.Reactive;
 #else
@@ -106,5 +108,6 @@ internal static class DataLength
     /// <returns>
     ///   <c>true</c> if [is native type] [the specified type]; otherwise, <c>false</c>.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsNativeType(Type type) => NativeTypes.ContainsKey(type);
 }

@@ -17,6 +17,7 @@ namespace IoT.Driver.ModbusRx;
 #endif
 
 /// <summary>Provides deterministic work counters for event-driven Modbus server observation.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusObservationMetrics: {WriteNotifications}")]
 public sealed class ModbusObservationMetrics
 {
     /// <summary>Stores accepted write notifications.</summary>

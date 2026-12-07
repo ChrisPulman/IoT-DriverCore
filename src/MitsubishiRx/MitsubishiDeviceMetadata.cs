@@ -18,6 +18,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="AsciiCode">The AsciiCode parameter.</param>
 /// <param name="Kind">The Kind parameter.</param>
 /// <param name="NumberFormat">The NumberFormat parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiDeviceMetadata: {ToString(),nq}")]
 public sealed record MitsubishiDeviceMetadata(
     string Symbol,
     ushort BinaryCode,
@@ -28,6 +29,7 @@ public sealed record MitsubishiDeviceMetadata(
     /// <summary>Executes the GetRadix operation.</summary>
     /// <param name="addressNotation">The addressNotation parameter.</param>
     /// <returns>The GetRadix operation result.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     public int GetRadix(XyAddressNotation addressNotation) =>
         NumberFormat switch
         {

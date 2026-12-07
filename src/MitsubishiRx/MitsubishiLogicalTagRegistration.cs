@@ -23,6 +23,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="Metadata">The driver-specific metadata.</param>
 /// <param name="AccessMode">The tag access mode.</param>
 /// <param name="ScanInterval">The optional scan interval.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiLogicalTagRegistration: {ToString(),nq}")]
 public sealed record MitsubishiLogicalTagRegistration(
     string Name,
     string Address,
@@ -42,13 +43,6 @@ public sealed record MitsubishiLogicalTagRegistration(
         var metadata = Metadata;
         var accessMode = AccessMode;
         var scanInterval = ScanInterval;
-        return new(Name, Address, DataType, new LogicalTagOptions
-        {
-            GroupName = groupName,
-            Description = description,
-            Metadata = metadata,
-            AccessMode = accessMode,
-            ScanInterval = scanInterval,
-        });
+        return new(Name, Address, DataType, new LogicalTagOptions { GroupName = groupName, Description = description, Metadata = metadata, AccessMode = accessMode, ScanInterval = scanInterval, });
     }
 }

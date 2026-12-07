@@ -46,6 +46,9 @@ internal static class OmronPLCConnectionMetadata
     /// <summary>Validates the remote host.</summary>
     /// <param name="remoteHost">The remote host.</param>
     /// <returns>The validated remote host.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>remoteHost</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The operation reports ArgumentException.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     internal static string ValidateRemoteHost(string remoteHost)
     {
         var host = remoteHost ?? throw new ArgumentNullException(nameof(remoteHost), "The Remote Host cannot be Null");
@@ -57,6 +60,7 @@ internal static class OmronPLCConnectionMetadata
     /// <summary>Validates the network port.</summary>
     /// <param name="connectionMethod">The connection method.</param>
     /// <param name="port">The network port.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     internal static void ValidatePort(ConnectionMethod connectionMethod, int port)
     {
         if (connectionMethod == ConnectionMethod.Serial || port > 0)
@@ -85,6 +89,7 @@ internal static class OmronPLCConnectionMetadata
 
     /// <summary>Throws when the local node identifier is reserved.</summary>
     /// <param name="localNodeId">The local node identifier.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     private static void ThrowIfReservedLocalNode(byte localNodeId)
     {
         switch (localNodeId)
@@ -99,6 +104,7 @@ internal static class OmronPLCConnectionMetadata
     /// <summary>Throws when the remote node identifier is reserved.</summary>
     /// <param name="remoteNodeId">The remote node identifier.</param>
     /// <param name="connectionMethod">The connection method.</param>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside its supported range.</exception>
     private static void ThrowIfReservedRemoteNode(byte remoteNodeId, ConnectionMethod connectionMethod)
     {
         switch (remoteNodeId)
@@ -115,6 +121,7 @@ internal static class OmronPLCConnectionMetadata
     /// <summary>Throws when local and remote node identifiers match.</summary>
     /// <param name="localNodeId">The local node identifier.</param>
     /// <param name="remoteNodeId">The remote node identifier.</param>
+    /// <exception cref="ArgumentException">The operation reports ArgumentException.</exception>
     private static void ThrowIfSameNode(byte localNodeId, byte remoteNodeId)
     {
         if (remoteNodeId != localNodeId)
@@ -129,7 +136,7 @@ internal static class OmronPLCConnectionMetadata
     /// <param name="controllerModel">The controller model string.</param>
     /// <returns>A value indicating whether the model is in the N-series family.</returns>
     private static bool IsNSeriesController(string controllerModel) =>
-        controllerModel.StartsWith("NJ", StringComparison.Ordinal) ||
-        controllerModel.StartsWith("NX", StringComparison.Ordinal) ||
-        controllerModel.StartsWith("NY", StringComparison.Ordinal);
+        controllerModel.StartsWith("NJ", StringComparison.Ordinal)
+        || controllerModel.StartsWith("NX", StringComparison.Ordinal)
+        || controllerModel.StartsWith("NY", StringComparison.Ordinal);
 }

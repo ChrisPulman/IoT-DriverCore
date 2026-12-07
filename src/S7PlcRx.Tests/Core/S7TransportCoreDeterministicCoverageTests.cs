@@ -6,7 +6,8 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
-using System.Reflection;
+
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Core;
 using IoT.Driver.S7PlcRx.Enterprise;
 using IoT.Driver.S7PlcRx.Enums;
@@ -20,9 +21,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
 {
     /// <summary>Defines the number of samples needed to roll a metrics queue.</summary>
     private const int RollingSampleCount = 101;
-
-    /// <summary>Defines the maximum number of retained timing samples.</summary>
-    private const int RetainedSampleCount = 100;
 
     /// <summary>Defines the multiplier applied to receive timing samples.</summary>
     private const long ReceiveTimingMultiplier = 2;
@@ -174,9 +172,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
     /// <summary>Defines the reflected socket-exception subject field name.</summary>
     private const string SocketExceptionSubjectFieldName = "_socketExceptionSubject";
 
-    /// <summary>Defines the reflected signal notification method name.</summary>
-    private const string OnNextMethodName = "OnNext";
-
     /// <summary>Defines the reflected restart method name.</summary>
     private const string RestartConnectionMethodName = "RestartConnection";
 
@@ -246,12 +241,8 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         var first = new S7PlcRxAsyncExtensionsTests.TestPlc();
         var second = new S7PlcRxAsyncExtensionsTests.TestPlc();
         var excess = new S7PlcRxAsyncExtensionsTests.TestPlc();
-        var config = new ConnectionPoolConfig
-        {
-            MaxConnections = PoolConnectionCount,
-            EnableConnectionReuse = true,
-        };
-        using var pool = new ConnectionPool([first, second, excess], config);
+        var config = new ConnectionPoolConfig { MaxConnections = PoolConnectionCount, EnableConnectionReuse = true, };
+        var pool = new ConnectionPool([first, second, excess], config);
 
         var selectedFirst = pool.Connection;
         var selectedSecond = pool.Connection;
@@ -285,11 +276,7 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
     {
         var first = new S7PlcRxAsyncExtensionsTests.TestPlc();
         var second = new S7PlcRxAsyncExtensionsTests.TestPlc();
-        var config = new ConnectionPoolConfig
-        {
-            MaxConnections = PoolConnectionCount,
-            EnableConnectionReuse = false,
-        };
+        var config = new ConnectionPoolConfig { MaxConnections = PoolConnectionCount, EnableConnectionReuse = false, };
         using var pool = new ConnectionPool([first, second], config);
 
         await TUnitAssert.That(ReferenceEquals(pool.Connection, first)).IsTrue();
@@ -301,27 +288,11 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
     [Test]
     public async Task ConnectionPoolConfiguredConstructionAndFallbackAreDeterministicAsync()
     {
-        var config = new ConnectionPoolConfig
-        {
-            MaxConnections = 1,
-            EnableConnectionReuse = false,
-        };
+        var config = new ConnectionPoolConfig { MaxConnections = 1, EnableConnectionReuse = false, };
         var connectionConfigs = new[]
         {
-            new PlcConnectionConfig
-            {
-                PLCType = CpuType.S71500,
-                IPAddress = IPAddress.Loopback.ToString(),
-                Rack = RackNumber,
-                Slot = SlotNumber,
-            },
-            new PlcConnectionConfig
-            {
-                PLCType = CpuType.S7300,
-                IPAddress = IPAddress.Loopback.ToString(),
-                Rack = RackNumber,
-                Slot = SlotNumber,
-            },
+            new PlcConnectionConfig { PLCType = CpuType.S71500, IPAddress = IPAddress.Loopback.ToString(), Rack = RackNumber, Slot = SlotNumber, },
+            new PlcConnectionConfig { PLCType = CpuType.S7300, IPAddress = IPAddress.Loopback.ToString(), Rack = RackNumber, Slot = SlotNumber, },
         };
 
         using var configured = new ConnectionPool(connectionConfigs, config);
@@ -658,18 +629,18 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         var singleByteBuffer = new byte[1];
         await TUnitAssert.That(transport.Receive(tag, singleByteBuffer, singleByteBuffer.Length)).IsEqualTo(-1);
         SetPrivateField(transport, InitCompleteFieldName, true);
-        InvokePrivate(transport, "ReportMetrics", []);
+        InvokePrivate(transport, "ReportMetrics");
         GetPrivateField<IDisposable>(transport, "_metricsSubject").Dispose();
-        InvokePrivate(transport, "ReportMetrics", []);
+        InvokePrivate(transport, "ReportMetrics");
         socket.Dispose();
         await TUnitAssert.That(
-            InvokePrivate<bool>(transport, "PerformLightweightConnectionCheck", [])).IsFalse();
+            InvokePrivate<bool>(transport, "PerformLightweightConnectionCheck")).IsFalse();
         SetPrivateField<Socket?>(transport, "_socket", null);
         await TUnitAssert.That(
-            InvokePrivate<bool>(transport, "CheckConnectionStatusOptimized", [])).IsFalse();
+            InvokePrivate<bool>(transport, "CheckConnectionStatusOptimized")).IsFalse();
         SetPrivateField(transport, "_disposable", CreateThrowingDisposable());
         ((IDisposable)transport).Dispose();
-        InvokePrivate(transport, RestartConnectionMethodName, []);
+        InvokePrivate(transport, RestartConnectionMethodName);
         await Task.Delay(RestartTaskStartDelay);
 
         using var restartSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -680,8 +651,8 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             SlotNumber,
             restartSocket,
             TimeProvider.System);
-        InvokePrivate(restartTransport, RestartConnectionMethodName, []);
-        InvokePrivate(restartTransport, RestartConnectionMethodName, []);
+        InvokePrivate(restartTransport, RestartConnectionMethodName);
+        InvokePrivate(restartTransport, RestartConnectionMethodName);
         await Task.Delay(RestartTaskCompletionDelay);
 
         using var throwingSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -693,7 +664,7 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             throwingSocket,
             TimeProvider.System);
         SetPrivateField(throwingTransport, "_disposable", CreateThrowingDisposable());
-        InvokePrivate(throwingTransport, RestartConnectionMethodName, []);
+        InvokePrivate(throwingTransport, RestartConnectionMethodName);
         await Task.Delay(RestartTaskCompletionDelay);
     }
 
@@ -720,8 +691,8 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         using (primary.Connect.Subscribe(static _ => { }, static _ => { }))
         {
             var subject = GetPrivateField<object>(primary, SocketExceptionSubjectFieldName);
-            InvokeObjectMethod(subject, OnNextMethodName, null);
-            InvokeObjectMethod(subject, OnNextMethodName, new S7Exception("scripted"));
+            InvokeObjectMethod(subject, null);
+            InvokeObjectMethod(subject, new S7Exception("scripted"));
         }
 
         using var recoveredSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
@@ -736,8 +707,8 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         using (recovered.Connect.Subscribe(static _ => { }, static _ => { }))
         {
             var replacement = GetPrivateField<object>(recovered, SocketExceptionSubjectFieldName);
-            InvokeObjectMethod(replacement, OnNextMethodName, null);
-            InvokeObjectMethod(replacement, OnNextMethodName, new S7Exception("recovered"));
+            InvokeObjectMethod(replacement, null);
+            InvokeObjectMethod(replacement, new S7Exception("recovered"));
         }
     }
 
@@ -756,20 +727,20 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
 
         SetPrivateField(hysteresis, InitCompleteFieldName, false);
         await TUnitAssert.That(
-            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName, [])).IsFalse();
+            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName)).IsFalse();
         await TUnitAssert.That(
             GetPrivateField<int>(hysteresis, ConsecutiveConnectionFailuresFieldName)).IsEqualTo(0);
 
         SetPrivateField(hysteresis, InitCompleteFieldName, true);
         SetPrivateField<bool?>(hysteresis, IsConnectedFieldName, true);
         await TUnitAssert.That(
-            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName, [])).IsTrue();
+            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName)).IsTrue();
         await TUnitAssert.That(
-            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName, [])).IsTrue();
+            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName)).IsTrue();
 
         SetPrivateField(hysteresis, DisposedValueFieldName, true);
         await TUnitAssert.That(
-            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName, [])).IsFalse();
+            InvokePrivate<bool>(hysteresis, EvaluateConnectionStateMethodName)).IsFalse();
         await TUnitAssert.That(
             GetPrivateField<int>(hysteresis, ConsecutiveConnectionFailuresFieldName)).IsEqualTo(ConnectionFailureThreshold);
     }
@@ -794,7 +765,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             await InvokePrivateTaskAsync(
                 transport,
                 "ProbeAvailabilityAndNotifyAsync",
-                [typeof(IObserver<bool>)],
                 observations);
         }
 
@@ -803,7 +773,7 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         SetPrivateField(transport, InitCompleteFieldName, true);
         SetPrivateField<bool?>(transport, IsConnectedFieldName, true);
         await TUnitAssert.That(
-            InvokePrivate<bool>(transport, EvaluateConnectionStateMethodName, [])).IsTrue();
+            InvokePrivate<bool>(transport, EvaluateConnectionStateMethodName)).IsTrue();
     }
 
     /// <summary>Verifies availability observer failure and negotiated-PDU guards.</summary>
@@ -825,7 +795,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         await InvokePrivateTaskAsync(
             transport,
             "ObserveAvailabilityAsync",
-            [typeof(IObserver<bool>)],
             observer);
         await TUnitAssert.That(observer.Errors.Count).IsEqualTo(1);
 
@@ -833,7 +802,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         InvokePrivate(
             transport,
             "UpdateNegotiatedPduLength",
-            [typeof(byte[]), typeof(int)],
             new byte[CommunicationSetupResponseLength - 1],
             CommunicationSetupResponseLength - 1);
         var invalidPdu = new byte[CommunicationSetupResponseLength];
@@ -843,7 +811,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         InvokePrivate(
             transport,
             "UpdateNegotiatedPduLength",
-            [typeof(byte[]), typeof(int)],
             invalidPdu,
             invalidPdu.Length);
         await TUnitAssert.That(transport.DataReadLength).IsEqualTo(originalPduLength);
@@ -868,11 +835,11 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             port);
         var acceptTask = Task.Run(() => listener.AcceptSocket());
         await TUnitAssert.That(
-            await InvokePrivateTaskAsync<bool>(transport, "CheckPortAvailabilityAsync", [])).IsTrue();
+            await InvokePrivateTaskAsync<bool>(transport, "CheckPortAvailabilityAsync")).IsTrue();
         using var accepted = await acceptTask;
         listener.Stop();
         await TUnitAssert.That(
-            await InvokePrivateTaskAsync<bool>(transport, "CheckPortAvailabilityAsync", [])).IsFalse();
+            await InvokePrivateTaskAsync<bool>(transport, "CheckPortAvailabilityAsync")).IsFalse();
     }
 
     /// <summary>Verifies initialization tries and rejects every TSAP profile.</summary>
@@ -896,8 +863,7 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
 
         var initialized = await InvokePrivateTaskAsync<bool>(
             transport,
-            InitializeConnectionMethodName,
-            []);
+            InitializeConnectionMethodName);
 
         await TUnitAssert.That(initialized).IsFalse();
         await responder;
@@ -938,10 +904,9 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         await TUnitAssert.That(
             await InvokePrivateTaskAsync<bool>(
                 initializedTransport,
-                InitializeConnectionMethodName,
-                [])).IsTrue();
+                InitializeConnectionMethodName)).IsTrue();
 
-        using var disposedSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        var disposedSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         using var disposedTransport = new S7SocketRx(
             IPAddress.Loopback.ToString(),
             CpuType.S71500,
@@ -953,25 +918,16 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         await TUnitAssert.That(
             await InvokePrivateTaskAsync<bool>(
                 disposedTransport,
-                InitializeConnectionMethodName,
-                [])).IsFalse();
+                InitializeConnectionMethodName)).IsFalse();
         SetPrivateField(disposedTransport, DisposedValueFieldName, false);
 
         disposedSocket.Dispose();
         var profile = GetPrivateTsapProfile("PG");
 #if NETFRAMEWORK
         const string handshakeMethodName = "PerformOptimizedHandshakeNetStandardAsync";
-        var handshakeParameterTypes = new[] { typeof(Socket), typeof(byte[]), profile.GetType() };
         object?[] handshakeArguments = [disposedSocket, new byte[HandshakeReceiveBufferLength], profile];
 #else
         const string handshakeMethodName = "PerformOptimizedHandshakeModernAsync";
-        var handshakeParameterTypes = new[]
-        {
-            typeof(Socket),
-            typeof(byte[]),
-            profile.GetType(),
-            typeof(CancellationToken),
-        };
         object?[] handshakeArguments =
         [
             disposedSocket,
@@ -984,389 +940,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             await InvokePrivateTaskAsync<bool>(
                 disposedTransport,
                 handshakeMethodName,
-                handshakeParameterTypes,
                 handshakeArguments)).IsFalse();
-    }
-
-    /// <summary>Invokes a private transport method.</summary>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="parameterTypes">The method parameter types.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    private static void InvokePrivate(
-        S7SocketRx transport,
-        string methodName,
-        Type[] parameterTypes,
-        params object?[] arguments) =>
-        _ = GetPrivateMethod(methodName, parameterTypes).Invoke(transport, arguments);
-
-    /// <summary>Invokes a private transport method and returns its value.</summary>
-    /// <typeparam name="T">The return type.</typeparam>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="parameterTypes">The method parameter types.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The returned value.</returns>
-    private static T InvokePrivate<T>(
-        S7SocketRx transport,
-        string methodName,
-        Type[] parameterTypes,
-        params object?[] arguments) =>
-        (T)(GetPrivateMethod(methodName, parameterTypes).Invoke(transport, arguments) ??
-            throw new InvalidOperationException($"{methodName} returned null."));
-
-    /// <summary>Invokes a private asynchronous transport method.</summary>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="parameterTypes">The method parameter types.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The invoked task.</returns>
-    private static Task InvokePrivateTaskAsync(
-        S7SocketRx transport,
-        string methodName,
-        Type[] parameterTypes,
-        params object?[] arguments) =>
-        (Task)(GetPrivateMethod(methodName, parameterTypes).Invoke(transport, arguments) ??
-            throw new InvalidOperationException($"{methodName} returned null."));
-
-    /// <summary>Invokes a private asynchronous transport method and returns its result.</summary>
-    /// <typeparam name="T">The task result type.</typeparam>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="methodName">The private method name.</param>
-    /// <param name="parameterTypes">The method parameter types.</param>
-    /// <param name="arguments">The invocation arguments.</param>
-    /// <returns>The invoked task.</returns>
-    private static Task<T> InvokePrivateTaskAsync<T>(
-        S7SocketRx transport,
-        string methodName,
-        Type[] parameterTypes,
-        params object?[] arguments) =>
-        (Task<T>)(GetPrivateMethod(methodName, parameterTypes).Invoke(transport, arguments) ??
-            throw new InvalidOperationException($"{methodName} returned null."));
-
-    /// <summary>Gets an exact private transport method.</summary>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="parameterTypes">The method parameter types.</param>
-    /// <returns>The reflected method.</returns>
-    private static MethodInfo GetPrivateMethod(string methodName, Type[] parameterTypes) =>
-        typeof(S7SocketRx).GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            null,
-            parameterTypes,
-            null) ??
-        throw new InvalidOperationException($"{methodName} was not found.");
-
-    /// <summary>Gets a private field from a transport.</summary>
-    /// <typeparam name="T">The field value type.</typeparam>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="fieldName">The private field name.</param>
-    /// <returns>The field value.</returns>
-    private static T GetPrivateField<T>(S7SocketRx transport, string fieldName) =>
-        (T)(typeof(S7SocketRx).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(transport) ??
-            throw new InvalidOperationException($"{fieldName} was not found."));
-
-    /// <summary>Sets a private transport field.</summary>
-    /// <typeparam name="T">The field value type.</typeparam>
-    /// <param name="transport">The transport instance.</param>
-    /// <param name="fieldName">The private field name.</param>
-    /// <param name="value">The value to assign.</param>
-    private static void SetPrivateField<T>(S7SocketRx transport, string fieldName, T value)
-    {
-        var field = typeof(S7SocketRx).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException($"{fieldName} was not found.");
-        field.SetValue(transport, value);
-    }
-
-    /// <summary>Invokes a single-argument method on an opaque reflected object.</summary>
-    /// <param name="instance">The target object.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="argument">The method argument.</param>
-    private static void InvokeObjectMethod(object instance, string methodName, object? argument)
-    {
-        var method = instance.GetType().GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException($"{methodName} was not found.");
-        _ = method.Invoke(instance, [argument]);
-    }
-
-    /// <summary>Gets one private TSAP profile.</summary>
-    /// <param name="profileName">The profile property name.</param>
-    /// <returns>The boxed profile.</returns>
-    private static object GetPrivateTsapProfile(string profileName)
-    {
-        var profileType = typeof(S7SocketRx).GetNestedType("TsapProfile", BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("TsapProfile was not found.");
-        return profileType.GetProperty(profileName, BindingFlags.Public | BindingFlags.Static)?.GetValue(null) ??
-            throw new InvalidOperationException($"{profileName} was not found.");
-    }
-
-    /// <summary>Sends one frame and invokes the private modern TPKT receiver.</summary>
-    /// <param name="frame">The frame bytes.</param>
-    /// <param name="expectedMinimum">The expected minimum packet length.</param>
-    /// <returns>The private receive result.</returns>
-    private static async Task<int> ReceivePrivateTpktAsync(byte[] frame, int expectedMinimum)
-    {
-        var (transportSocket, peerSocket) = await CreateConnectedSocketPairAsync();
-#if NETFRAMEWORK
-        const string receiveMethodName = "ReceiveTpktExactNetStandardAsync";
-        var receiveParameterTypes = new[] { typeof(Socket), typeof(byte[]), typeof(int) };
-        object?[] receiveArguments = [transportSocket, new byte[HandshakeReceiveBufferLength], expectedMinimum];
-#else
-        const string receiveMethodName = "ReceiveTpktExactModernAsync";
-        var receiveParameterTypes = new[]
-        {
-            typeof(Socket),
-            typeof(byte[]),
-            typeof(int),
-            typeof(CancellationToken),
-        };
-        object?[] receiveArguments =
-        [
-            transportSocket,
-            new byte[HandshakeReceiveBufferLength],
-            expectedMinimum,
-            CancellationToken.None,
-        ];
-#endif
-        using var peer = peerSocket;
-        using var transport = new S7SocketRx(
-            IPAddress.Loopback.ToString(),
-            CpuType.S71500,
-            RackNumber,
-            SlotNumber,
-            transportSocket,
-            TimeProvider.System);
-        SendAll(peer, frame);
-        peer.Shutdown(SocketShutdown.Send);
-        return await InvokePrivateTaskAsync<int>(
-            transport,
-            receiveMethodName,
-            receiveParameterTypes,
-            receiveArguments);
-    }
-
-    /// <summary>Rejects one connection handshake for every supported TSAP profile.</summary>
-    /// <param name="listener">The loopback listener.</param>
-    private static void RejectHandshakeProfiles(TcpListener listener)
-    {
-        for (var profile = 0; profile < TsapProfileCount; profile++)
-        {
-            using var peer = listener.AcceptSocket();
-            _ = ReceiveExact(peer, new byte[ConnectionRequestLength]);
-            SendAll(peer, [TpktVersion, 0, 0, TpktHeaderLength]);
-        }
-    }
-
-    /// <summary>Creates a disposable that throws from its analyzer-owned callback.</summary>
-    /// <returns>The throwing disposable.</returns>
-    private static IDisposable CreateThrowingDisposable() =>
-        ReactiveUI.Primitives.Disposables.Scope.Create(
-            static () => throw new InvalidOperationException("Scripted disposal failure."));
-
-    /// <summary>Creates a response whose parameter section begins outside the supplied frame.</summary>
-    /// <returns>The malformed response.</returns>
-    private static byte[] CreateResponseWithDataOutsideFrame()
-    {
-        var response = new byte[MultiVarResponseDataOffset];
-        response[MultiVarParameterLengthHighOffset] = byte.MaxValue;
-        response[MultiVarParameterLengthLowOffset] = byte.MaxValue;
-        return response;
-    }
-
-    /// <summary>Creates a result that declares two payload bytes but supplies only one.</summary>
-    /// <returns>The truncated response.</returns>
-    private static byte[] CreateResponseWithTruncatedItemData()
-    {
-        var response = new byte[MultiVarResponseDataOffset + MultiVarItemHeaderLength + 1];
-        response[MultiVarResponseDataOffset] = S7Success;
-        response[MultiVarResponseDataOffset + MultiVarBitLengthLowOffset] = MultiVarTwoBytePayloadBitLength;
-        return response;
-    }
-
-    /// <summary>Verifies the injected-socket constructor rejects null dependencies.</summary>
-    /// <returns>A task that represents the asynchronous assertions.</returns>
-    private static async Task VerifySocketConstructorGuardsAsync()
-    {
-        using var nullIpSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        using var nullTimeProviderSocket = new Socket(
-            AddressFamily.InterNetwork,
-            SocketType.Stream,
-            ProtocolType.Tcp);
-        await TUnitAssert.That(
-            () => new S7SocketRx(
-                null!,
-                CpuType.S71500,
-                RackNumber,
-                SlotNumber,
-                nullIpSocket,
-                TimeProvider.System))
-            .Throws<ArgumentNullException>();
-        await TUnitAssert.That(
-            static () => new S7SocketRx(
-                IPAddress.Loopback.ToString(),
-                CpuType.S71500,
-                RackNumber,
-                SlotNumber,
-                null!,
-                TimeProvider.System))
-            .Throws<ArgumentNullException>();
-        await TUnitAssert.That(
-            () => new S7SocketRx(
-                IPAddress.Loopback.ToString(),
-                CpuType.S71500,
-                RackNumber,
-                SlotNumber,
-                nullTimeProviderSocket,
-                null!))
-            .Throws<ArgumentNullException>();
-    }
-
-    /// <summary>Sends one malformed frame over loopback and returns the ISO receive result.</summary>
-    /// <param name="frame">The malformed frame.</param>
-    /// <returns>The ISO receive result.</returns>
-    private static async Task<int> ReceiveMalformedIsoFrameAsync(byte[] frame)
-    {
-        var (transportSocket, peerSocket) = await CreateConnectedSocketPairAsync();
-        using var peer = peerSocket;
-        using var transport = new S7SocketRx(
-            IPAddress.Loopback.ToString(),
-            CpuType.S71500,
-            RackNumber,
-            SlotNumber,
-            transportSocket,
-            TimeProvider.System);
-        SendAll(peer, frame);
-        peer.Shutdown(SocketShutdown.Send);
-        var buffer = new byte[StandardPduLength];
-        return transport.ReceiveIsoData(new(), ref buffer);
-    }
-
-    /// <summary>Creates a connected IPv4 loopback socket pair.</summary>
-    /// <returns>The transport and peer sockets.</returns>
-    private static async Task<(Socket Transport, Socket Peer)> CreateConnectedSocketPairAsync()
-    {
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        try
-        {
-            var endpoint = (IPEndPoint)listener.LocalEndpoint;
-            var acceptTask = Task.Run(() => listener.AcceptSocket());
-            var transport = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-#if NET6_0_OR_GREATER
-            await transport.ConnectAsync(endpoint);
-#else
-            transport.Connect(endpoint);
-#endif
-            return (transport, await acceptTask);
-        }
-        finally
-        {
-            listener.Stop();
-        }
-    }
-
-    /// <summary>Reads exactly one complete buffer from a socket.</summary>
-    /// <param name="socket">The source socket.</param>
-    /// <param name="buffer">The destination buffer.</param>
-    /// <returns>The number of bytes received.</returns>
-    private static int ReceiveExact(Socket socket, byte[] buffer)
-    {
-        var total = 0;
-        while (total < buffer.Length)
-        {
-            var received = socket.Receive(buffer, total, buffer.Length - total, SocketFlags.None);
-            if (received <= 0)
-            {
-                break;
-            }
-
-            total += received;
-        }
-
-        return total;
-    }
-
-    /// <summary>Sends a complete buffer to a socket.</summary>
-    /// <param name="socket">The destination socket.</param>
-    /// <param name="buffer">The source buffer.</param>
-    private static void SendAll(Socket socket, byte[] buffer)
-    {
-        var total = 0;
-        while (total < buffer.Length)
-        {
-            total += socket.Send(buffer, total, buffer.Length - total, SocketFlags.None);
-        }
-    }
-
-    /// <summary>Responds to the first and continuation SZL requests.</summary>
-    /// <param name="peer">The loopback peer socket.</param>
-    private static void RespondToSzlRequests(Socket peer)
-    {
-        _ = ReceiveExact(peer, new byte[SzlRequestLength]);
-        SendAll(peer, CreateSzlResponse(true, false, 1, [0x11, 0x22]));
-        _ = ReceiveExact(peer, new byte[SzlRequestLength]);
-        SendAll(peer, CreateSzlResponse(false, true, SecondSzlSequence, [0x33, 0x44]));
-    }
-
-    /// <summary>Responds to one SZL request with a failing protocol return code.</summary>
-    /// <param name="peer">The loopback peer socket.</param>
-    private static void RespondWithSzlProtocolError(Socket peer)
-    {
-        _ = ReceiveExact(peer, new byte[SzlRequestLength]);
-        var response = CreateSzlResponse(true, true, 1, [0x11, 0x22]);
-        response[SzlReturnCodeOffset] = S7Failure;
-        SendAll(peer, response);
-    }
-
-    /// <summary>Creates one protocol-valid SZL response packet.</summary>
-    /// <param name="first">Whether the response is the first data unit.</param>
-    /// <param name="last">Whether the response is the final data unit.</param>
-    /// <param name="sequence">The response sequence number.</param>
-    /// <param name="payload">The response payload.</param>
-    /// <returns>The encoded SZL response.</returns>
-    private static byte[] CreateSzlResponse(bool first, bool last, byte sequence, byte[] payload)
-    {
-        var payloadOffset = first ? FirstSzlPayloadOffset : ContinuationSzlPayloadOffset;
-        var response = new byte[payloadOffset + payload.Length];
-        response[0] = 0x03;
-        BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(TpktLengthOffset), (ushort)response.Length);
-        response[SzlSequenceOffset] = sequence;
-        response[SzlLastDataUnitOffset] = last ? (byte)0 : (byte)1;
-        response[SzlReturnCodeOffset] = S7Success;
-        var encodedDataLength = payload.Length + (first ? FirstSzlMetadataLength : 0);
-        BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(SzlDataLengthOffset), (ushort)encodedDataLength);
-        if (first)
-        {
-            BinaryPrimitives.WriteUInt16BigEndian(
-                response.AsSpan(SzlTotalLengthOffset),
-                FirstSzlPayloadLength);
-        }
-
-        payload.CopyTo(response, payloadOffset);
-        return response;
-    }
-
-    /// <summary>Records observer notifications for deterministic private-path assertions.</summary>
-    /// <typeparam name="T">The observed value type.</typeparam>
-    private sealed class RecordingObserver<T> : IObserver<T>
-    {
-        /// <summary>Gets the recorded values.</summary>
-        public List<T> Values { get; } = [];
-
-        /// <summary>Gets the recorded errors.</summary>
-        public List<Exception> Errors { get; } = [];
-
-        /// <inheritdoc/>
-        public void OnCompleted()
-        {
-        }
-
-        /// <inheritdoc/>
-        public void OnError(Exception error) => Errors.Add(error);
-
-        /// <inheritdoc/>
-        public void OnNext(T value) => Values.Add(value);
     }
 }

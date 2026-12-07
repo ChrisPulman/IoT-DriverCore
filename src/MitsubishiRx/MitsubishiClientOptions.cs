@@ -26,6 +26,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="LegacyPcNumber">The LegacyPcNumber parameter.</param>
 /// <param name="SerialNumberProvider">The SerialNumberProvider parameter.</param>
 /// <param name="Serial">The Serial parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiClientOptions: {ResolvedTimeout}")]
 public sealed record MitsubishiClientOptions(
     string Host,
     int Port,

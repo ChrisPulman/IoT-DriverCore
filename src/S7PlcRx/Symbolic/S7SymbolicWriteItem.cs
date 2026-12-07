@@ -9,11 +9,13 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Pairs an address and a value for a symbolic write.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicWriteItem: {Address}")]
 public sealed class S7SymbolicWriteItem
 {
     /// <summary>Initializes a new instance of the <see cref="S7SymbolicWriteItem"/> class.</summary>
     /// <param name="address">The address.</param>
     /// <param name="value">The value.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address is null</c>.</exception>
     public S7SymbolicWriteItem(S7SymbolicAddress address, S7SymbolicValue value)
     {
 #if NET6_0_OR_GREATER

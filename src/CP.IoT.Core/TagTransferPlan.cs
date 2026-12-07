@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace IoT.Driver.Core;
 
 /// <summary>Contains a deterministic set of coalesced transport ranges.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferPlan: {InputCount}")]
 public sealed class TagTransferPlan
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferPlan"/> class.</summary>
@@ -34,6 +35,9 @@ public sealed class TagTransferPlan
     /// <typeparam name="T">The executor result type.</typeparam>
     /// <param name="results">Exactly one result for each source request, in any order.</param>
     /// <returns>The result values ordered by their original source index.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>results is null</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>result is null</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(uint)result.InputIndex &gt;= (uint)InputCount</c>.</exception>
     public IReadOnlyList<T> OrderResults<T>(IEnumerable<TagIndexedResult<T>> results)
     {
         if (results is null)

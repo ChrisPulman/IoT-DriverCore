@@ -29,6 +29,7 @@ namespace IoT.Driver.OmronPlcRx;
 #endif
 
 /// <summary>Provides a deterministic, in-memory Omron PLC through <see cref="IOmronPlcRx"/>.</summary>
+[System.Diagnostics.DebuggerDisplay("OmronPlcSimulator: {ObserveAll}")]
 public sealed class OmronPlcSimulator : IOmronPlcRx
 {
     /// <summary>Stores registered typed tags.</summary>
@@ -59,11 +60,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     private readonly Signal<OmronPLCException?> _errors = new();
 
     /// <summary>Synchronizes connection and disposal state.</summary>
-#if NET9_0_OR_GREATER
-    private readonly Lock _stateGate = new();
-#else
-    private readonly object _stateGate = new();
-#endif
+    private readonly System.Threading.Lock _stateGate = new();
 
     /// <summary>Stores the next operation sequence number.</summary>
     private long _sequence;
@@ -180,11 +177,13 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
 
     /// <summary>Connects the simulated transport.</summary>
     /// <returns>A task that represents the operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ConnectAsync() => ConnectAsync(CancellationToken.None);
 
     /// <summary>Connects the simulated transport.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task that represents the operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ConnectAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -212,11 +211,13 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
 
     /// <summary>Reconnects the simulated transport while retaining memory and registrations.</summary>
     /// <returns>A task that represents the operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task ReconnectAsync() => ReconnectAsync(CancellationToken.None);
 
     /// <summary>Reconnects the simulated transport while retaining memory and registrations.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task that represents the operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public async Task ReconnectAsync(CancellationToken cancellationToken)
     {
         Disconnect();
@@ -227,6 +228,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     /// <summary>Queues one disconnecting failure for the selected operation.</summary>
     /// <param name="operation">Operation to fail.</param>
     /// <param name="exception">Failure to wrap and publish.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void QueueFault(OmronSimulatorOperation operation, Exception exception) =>
         QueueFault(operation, exception, 1, true);
 
@@ -235,6 +237,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     /// <param name="exception">Failure to wrap and publish.</param>
     /// <param name="occurrences">Number of consecutive failures to queue.</param>
     /// <param name="disconnect">Whether each failure disconnects the simulated transport.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void QueueFault(
         OmronSimulatorOperation operation,
         Exception exception,
@@ -330,10 +333,8 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     }
 
     /// <inheritdoc />
-    public void SetValue<T>(LogicalTagKey<T> tag, T? value)
-    {
-        WriteValueAsync(tag, value, CancellationToken.None).GetAwaiter().GetResult();
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void SetValue<T>(LogicalTagKey<T> tag, T? value) => WriteValueAsync(tag, value, CancellationToken.None).GetAwaiter().GetResult();
 
     /// <inheritdoc />
     public Task WriteValueAsync<T>(
@@ -360,24 +361,20 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
         EnsureConnected();
         ThrowQueuedFault(OmronSimulatorOperation.ReadClock, null, null);
 
-        var result = new ReadClockResult
-        {
-            PacketsSent = 1,
-            PacketsReceived = 1,
-            Clock = _clock,
-            DayOfWeek = (int)_clock.DayOfWeek,
-        };
+        var result = new ReadClockResult { PacketsSent = 1, PacketsReceived = 1, Clock = _clock, DayOfWeek = (int)_clock.DayOfWeek, };
         Record(OmronSimulatorOperation.ReadClock, null, result.Clock, true);
         return Task.FromResult(result);
     }
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         CancellationToken cancellationToken) =>
         WriteClockAsync(newDateTime, (int)newDateTime.DayOfWeek, cancellationToken);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         int newDayOfWeek,
@@ -395,11 +392,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
 
         _clock = newDateTime.AddDays(newDayOfWeek - (int)newDateTime.DayOfWeek);
         Record(OmronSimulatorOperation.WriteClock, null, _clock, true);
-        return Task.FromResult(new WriteClockResult
-        {
-            PacketsSent = 1,
-            PacketsReceived = 1,
-        });
+        return Task.FromResult(new WriteClockResult { PacketsSent = 1, PacketsReceived = 1, });
     }
 
     /// <inheritdoc />
@@ -413,14 +406,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
         var minimumCycleTime = MinimumCycleTime;
         var maximumCycleTime = MaximumCycleTime;
         var averageCycleTime = AverageCycleTime;
-        var result = new ReadCycleTimeResult
-        {
-            PacketsSent = 1,
-            PacketsReceived = 1,
-            MinimumCycleTime = minimumCycleTime,
-            MaximumCycleTime = maximumCycleTime,
-            AverageCycleTime = averageCycleTime,
-        };
+        var result = new ReadCycleTimeResult { PacketsSent = 1, PacketsReceived = 1, MinimumCycleTime = minimumCycleTime, MaximumCycleTime = maximumCycleTime, AverageCycleTime = averageCycleTime, };
         Record(OmronSimulatorOperation.ReadCycleTime, null, result, true);
         return Task.FromResult(result);
     }
@@ -516,6 +502,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     /// <summary>Ensures that a logical tag exists with the requested type.</summary>
     /// <typeparam name="T">Tag value type.</typeparam>
     /// <param name="tag">Logical tag key.</param>
+    /// <exception cref="KeyNotFoundException">The operation reports KeyNotFoundException.</exception>
     private void EnsureRegistered<T>(LogicalTagKey<T> tag)
     {
         OmronArgumentGuards.ThrowIfNull(tag, nameof(tag));
@@ -526,12 +513,14 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     }
 
     /// <summary>Ensures that the simulated transport is connected.</summary>
+    /// <exception cref="OmronPLCException">The PLC request or response fails protocol validation.</exception>
     private void EnsureConnected() =>
         _ = IsConnected
             ? 0
             : throw new OmronPLCException("The simulated Omron PLC is disconnected.");
 
     /// <summary>Throws when the simulator has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The client has already been disposed.</exception>
     private void ThrowIfDisposed() =>
         _ = IsDisposed
             ? throw new ObjectDisposedException(nameof(OmronPlcSimulator))
@@ -542,6 +531,7 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
     /// <param name="tagName">Optional logical tag name.</param>
     /// <param name="value">Optional operation value.</param>
     /// <param name="succeeded">Whether the operation succeeded.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void Record(
         OmronSimulatorOperation operation,
         string? tagName,
@@ -560,6 +550,8 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
         /// <summary>Throws when a required string is null, empty, or whitespace.</summary>
         /// <param name="value">Value to validate.</param>
         /// <param name="parameterName">Public parameter name.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="value"/> is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="value"/> is empty or whitespace.</exception>
         internal static void ThrowIfNullOrWhiteSpace(string? value, string parameterName)
         {
 #if NET6_0_OR_GREATER
@@ -596,14 +588,17 @@ public sealed class OmronPlcSimulator : IOmronPlcRx
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IEnumerator<OmronSimulatorOperationRecord> GetEnumerator() => _operations.GetEnumerator();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
         /// <summary>Gets the operation at a queue index.</summary>
         /// <param name="index">Zero-based operation index.</param>
         /// <returns>The operation record at the requested index.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(uint)index &gt;= (uint)Count</c>.</exception>
         private OmronSimulatorOperationRecord GetAt(int index)
         {
             if ((uint)index >= (uint)Count)

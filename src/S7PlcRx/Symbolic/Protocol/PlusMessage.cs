@@ -14,6 +14,7 @@ internal sealed class PlusMessage
     /// <summary>Initializes a new instance of the <see cref="PlusMessage"/> class.</summary>
     /// <param name="version">The version.</param>
     /// <param name="payload">The payload.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>payload is null</c>.</exception>
     internal PlusMessage(byte version, byte[] payload)
     {
 #if NET6_0_OR_GREATER

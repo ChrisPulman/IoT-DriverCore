@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Advanced;
 using IoT.Driver.S7PlcRx.Enums;
 using IoT.Driver.S7PlcRx.Mock;
@@ -329,11 +330,7 @@ public class S7PlcRxAsyncExtensionsTests
     {
         _ = DebuggerDisplay;
         using var plc = new TestPlc();
-        var values = new Dictionary<string, ushort>
-        {
-            ["A"] = FirstWriteValue,
-            ["B"] = SecondWriteValue,
-        };
+        var values = new Dictionary<string, ushort> { ["A"] = FirstWriteValue, ["B"] = SecondWriteValue, };
 
         var valueTask = AsyncExtensions.WriteValuesAsync(plc, values, CancellationToken.None);
         await valueTask.AsTask().ConfigureAwait(false);
@@ -383,11 +380,7 @@ public class S7PlcRxAsyncExtensionsTests
             .ConfigureAwait(false);
         await AsyncExtensions.WriteValuesAsync(
                 plc,
-                new Dictionary<string, ushort>
-                {
-                    ["A"] = FirstServerWriteValue,
-                    ["B"] = SecondServerWriteValue,
-                },
+                new Dictionary<string, ushort> { ["A"] = FirstServerWriteValue, ["B"] = SecondServerWriteValue, },
                 CancellationToken.None)
             .AsTask()
             .ConfigureAwait(false);
@@ -661,6 +654,7 @@ public class S7PlcRxAsyncExtensionsTests
         /// <typeparam name="T">The tag value type.</typeparam>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <returns>An observable for matching tag updates.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) => ObserveAllSubject
             .Where(observedTag =>
                 string.Equals(observedTag?.Name, tag.Name, StringComparison.InvariantCultureIgnoreCase))
@@ -705,6 +699,7 @@ public class S7PlcRxAsyncExtensionsTests
 
         /// <summary>Gets an observable with no CPU information.</summary>
         /// <returns>An observable with an empty CPU-information array.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => Observable.Return<string[]>([]);
 
         /// <summary>Registers a deferred value factory.</summary>
@@ -727,6 +722,7 @@ public class S7PlcRxAsyncExtensionsTests
         /// <param name="variable">The variable name.</param>
         /// <param name="value">The updated value.</param>
         /// <param name="type">The declared tag value type.</param>
+        /// <exception cref="ArgumentException">The variable name is empty.</exception>
         public void PublishObservedValue(string variable, object? value, Type type)
         {
 #if NETFRAMEWORK

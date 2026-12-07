@@ -12,20 +12,20 @@ namespace IoT.Driver.OmronPlcRx;
 public enum OmronSimulatorOperation
 {
     /// <summary>Opening or reopening the simulated connection.</summary>
-    Connect,
+    Connect = 0,
 
     /// <summary>Reading a registered tag.</summary>
-    Read,
+    Read = 1,
 
     /// <summary>Writing a registered tag.</summary>
-    Write,
+    Write = 2,
 
     /// <summary>Reading the simulated real-time clock.</summary>
-    ReadClock,
+    ReadClock = 3,
 
     /// <summary>Writing the simulated real-time clock.</summary>
-    WriteClock,
+    WriteClock = 4,
 
     /// <summary>Reading simulated cycle-time statistics.</summary>
-    ReadCycleTime,
+    ReadCycleTime = 5,
 }

@@ -7,10 +7,12 @@ using System.Globalization;
 #if REACTIVE_SHIM
 using IoT.Driver.TwinCATRx.Core.Reactive;
 using CoreTwinCatRxExtensions = IoT.Driver.TwinCATRx.Core.Reactive.TwinCatRxExtensions;
+using RuntimeCodeGenerator = IoT.Driver.TwinCATRx.Core.Reactive.CodeGenerator;
 using RxNotification = IoT.Driver.TwinCATRx.Core.Reactive.INotification;
 #else
 using IoT.Driver.TwinCATRx.Core;
 using CoreTwinCatRxExtensions = IoT.Driver.TwinCATRx.Core.TwinCatRxExtensions;
+using RuntimeCodeGenerator = IoT.Driver.TwinCATRx.Core.CodeGenerator;
 using RxNotification = IoT.Driver.TwinCATRx.Core.INotification;
 #endif
 using TwinCAT.TypeSystem;
@@ -34,7 +36,7 @@ public partial class RxTcAdsClient
     /// <summary>Builds the generated data type file prefix.</summary>
     /// <param name="variable">The PLC variable name.</param>
     /// <returns>The generated data type file prefix.</returns>
-    private static string BuildDataTypesFileName(string variable)
+    internal static string BuildDataTypesFileName(string variable)
     {
 #if NET
         return variable.StartsWith('.')
@@ -51,7 +53,8 @@ public partial class RxTcAdsClient
     /// <param name="dataTypesBaseName">The generated data type file prefix.</param>
     /// <param name="generatedAssemblyIdentifier">The stable client assembly identifier.</param>
     /// <returns>The generated assembly path.</returns>
-    private static string BuildDataTypesFilePath(
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static string BuildDataTypesFilePath(
         string dataTypesBaseName,
         string generatedAssemblyIdentifier) =>
         Path.Combine(
@@ -64,7 +67,7 @@ public partial class RxTcAdsClient
     /// <returns>The existing generated type, or <see langword="null"/> when it is unavailable.</returns>
     [RequiresUnreferencedCode("Loads a dynamically generated PLC type by name.")]
     [RequiresDynamicCode("Loads a dynamically generated PLC assembly.")]
-    private static Type? GetExistingGeneratedType(string dataTypesFileName, string generatedTypeName) =>
+    internal static Type? GetExistingGeneratedType(string dataTypesFileName, string generatedTypeName) =>
         File.Exists(dataTypesFileName)
             ? CoreTwinCatRxExtensions.GetType(dataTypesFileName, generatedTypeName)
             : null;
@@ -72,13 +75,14 @@ public partial class RxTcAdsClient
     /// <summary>Claims the one stale-file cleanup pass for a generated data type prefix.</summary>
     /// <param name="dataTypesBaseName">The generated data type file prefix.</param>
     /// <returns><see langword="true"/> only for the first claim in this process.</returns>
-    private static bool TryBeginGeneratedDataTypeCleanup(string dataTypesBaseName) =>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static bool TryBeginGeneratedDataTypeCleanup(string dataTypesBaseName) =>
         CleanedGeneratedDataTypePrefixes.Add(dataTypesBaseName);
 
     /// <summary>Deletes stale generated data type files.</summary>
     /// <param name="dataTypesBaseName">The generated data type file prefix.</param>
     /// <param name="retainedFilePath">The current client's generated assembly path to retain.</param>
-    private static void DeleteGeneratedDataTypeFiles(string dataTypesBaseName, string retainedFilePath)
+    internal static void DeleteGeneratedDataTypeFiles(string dataTypesBaseName, string retainedFilePath)
     {
         var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
         foreach (var file in DirectoryInfoExtensions.GetFilesWhere(
@@ -90,33 +94,10 @@ public partial class RxTcAdsClient
         }
     }
 
-    /// <summary>Determines whether a DLL belongs to one exact generated data type prefix.</summary>
-    /// <param name="fileName">The generated assembly file name.</param>
-    /// <param name="dataTypesBaseName">The generated data type file prefix.</param>
-    /// <returns><see langword="true"/> when the filename has a supported generated identifier.</returns>
-    private static bool IsGeneratedDataTypeFile(string fileName, string dataTypesBaseName)
-    {
-        if (!string.Equals(Path.GetExtension(fileName), ".dll", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
-        if (!nameWithoutExtension.StartsWith(dataTypesBaseName, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var identifier = nameWithoutExtension.Substring(dataTypesBaseName.Length);
-        return (identifier.Length == 32 && Guid.TryParseExact(identifier, "N", out _))
-            || (identifier.Length == 18
-                && long.TryParse(identifier, NumberStyles.None, CultureInfo.InvariantCulture, out _));
-    }
-
     /// <summary>Attempts to delete a generated type assembly that may still be loaded by the current process.</summary>
     /// <param name="filePath">The generated assembly path.</param>
     /// <returns><see langword="true"/> when the file was deleted; otherwise, <see langword="false"/>.</returns>
-    private static bool TryDeleteGeneratedDataTypeFile(string filePath)
+    internal static bool TryDeleteGeneratedDataTypeFile(string filePath)
     {
         try
         {
@@ -138,12 +119,12 @@ public partial class RxTcAdsClient
     /// <param name="type">The resolved CLR type.</param>
     /// <returns><c>true</c> when the PLC type was resolved.</returns>
     [RequiresUnreferencedCode("Uses type name lookup for PLC primitive mappings.")]
-    private static bool TryResolvePlcType(string? plcType, out Type? type)
+    internal static bool TryResolvePlcType(string? plcType, out Type? type)
     {
         type = null;
         try
         {
-            var types = CodeGenerator.PLCToCSharpTypeConverter(plcType).Split(',');
+            var types = RuntimeCodeGenerator.PLCToCSharpTypeConverter(plcType).Split(',');
             type = Type.GetType(types[0]);
             return type is not null;
         }
@@ -156,7 +137,7 @@ public partial class RxTcAdsClient
     /// <summary>Finds the configured notification array length for a variable.</summary>
     /// <param name="variable">The PLC variable.</param>
     /// <returns>The configured array length, or <c>-1</c> when none is configured.</returns>
-    private int FindNotificationArrayLength(string variable)
+    internal int FindNotificationArrayLength(string variable)
     {
         var notifications = Settings?.Notifications;
         if (notifications is null)
@@ -183,7 +164,8 @@ public partial class RxTcAdsClient
     /// <param name="type">The resolved value type.</param>
     /// <param name="readLength">The resolved read length.</param>
     /// <returns><c>true</c> when a read target was resolved.</returns>
-    private bool TryGetReadTarget(
+    /// <exception cref="ArgumentOutOfRangeException">The variable array length could not be resolved.</exception>
+    internal bool TryGetReadTarget(
         string variable,
         int? arrayLength,
         out uint? handle,
@@ -193,7 +175,7 @@ public partial class RxTcAdsClient
         handle = null;
         type = null;
         readLength = -1;
-        if (string.IsNullOrWhiteSpace(variable) || !_typeInfo.TryGetValue(variable, out type))
+        if (string.IsNullOrWhiteSpace(variable) || !TypeInfo.TryGetValue(variable, out type))
         {
             return false;
         }
@@ -222,38 +204,13 @@ public partial class RxTcAdsClient
         throw new ArgumentOutOfRangeException(nameof(arrayLength), "arrayLength must be set to the size of the Array");
     }
 
-    /// <summary>Resolves a read handle for a PLC variable.</summary>
-    /// <param name="variable">The PLC variable.</param>
-    /// <param name="handle">The resolved ADS handle.</param>
-    /// <param name="arrayLength">The registered array length.</param>
-    /// <returns><c>true</c> when a handle was resolved.</returns>
-    private bool TryGetReadHandle(string variable, out uint? handle, out int arrayLength)
-    {
-        if (ReadWriteHandleInfo.TryGetValue(variable, out handle))
-        {
-            arrayLength = FindNotificationArrayLength(variable);
-            return true;
-        }
-
-        if (WriteHandleInfo.TryGetValue(variable, out var writeHandle))
-        {
-            handle = writeHandle.Handle;
-            arrayLength = writeHandle.ArrayLength;
-            return true;
-        }
-
-        handle = null;
-        arrayLength = -1;
-        return false;
-    }
-
     /// <summary>Creates the notification variables.</summary>
     /// <param name="notifications">The notifications.</param>
     /// <param name="client">The client.</param>
     /// <returns>A Value.</returns>
     [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
     [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private Exception? CreateNotificationVariables(
+    internal Exception? CreateNotificationVariables(
         IList<RxNotification>? notifications,
         IAdsClientRuntime client)
     {
@@ -290,7 +247,7 @@ public partial class RxTcAdsClient
     /// <param name="isTwinCat3">Whether TwinCAT 3 packing should be used.</param>
     [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
     [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private void CreateNotificationVariable(
+    internal void CreateNotificationVariable(
         RxNotification notification,
         IAdsClientRuntime client,
         bool isTwinCat3)
@@ -327,26 +284,8 @@ public partial class RxTcAdsClient
 
         var handle = client.CreateVariableHandle(notificationVariable);
         ReadWriteHandleInfo[notificationVariable] = handle;
-        _readWriteVariablesByHandle[handle] = notificationVariable;
-        _typeInfo[notificationVariable] = type;
-    }
-
-    /// <summary>Registers an ADS notification without generating a CLR structure type.</summary>
-    /// <param name="variable">The PLC variable name.</param>
-    /// <param name="client">The ADS runtime.</param>
-    [RequiresUnreferencedCode("Resolves CLR types for explicit reads of primitive ADS notification variables.")]
-    private void CreateAdsNotificationVariable(string variable, IAdsClientRuntime client)
-    {
-        var handle = client.CreateVariableHandle(variable);
-        ReadWriteHandleInfo[variable] = handle;
-        _readWriteVariablesByHandle[handle] = variable;
-        var symbol = _codeGenerator?.SearchSymbols(variable)?.Tag as ISymbol;
-        if (!TryResolvePlcType(symbol?.TypeName, out var type) || type is null)
-        {
-            return;
-        }
-
-        _typeInfo[variable] = type;
+        ReadWriteVariablesByHandle[handle] = notificationVariable;
+        TypeInfo[notificationVariable] = type;
     }
 
     /// <summary>Resolves the CLR type used by a notification variable.</summary>
@@ -356,12 +295,12 @@ public partial class RxTcAdsClient
     /// <returns>The resolved CLR type.</returns>
     [RequiresUnreferencedCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
     [RequiresDynamicCode("Invokes dynamic code generation and reflection to materialize PLC types.")]
-    private Type? ResolveNotificationType(
+    internal Type? ResolveNotificationType(
         string notificationVariable,
         string dataTypesFileName,
         bool isTwinCat3)
     {
-        var nodeEmulator = _codeGenerator?.SearchSymbols(notificationVariable);
+        var nodeEmulator = CodeGenerator?.SearchSymbols(notificationVariable);
         var symbol = (ISymbol?)nodeEmulator?.Tag;
         var notificationType = symbol?.TypeName;
         var generatedTypeName = $"IoT.Driver.TwinCATRx.{notificationType}";
@@ -371,11 +310,11 @@ public partial class RxTcAdsClient
             return existingType;
         }
 
-        if (_codeGenerator?.CreateDll(nodeEmulator, dataTypesFileName, isTwinCat3: isTwinCat3) == true)
+        if (CodeGenerator?.CreateDll(nodeEmulator, dataTypesFileName, isTwinCat3: isTwinCat3) == true)
         {
-            var generatedSource = _codeGenerator.CreateCSharpCodeString(nodeEmulator, isTwinCat3: isTwinCat3);
+            var generatedSource = CodeGenerator.CreateCSharpCodeString(nodeEmulator, isTwinCat3: isTwinCat3);
             var generatedCode = $"{Path.GetFileName(dataTypesFileName)}${generatedSource}";
-            _code.Add(generatedCode);
+            GeneratedCode.Add(generatedCode);
             var generatedType = CoreTwinCatRxExtensions.GetType(dataTypesFileName, generatedTypeName);
             if (generatedType is not null)
             {
@@ -392,7 +331,7 @@ public partial class RxTcAdsClient
     /// <returns>A Value.</returns>
     [RequiresUnreferencedCode("May rely on dynamic type generation depending on PLC type definitions.")]
     [RequiresDynamicCode("May rely on dynamic type generation depending on PLC type definitions.")]
-    private Exception? CreateWriteVariables(
+    internal Exception? CreateWriteVariables(
         IList<IWriteVariable>? writeVariables,
         IAdsClientRuntime client)
     {
@@ -423,7 +362,7 @@ public partial class RxTcAdsClient
     /// <param name="isTwinCat3">Whether TwinCAT 3 packing should be used.</param>
     [RequiresUnreferencedCode("May rely on dynamic type generation depending on PLC type definitions.")]
     [RequiresDynamicCode("May rely on dynamic type generation depending on PLC type definitions.")]
-    private void CreateWriteVariable(
+    internal void CreateWriteVariable(
         IWriteVariable writeVariable,
         IAdsClientRuntime client,
         bool isTwinCat3)
@@ -436,24 +375,89 @@ public partial class RxTcAdsClient
 
         var handle = client.CreateVariableHandle(variable);
         WriteHandleInfo[variable] = (handle, writeVariable.ArraySize);
-        _writeVariablesByHandle[handle] = variable;
+        WriteVariablesByHandle[handle] = variable;
 
-        var nodeEmulator = _codeGenerator?.SearchSymbols(variable);
+        var nodeEmulator = CodeGenerator?.SearchSymbols(variable);
         if (nodeEmulator is null)
         {
             return;
         }
 
-        var symbol = (ISymbol?)nodeEmulator.Tag;
-        var notificationType = symbol?.TypeName;
+        var notificationType = ((ISymbol?)nodeEmulator.Tag)?.TypeName;
         if (TryResolvePlcType(notificationType, out var type) && type is not null)
         {
-            _typeInfo[variable] = type;
+            TypeInfo[variable] = type;
             return;
         }
 
         var generatedCode = BuildDataTypesFileName(variable);
-        generatedCode += $".dll${_codeGenerator?.CreateCSharpCodeString(nodeEmulator, isTwinCat3: isTwinCat3)}";
-        _code.Add(generatedCode);
+        generatedCode += $".dll${CodeGenerator?.CreateCSharpCodeString(nodeEmulator, isTwinCat3: isTwinCat3)}";
+        GeneratedCode.Add(generatedCode);
+    }
+
+    /// <summary>Determines whether a DLL belongs to one exact generated data type prefix.</summary>
+    /// <param name="fileName">The generated assembly file name.</param>
+    /// <param name="dataTypesBaseName">The generated data type file prefix.</param>
+    /// <returns><see langword="true"/> when the filename has a supported generated identifier.</returns>
+    private static bool IsGeneratedDataTypeFile(string fileName, string dataTypesBaseName)
+    {
+        if (!string.Equals(Path.GetExtension(fileName), ".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+        if (!nameWithoutExtension.StartsWith(dataTypesBaseName, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var identifier = nameWithoutExtension.Substring(dataTypesBaseName.Length);
+        return (identifier.Length == 32 && Guid.TryParseExact(identifier, "N", out _))
+            || (identifier.Length == 18
+                && long.TryParse(identifier, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+    }
+
+    /// <summary>Resolves a read handle for a PLC variable.</summary>
+    /// <param name="variable">The PLC variable.</param>
+    /// <param name="handle">The resolved ADS handle.</param>
+    /// <param name="arrayLength">The registered array length.</param>
+    /// <returns><c>true</c> when a handle was resolved.</returns>
+    private bool TryGetReadHandle(string variable, out uint? handle, out int arrayLength)
+    {
+        if (ReadWriteHandleInfo.TryGetValue(variable, out handle))
+        {
+            arrayLength = FindNotificationArrayLength(variable);
+            return true;
+        }
+
+        if (WriteHandleInfo.TryGetValue(variable, out var writeHandle))
+        {
+            handle = writeHandle.Handle;
+            arrayLength = writeHandle.ArrayLength;
+            return true;
+        }
+
+        handle = null;
+        arrayLength = -1;
+        return false;
+    }
+
+    /// <summary>Registers an ADS notification without generating a CLR structure type.</summary>
+    /// <param name="variable">The PLC variable name.</param>
+    /// <param name="client">The ADS runtime.</param>
+    [RequiresUnreferencedCode("Resolves CLR types for explicit reads of primitive ADS notification variables.")]
+    private void CreateAdsNotificationVariable(string variable, IAdsClientRuntime client)
+    {
+        var handle = client.CreateVariableHandle(variable);
+        ReadWriteHandleInfo[variable] = handle;
+        ReadWriteVariablesByHandle[handle] = variable;
+        var symbol = CodeGenerator?.SearchSymbols(variable)?.Tag as ISymbol;
+        if (!TryResolvePlcType(symbol?.TypeName, out var type) || type is null)
+        {
+            return;
+        }
+
+        TypeInfo[variable] = type;
     }
 }

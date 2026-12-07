@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 
 namespace IoT.Driver.MitsubishiRx.Reactive.Tests;
@@ -317,14 +319,16 @@ internal sealed class MitsubishiTagDatabaseRolloutPolicyTests
     /// <summary>Executes the CreateTempPath operation.</summary>
     /// <param name="extension">The extension parameter.</param>
     /// <returns>The CreateTempPath operation result.</returns>
-    private static string CreateTempPath(string extension)
-        => Path.Combine(Path.GetTempPath(), $"mitsubishirx-policy-{Guid.NewGuid():N}.{extension}");
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string CreateTempPath(string extension) =>
+        Path.Combine(Path.GetTempPath(), $"mitsubishirx-policy-{Guid.NewGuid():N}.{extension}");
 
     /// <summary>Gets the sole item that satisfies a condition.</summary>
     /// <typeparam name="T">The item type.</typeparam>
     /// <param name="values">The values to inspect.</param>
     /// <param name="predicate">The condition that the item must satisfy.</param>
     /// <returns>The sole matching item.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>found</c>.</exception>
     private static T GetSingle<T>(IEnumerable<T> values, Func<T, bool> predicate)
     {
         var found = false;
@@ -353,6 +357,7 @@ internal sealed class MitsubishiTagDatabaseRolloutPolicyTests
     /// <typeparam name="T">The item type.</typeparam>
     /// <param name="values">The values to inspect.</param>
     /// <returns>The sole item.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!enumerator.MoveNext()</c>.</exception>
     private static T GetSingle<T>(IEnumerable<T> values)
     {
         using var enumerator = values.GetEnumerator();

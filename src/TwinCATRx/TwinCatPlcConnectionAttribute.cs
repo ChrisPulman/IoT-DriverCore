@@ -9,6 +9,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Generates a TwinCAT PLC connection binding.</summary>
+[System.Diagnostics.DebuggerDisplay("TwinCatPlcConnectionAttribute: {AdsAddress}")]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class TwinCatPlcConnectionAttribute : Attribute
 {

@@ -16,11 +16,11 @@ namespace IoT.Driver.MitsubishiRx;
 public enum MitsubishiTransportKind
 {
     /// <summary>Represents the Tcp option.</summary>
-    Tcp,
+    Tcp = 0,
 
     /// <summary>Represents the Udp option.</summary>
-    Udp,
+    Udp = 1,
 
     /// <summary>Represents the Serial option.</summary>
-    Serial,
+    Serial = 2,
 }

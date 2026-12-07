@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -64,7 +65,7 @@ internal sealed class InMemoryStreamResourcePair : IDisposable
         private int _readTimedOut;
 
         /// <summary>Tracks whether the endpoint has been disposed.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Initializes a new instance of the <see cref="InMemoryStreamResource"/> class.</summary>
         /// <param name="reader">The inbound byte reader.</param>
@@ -153,20 +154,17 @@ internal sealed class InMemoryStreamResourcePair : IDisposable
         /// <inheritdoc />
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
-            _disposed = true;
             _disposeCancellation.Cancel();
             _disposeCancellation.Dispose();
         }
 
         /// <summary>Throws when this endpoint has already been disposed.</summary>
-        private void ThrowIfDisposed()
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
     }
 }

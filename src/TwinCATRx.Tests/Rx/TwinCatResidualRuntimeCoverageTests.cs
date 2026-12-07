@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reactive.Subjects;
-using System.Reflection;
 using System.ServiceProcess;
 #if !NETFRAMEWORK
 using System.Runtime.Versioning;
@@ -52,11 +51,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         using (var cancellation = new CancellationTokenSource())
         {
             var pending = client.ReadAsync(TagName, cancellation.Token);
-#if NET8_0_OR_GREATER
             await cancellation.CancelAsync();
-#else
-            cancellation.Cancel();
-#endif
             await TUnitAssert.That(async () => await pending).Throws<OperationCanceledException>();
         }
     }
@@ -129,7 +124,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
     {
         using var native = new ControlledRxClient();
         using var catalog = new LogicalTagCatalog();
-        using var client = new TwinCatLogicalTagClient(native, catalog);
+        var client = new TwinCatLogicalTagClient(native, catalog);
         client.RegisterTag(CreateTag());
 
         await TUnitAssert.That(async () => await client.GetTagAsync(TagName)).Throws<InvalidOperationException>();
@@ -220,12 +215,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         const int firstTick = 0;
         const int secondTick = 1;
         using var ticks = new Subject<long>();
-        var runtime = new CoverageServiceRuntime
-        {
-            CanStop = true,
-            Status = ServiceControllerStatus.Running,
-            RefreshedStatus = ServiceControllerStatus.Paused,
-        };
+        var runtime = new CoverageServiceRuntime { CanStop = true, Status = ServiceControllerStatus.Running, RefreshedStatus = ServiceControllerStatus.Paused, };
         using var controller = new ObservableServiceController(runtime, ticks);
         var statuses = new List<ServiceControllerStatus>();
         var errors = new List<Exception>();
@@ -317,7 +307,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         await TUnitAssert.That(TwinCatRxExtensions.WriteValues(table, static _ => { })).IsFalse();
         await TUnitAssert.That(await TwinCatRxExtensions.WriteValuesAsync(table, static _ => { }, TimeSpan.Zero))
             .IsFalse();
-        await TUnitAssert.That(TwinCatRxExtensions.StructureReady(table)).IsNotNull();
+        await TUnitAssert.That(table.StructureReady()).IsNotNull();
     }
 
     /// <summary>Verifies null service runtime and non-stoppable service commands remain deterministic.</summary>
@@ -378,9 +368,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
     private static void SetServiceRuntime(
         ObservableServiceController controller,
         IServiceControllerRuntime? runtime) =>
-        typeof(ObservableServiceController)
-            .GetField("_serviceController", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(controller, runtime);
+        controller.WrappedRuntime = runtime;
 
     /// <summary>Deterministic service runtime for exercising the composed service wrapper.</summary>
 #if !NETFRAMEWORK
@@ -432,6 +420,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         public int StopCount { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Disposed?.Invoke(this, EventArgs.Empty);
 
         /// <inheritdoc/>
@@ -506,6 +495,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -561,12 +551,7 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         public IDictionary<string, uint?> ReadWriteHandleInfo { get; } = new Dictionary<string, uint?>();
 
         /// <inheritdoc/>
-        public ISettings? Settings { get; set; } = new Settings
-        {
-            Port = TwinCat3Port,
-            AdsAddress = string.Empty,
-            SettingsId = "Coverage",
-        };
+        public ISettings? Settings { get; set; } = new Settings { Port = TwinCat3Port, AdsAddress = string.Empty, SettingsId = "Coverage", };
 
         /// <inheritdoc/>
         public IDictionary<string, (uint? Handle, int ArrayLength)> WriteHandleInfo { get; } =
@@ -603,26 +588,33 @@ public sealed class TwinCatResidualRuntimeCoverageTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Read(string variable) => Read(variable, null, null);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Read(string variable, string? id) => Read(variable, null, id);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Read(string variable, int? arrayLength) => Read(variable, arrayLength, null);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Read(string variable, int? arrayLength, string? id)
         {
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Write(string variable, object value) => Write(variable, value, null);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Write(string variable, object value, string? id) => WriteHandler?.Invoke(variable, id);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose()
         {
             IsDisposed = true;

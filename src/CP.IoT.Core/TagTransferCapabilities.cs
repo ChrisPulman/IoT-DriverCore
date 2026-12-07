@@ -5,6 +5,7 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Defines adapter capabilities that constrain a coalesced transport range.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferCapabilities: {MaximumRangeLength}")]
 public sealed class TagTransferCapabilities
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferCapabilities"/> class with no practical item-count limit.</summary>
@@ -17,6 +18,7 @@ public sealed class TagTransferCapabilities
     /// <summary>Initializes a new instance of the <see cref="TagTransferCapabilities"/> class.</summary>
     /// <param name="maximumRangeLength">The largest number of addressable units one transfer may contain.</param>
     /// <param name="maximumItemsPerRange">The largest number of logical tags represented by one transfer.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>maximumRangeLength &lt;= 0</c>.</exception>
     public TagTransferCapabilities(long maximumRangeLength, int maximumItemsPerRange)
     {
         if (maximumRangeLength <= 0)

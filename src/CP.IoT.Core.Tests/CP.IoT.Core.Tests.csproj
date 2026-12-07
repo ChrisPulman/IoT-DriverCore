@@ -12,6 +12,6 @@
     <PackageReference Include="TUnit.Assertions" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\CP.IoT.Core\CP.IoT.Core.csproj" />
+    <ProjectReference Include="..\CP.IoT.Core\CP.IoT.Core.csproj" Aliases="global,corecompat" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace IoT.Driver.Serial.Reactive;
 #else
@@ -12,8 +14,9 @@ namespace IoT.Driver.Serial;
 public partial class SerialPortRx
 {
     /// <summary>Reads the line asynchronous.</summary>
-    /// <exception cref="InvalidOperationException">Serial port is not open.</exception>
     /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Serial port is not open.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<string> ReadLineAsync() => ReadLineAsync(CancellationToken.None);
 
     /// <summary>Reads the line asynchronous with cancellation and respecting ReadTimeout (> 0) as a timeout.</summary>
@@ -69,12 +72,15 @@ public partial class SerialPortRx
     /// <summary>Reads a string up to the specified value asynchronously.</summary>
     /// <param name="value">The value to read up to.</param>
     /// <returns>The contents of the input buffer up to the specified value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<string> ReadToAsync(string value) => ReadToAsync(value, CancellationToken.None);
 
     /// <summary>Reads a string up to the specified value asynchronously.</summary>
     /// <param name="value">The value to read up to.</param>
     /// <param name="cancellationToken">Cancellation token to cancel waiting.</param>
     /// <returns>The contents of the input buffer up to the specified value.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is null, or is empty on .NET Framework.</exception>
+    /// <exception cref="ArgumentException"><paramref name="value"/> is empty on modern .NET.</exception>
     public async Task<string> ReadToAsync(string value, CancellationToken cancellationToken)
     {
         EnsureOpen();
@@ -135,6 +141,7 @@ public partial class SerialPortRx
     /// Call this after Open() to enable reactive data streaming.
     /// </summary>
     /// <returns>A disposable that stops the data reception when disposed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable StartDataReception() => StartDataReception(DefaultReceivePollingIntervalMilliseconds);
 
     /// <summary>
@@ -143,6 +150,7 @@ public partial class SerialPortRx
     /// </summary>
     /// <param name="pollingIntervalMs">Polling interval in milliseconds (default: 10ms).</param>
     /// <returns>A disposable that stops the data reception when disposed.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!IsOpen</c>.</exception>
     public IDisposable StartDataReception(int pollingIntervalMs)
     {
         if (!IsOpen)

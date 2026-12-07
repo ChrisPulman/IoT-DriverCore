@@ -24,6 +24,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         byte slaveAddress,
@@ -38,6 +39,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         ushort startAddress,
@@ -51,6 +53,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -65,6 +68,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         byte slaveAddress,
@@ -79,6 +83,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         ushort startAddress,
@@ -92,6 +97,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -106,6 +112,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadCoils(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         byte slaveAddress,
@@ -120,6 +127,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadCoils(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         ushort startAddress,
@@ -133,6 +141,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadCoils(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,
@@ -147,6 +156,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadInputs(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         byte slaveAddress,
@@ -161,6 +171,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadInputs(
         IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
         ushort startAddress,
@@ -174,6 +185,7 @@ public static partial class Create
     /// <param name="numberOfPoints">The number of points to read.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>An observable sequence producing the result data or error.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<(bool[]? Data, Exception? Error)> ReadInputs(
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
         ushort startAddress,

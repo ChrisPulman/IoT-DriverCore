@@ -18,6 +18,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 /// <remarks>Use this class to specify connection parameters such as PLC type, network address, rack, slot, and an
 /// optional connection name when initializing or managing PLC connections. This configuration is typically used by PLC
 /// communication libraries to open and maintain a session with the target device.</remarks>
+[System.Diagnostics.DebuggerDisplay("PlcConnectionConfig: {PLCType}")]
 public sealed class PlcConnectionConfig
 {
     /// <summary>Gets or sets the PLC type.</summary>

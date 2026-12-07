@@ -84,10 +84,10 @@ internal class ConnectionMetrics
     internal double ErrorRate => OperationCount > 0 ? (double)ErrorCount / OperationCount : 0;
 
     /// <summary>Records the duration and number of bytes for a completed send operation.</summary>
-    /// <remarks>This method updates internal statistics for monitoring send performance. It is thread-safe
-    /// and can be called concurrently from multiple threads.</remarks>
     /// <param name="duration">The time taken to complete the send operation.</param>
     /// <param name="bytes">The number of bytes sent during the operation.</param>
+    /// <remarks>This method updates internal statistics for monitoring send performance. It is thread-safe
+    /// and can be called concurrently from multiple threads.</remarks>
     internal void RecordSend(TimeSpan duration, long bytes)
     {
         _ = Interlocked.Add(ref _bytesSent, bytes);
@@ -104,11 +104,11 @@ internal class ConnectionMetrics
     }
 
     /// <summary>Records the duration and number of bytes for a single receive operation.</summary>
+    /// <param name="duration">The time taken to complete the receive operation.</param>
+    /// <param name="bytes">The number of bytes received during the operation. Must be zero or greater.</param>
     /// <remarks>This method updates internal statistics for receive operations, including total bytes
     /// received and recent receive durations. It is thread-safe and can be called concurrently from multiple
     /// threads.</remarks>
-    /// <param name="duration">The time taken to complete the receive operation.</param>
-    /// <param name="bytes">The number of bytes received during the operation. Must be zero or greater.</param>
     internal void RecordReceive(TimeSpan duration, long bytes)
     {
         _ = Interlocked.Add(ref _bytesReceived, bytes);
@@ -132,12 +132,12 @@ internal class ConnectionMetrics
     }
 
     /// <summary>Creates and returns a snapshot of the current connection metrics.</summary>
-    /// <remarks>Use this method to obtain a consistent, point-in-time view of the connection's metrics for
-    /// reporting or analysis purposes. The snapshot is not updated if the underlying metrics change after the
-    /// call.</remarks>
     /// <returns>A new <see cref="ConnectionMetrics"/> instance containing the current values of all tracked metrics.
     /// The
     /// returned object is independent of future changes to the original metrics.</returns>
+    /// <remarks>Use this method to obtain a consistent, point-in-time view of the connection's metrics for
+    /// reporting or analysis purposes. The snapshot is not updated if the underlying metrics change after the
+    /// call.</remarks>
     internal ConnectionMetrics GetSnapshot()
     {
         var snapshot = new ConnectionMetrics();

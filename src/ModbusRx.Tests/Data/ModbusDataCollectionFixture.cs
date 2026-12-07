@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -15,110 +14,106 @@ public abstract class ModbusDataCollectionFixture<TData>
     where TData : struct
 {
     /// <summary>Defaults the contstructor.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void DefaultContstructor()
+    public async Task DefaultContstructor()
     {
         var col = new ModbusDataCollection<TData>();
-        Assert.NotEmpty(col);
-        _ = Assert.Single(col);
-
+        await Assert.NotEmpty(col);
+        _ = await Assert.Single(col);
         col.Add(default!);
-        Assert.Equal(Num.Value2, col.Count);
+        await Assert.Equal(Num.Value2, col.Count);
     }
 
     /// <summary>Contstructors the with parameters.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ContstructorWithParams()
+    public async Task ContstructorWithParams()
     {
         var source = GetArray();
         var col = new ModbusDataCollection<TData>(source);
-        Assert.Equal(source.Length + 1, col.Count);
-        Assert.NotEmpty(col);
-
+        await Assert.Equal(source.Length + 1, col.Count);
+        await Assert.NotEmpty(col);
         col.Add(default!);
-        Assert.Equal(source.Length + Num.Value2, col.Count);
+        await Assert.Equal(source.Length + Num.Value2, col.Count);
     }
 
     /// <summary>Contstructors the with i list.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ContstructorWithIList()
+    public async Task ContstructorWithIList()
     {
         var source = GetList();
         var expectedCount = source.Count;
-
         var col = new ModbusDataCollection<TData>(source);
-
-        Assert.Equal(expectedCount + 1, source.Count);
-        Assert.Equal(expectedCount + 1, col.Count);
-
+        await Assert.Equal(expectedCount + 1, source.Count);
+        await Assert.Equal(expectedCount + 1, col.Count);
         source.Insert(0, default!);
-        Assert.Equal(source, col);
+        await Assert.Equal(source, col);
     }
 
     /// <summary>Contstructors the with i list from read only list.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ContstructorWithIList_FromReadOnlyList()
+    public async Task ContstructorWithIList_FromReadOnlyList()
     {
         var source = GetList();
         var readOnly = new ReadOnlyCollection<TData>(source);
         var expectedCount = source.Count;
-
         var col = new ModbusDataCollection<TData>(readOnly);
-
-        Assert.Equal(expectedCount, source.Count);
-        Assert.Equal(expectedCount + 1, col.Count);
-
+        await Assert.Equal(expectedCount, source.Count);
+        await Assert.Equal(expectedCount + 1, col.Count);
         source.Insert(0, default!);
-        Assert.Equal(source, col);
+        await Assert.Equal(source, col);
     }
 
     /// <summary>Sets the zero element using item.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void SetZeroElementUsingItem()
+    public async Task SetZeroElementUsingItem()
     {
         var source = GetArray();
         var col = new ModbusDataCollection<TData>(source);
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => col[0] = source[3]);
+        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => col[0] = source[3]);
     }
 
     /// <summary>Zeroes the element using item negative.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void ZeroElementUsingItem_Negative()
+    public async Task ZeroElementUsingItem_Negative()
     {
         var source = GetArray();
         var col = new ModbusDataCollection<TData>(source);
-
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => col[0] = source[3]);
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => col.Insert(0, source[3]));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => col.RemoveAt(0));
+        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => col[0] = source[3]);
+        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => col.Insert(0, source[3]));
+        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => col.RemoveAt(0));
 
         // Remove forst zero/false
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => col.Remove(default!));
+        _ = await Assert.Throws<ArgumentOutOfRangeException>(() => col.Remove(default!));
     }
 
     /// <summary>Clears this instance.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void Clear()
+    public async Task Clear()
     {
         var col = new ModbusDataCollection<TData>(GetArray());
         col.Clear();
-
-        _ = Assert.Single(col);
+        _ = await Assert.Single(col);
     }
 
     /// <summary>Removes this instance.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
     [TUnit.Core.Test]
-    public void Remove()
+    public async Task Remove()
     {
         var source = GetList();
         var col = new ModbusDataCollection<TData>(source);
         var expectedCount = source.Count - 1;
-
-        Assert.True(col.Remove(source[3]));
-
-        Assert.Equal(expectedCount, col.Count);
-        Assert.Equal(expectedCount, source.Count);
-        Assert.Equal(source, col);
+        await Assert.True(col.Remove(source[3]));
+        await Assert.Equal(expectedCount, col.Count);
+        await Assert.Equal(expectedCount, source.Count);
+        await Assert.Equal(source, col);
     }
 
     /// <summary>Gets the array.</summary>
@@ -131,6 +126,5 @@ public abstract class ModbusDataCollectionFixture<TData>
 
     /// <summary>Gets the list.</summary>
     /// <returns>A value of T.</returns>
-    protected List<TData> GetList() =>
-        [.. GetArray()];
+    protected List<TData> GetList() => [.. GetArray()];
 }

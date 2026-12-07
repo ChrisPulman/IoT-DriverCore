@@ -39,12 +39,14 @@ public static class Class
     /// <summary>Calculates the aligned serialized size of an object's accessible properties.</summary>
     /// <param name="instance">The object whose accessible properties are measured.</param>
     /// <returns>The aligned serialized size in bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double GetClassSize(object instance) => GetClassSize(instance, 0.0, false);
 
     /// <summary>Calculates the aligned serialized size from a specified byte offset.</summary>
     /// <param name="instance">The object whose accessible properties are measured.</param>
     /// <param name="numBytes">The initial byte offset.</param>
     /// <returns>The aligned serialized size in bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double GetClassSize(object instance, double numBytes) => GetClassSize(instance, numBytes, false);
 
     /// <summary>Calculates the serialized size from a specified byte offset.</summary>
@@ -52,6 +54,8 @@ public static class Class
     /// <param name="numBytes">The initial byte offset.</param>
     /// <param name="isInnerProperty">Whether the object is nested and should not receive final alignment.</param>
     /// <returns>The serialized size in bytes.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>property.PropertyType.GetElementType()</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>(Array?)property.GetValue(instance, null)</c> is <see langword="null"/>.</exception>
     public static double GetClassSize(object instance, double numBytes, bool isInnerProperty)
     {
         Guard.NotNull(instance, nameof(instance));
@@ -60,18 +64,18 @@ public static class Class
         {
             if (property.PropertyType.IsArray)
             {
-                var elementType = property.PropertyType.GetElementType() ??
-                    throw new InvalidOperationException("Array properties must declare an element type.");
-                var array = (Array?)property.GetValue(instance, null) ??
-                    throw new ArgumentException(
+                var elementType = property.PropertyType.GetElementType()
+                    ?? throw new InvalidOperationException("Array properties must declare an element type.");
+                var array = (Array?)property.GetValue(instance, null)
+                    ?? throw new ArgumentException(
                         $"Property {property.Name} on {instance} must have a non-null value to get it's size.",
                         nameof(instance));
 
                 if (array.Length == 0)
                 {
                     throw new InvalidOperationException(
-                        "Cannot determine size of class because an array is defined with no fixed size greater than " +
-                        "zero.");
+                        "Cannot determine size of class because an array is defined with no fixed size greater than "
+                        + "zero.");
                 }
 
                 IncrementToEven(ref numBytes);
@@ -103,6 +107,7 @@ public static class Class
     /// <param name="sourceClass">The object whose properties receive deserialized values.</param>
     /// <param name="bytes">The source byte array.</param>
     /// <returns>The number of bytes consumed.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromBytes(object sourceClass, byte[] bytes) => FromBytes(sourceClass, bytes, 0, false);
 
     /// <summary>Deserializes accessible properties from a specified byte offset.</summary>
@@ -110,6 +115,7 @@ public static class Class
     /// <param name="bytes">The source byte array.</param>
     /// <param name="numBytes">The initial byte offset.</param>
     /// <returns>The number of bytes consumed.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromBytes(object sourceClass, byte[] bytes, double numBytes) =>
         FromBytes(sourceClass, bytes, numBytes, false);
 
@@ -119,6 +125,8 @@ public static class Class
     /// <param name="numBytes">The initial byte offset.</param>
     /// <param name="isInnerClass">Whether the object is nested within another serialized object.</param>
     /// <returns>The number of bytes consumed.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>(Array?)property.GetValue(sourceClass, null)</c> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>property.PropertyType.GetElementType()</c> is <see langword="null"/>.</exception>
     public static double FromBytes(object sourceClass, byte[] bytes, double numBytes, bool isInnerClass)
     {
         if (bytes is null)
@@ -132,14 +140,14 @@ public static class Class
         {
             if (property.PropertyType.IsArray)
             {
-                var array = (Array?)property.GetValue(sourceClass, null) ??
-                    throw new ArgumentException(
+                var array = (Array?)property.GetValue(sourceClass, null)
+                    ?? throw new ArgumentException(
                         $"Property {property.Name} on sourceClass must be an array instance.",
                         nameof(sourceClass));
 
                 IncrementToEven(ref numBytes);
-                var elementType = property.PropertyType.GetElementType() ??
-                    throw new InvalidOperationException("Array properties must declare an element type.");
+                var elementType = property.PropertyType.GetElementType()
+                    ?? throw new InvalidOperationException("Array properties must declare an element type.");
                 for (var i = 0; i < array.Length && numBytes < bytes.Length; i++)
                 {
                     array.SetValue(
@@ -163,6 +171,7 @@ public static class Class
     /// <param name="sourceClass">The object whose properties are serialized.</param>
     /// <param name="bytes">The destination byte array.</param>
     /// <returns>The number of bytes written.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double ToBytes(object sourceClass, byte[] bytes) => ToBytes(sourceClass, bytes, 0.0);
 
     /// <summary>Serializes accessible properties to a specified byte offset.</summary>
@@ -170,6 +179,7 @@ public static class Class
     /// <param name="bytes">The destination byte array.</param>
     /// <param name="numBytes">The initial byte offset.</param>
     /// <returns>The number of bytes written.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>property.GetValue(sourceClass, null)</c> is <see langword="null"/>.</exception>
     public static double ToBytes(object sourceClass, byte[] bytes, double numBytes)
     {
         Guard.NotNull(sourceClass, nameof(sourceClass));
@@ -177,8 +187,8 @@ public static class Class
 
         foreach (var property in GetAccessableProperties(sourceClass.GetType()))
         {
-            var value = property.GetValue(sourceClass, null) ??
-                throw new ArgumentException(
+            var value = property.GetValue(sourceClass, null)
+                ?? throw new ArgumentException(
                     $"Property {property.Name} on sourceClass can't be null.",
                     nameof(sourceClass));
 
@@ -188,8 +198,8 @@ public static class Class
                 IncrementToEven(ref numBytes);
                 for (var i = 0; i < array.Length && numBytes < bytes.Length; i++)
                 {
-                    var arrayValue = array.GetValue(i) ??
-                        throw new ArgumentException(
+                    var arrayValue = array.GetValue(i)
+                        ?? throw new ArgumentException(
                             $"Property {property.Name} on sourceClass cannot contain null values.",
                             nameof(sourceClass));
                     numBytes = SetBytesFromProperty(arrayValue, property, bytes, numBytes);
@@ -205,19 +215,19 @@ public static class Class
     }
 
     /// <summary>Gets public instance properties with accessible setters.</summary>
-    /// <remarks>Only properties with public set methods are included. Properties with non-public or
-    /// inaccessible setters are excluded.</remarks>
     /// <param name="classType">The type to inspect for public instance properties with accessible setters.
     /// Cannot be null.</param>
     /// <returns>An enumerable collection of PropertyInfo objects representing the public instance properties
     /// of the specified
     /// type that can be set. The collection will be empty if no such properties exist.</returns>
+    /// <remarks>Only properties with public set methods are included. Properties with non-public or
+    /// inaccessible setters are excluded.</remarks>
     private static IEnumerable<PropertyInfo> GetAccessableProperties(Type classType)
     {
         foreach (var property in classType.GetProperties(
-            BindingFlags.SetProperty |
-            BindingFlags.Public |
-            BindingFlags.Instance))
+            BindingFlags.SetProperty
+            | BindingFlags.Public
+            | BindingFlags.Instance))
         {
             if (property.GetSetMethod() is not null)
             {
@@ -230,9 +240,6 @@ public static class Class
     /// Calculates the increased number of bytes required to represent a value of the specified type, optionally
     /// considering custom property attributes.
     /// </summary>
-    /// <remarks>This method supports primitive types, strings with S7StringAttribute, and complex types by
-    /// recursively calculating their size. The calculation may align sizes to even byte boundaries for certain
-    /// types.</remarks>
     /// <param name="numBytes">The initial number of bytes to be increased based on the type and property
     /// information.</param>
     /// <param name="type">The type of the value for which the byte size is being calculated. Determines how
@@ -247,8 +254,11 @@ public static class Class
     /// <exception cref="ArgumentException">Thrown if the type is 'String' and the property does not have an
     /// S7StringAttribute, or if an instance of the
     /// specified type cannot be created.</exception>
-    private static double GetIncreasedNumberOfBytes(double numBytes, Type type, PropertyInfo? propertyInfo)
-        => Type.GetTypeCode(type) switch
+    /// <remarks>This method supports primitive types, strings with S7StringAttribute, and complex types by
+    /// recursively calculating their size. The calculation may align sizes to even byte boundaries for certain
+    /// types.</remarks>
+    private static double GetIncreasedNumberOfBytes(double numBytes, Type type, PropertyInfo? propertyInfo) =>
+        Type.GetTypeCode(type) switch
         {
             TypeCode.Boolean => numBytes + BitSizeInBytes,
             TypeCode.Byte => Math.Ceiling(numBytes) + 1,
@@ -274,6 +284,7 @@ public static class Class
     /// <param name="numBytes">The current byte count.</param>
     /// <param name="propertyInfo">The property metadata.</param>
     /// <returns>The aligned byte count including the string reservation.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>attribute == default(S7StringAttribute)</c>.</exception>
     private static double GetS7StringSize(double numBytes, PropertyInfo? propertyInfo)
     {
         var attribute = propertyInfo is null ? null : GetS7StringAttribute(propertyInfo);
@@ -290,18 +301,15 @@ public static class Class
     /// <param name="numBytes">The current byte count.</param>
     /// <param name="type">The nested class type.</param>
     /// <returns>The byte count including the nested class.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>Activator.CreateInstance(type)</c> is <see langword="null"/>.</exception>
     private static double GetNestedClassSize(double numBytes, Type type)
     {
-        var propertyClass = Activator.CreateInstance(type) ??
-            throw new ArgumentException($"Failed to create instance of type {type}.", nameof(type));
+        var propertyClass = Activator.CreateInstance(type)
+            ?? throw new ArgumentException($"Failed to create instance of type {type}.", nameof(type));
         return GetClassSize(propertyClass, numBytes, true);
     }
 
     /// <summary>Reads a property value from bytes using its property type.</summary>
-    /// <remarks>This method supports several primitive types, including Boolean, Byte, Int16, UInt16, Int32,
-    /// UInt32, Single, Double, and String, as well as custom types. For string properties, an S7StringAttribute must be
-    /// present to specify the string format and length. The method advances the numBytes reference to track the
-    /// position in the byte array after reading each value.</remarks>
     /// <param name="propertyType">The type of the property to extract. Determines how the bytes are
     /// interpreted and what value is returned.</param>
     /// <param name="propertyInfo">Metadata about the property, used for extracting additional information
@@ -318,6 +326,10 @@ public static class Class
     /// have a required S7StringAttribute, or if an
     /// invalid string type is specified for the S7StringAttribute. Also thrown if an instance of the specified property
     /// type cannot be created.</exception>
+    /// <remarks>This method supports several primitive types, including Boolean, Byte, Int16, UInt16, Int32,
+    /// UInt32, Single, Double, and String, as well as custom types. For string properties, an S7StringAttribute must be
+    /// present to specify the string format and length. The method advances the numBytes reference to track the
+    /// position in the byte array after reading each value.</remarks>
     private static object? GetPropertyValue(
         Type propertyType,
         PropertyInfo? propertyInfo,
@@ -336,6 +348,7 @@ public static class Class
     /// <param name="bytes">The source byte array.</param>
     /// <param name="numBytes">The current byte offset, updated after deserialization.</param>
     /// <returns>The deserialized primitive value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     private static object GetPrimitivePropertyValue(
         TypeCode typeCode,
         byte[] bytes,
@@ -453,6 +466,7 @@ public static class Class
     /// <param name="bytes">The source byte array.</param>
     /// <param name="numBytes">The current byte offset, updated after deserialization.</param>
     /// <returns>The deserialized string value.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>attribute == default(S7StringAttribute)</c>.</exception>
     private static string GetStringPropertyValue(PropertyInfo? propertyInfo, byte[] bytes, ref double numBytes)
     {
         var attribute = propertyInfo is null ? null : GetS7StringAttribute(propertyInfo);
@@ -474,10 +488,11 @@ public static class Class
     /// <param name="bytes">The source byte array.</param>
     /// <param name="numBytes">The current byte offset, updated after deserialization.</param>
     /// <returns>The deserialized nested object.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>Activator.CreateInstance(propertyType)</c> is <see langword="null"/>.</exception>
     private static object GetNestedPropertyValue(Type propertyType, byte[] bytes, ref double numBytes)
     {
-        var propertyValue = Activator.CreateInstance(propertyType) ??
-            throw new ArgumentException($"Failed to create instance of type {propertyType}.", nameof(propertyType));
+        var propertyValue = Activator.CreateInstance(propertyType)
+            ?? throw new ArgumentException($"Failed to create instance of type {propertyType}.", nameof(propertyType));
         numBytes = FromBytes(propertyValue, bytes, numBytes);
         return propertyValue;
     }
@@ -498,11 +513,6 @@ public static class Class
     /// Serializes the specified property value into the provided byte array, starting at the given offset, and returns
     /// the updated offset after writing the value.
     /// </summary>
-    /// <remarks>For string properties, the method relies on the S7StringAttribute to determine the
-    /// serialization format and reserved length. The method supports multiple primitive types and will use
-    /// type-specific serialization logic. If the property type is not explicitly handled, a generic serialization
-    /// method is invoked. The caller is responsible for ensuring that the byte array has sufficient capacity for the
-    /// serialized data.</remarks>
     /// <param name="propertyValue">The value of the property to serialize. Supported types include Boolean,
     /// Byte, Int16, UInt16, Int32, UInt32,
     /// Single, Double, and String.</param>
@@ -519,6 +529,11 @@ public static class Class
     /// <exception cref="ArgumentException">Thrown if the property value is a string and the corresponding
     /// property does not have a valid S7StringAttribute,
     /// or if the attribute specifies an unsupported string type.</exception>
+    /// <remarks>For string properties, the method relies on the S7StringAttribute to determine the
+    /// serialization format and reserved length. The method supports multiple primitive types and will use
+    /// type-specific serialization logic. If the property type is not explicitly handled, a generic serialization
+    /// method is invoked. The caller is responsible for ensuring that the byte array has sufficient capacity for the
+    /// serialized data.</remarks>
     private static double SetBytesFromProperty(
         object propertyValue,
         PropertyInfo? propertyInfo,
@@ -588,9 +603,7 @@ public static class Class
         object propertyValue,
         PropertyInfo? propertyInfo,
         byte[] destination,
-        ref double numBytes)
-    {
-        return Type.GetTypeCode(propertyValue.GetType()) switch
+        ref double numBytes) => Type.GetTypeCode(propertyValue.GetType()) switch
         {
             TypeCode.Int16 => Int.ToByteArray((short)propertyValue),
             TypeCode.UInt16 => Word.ToByteArray((ushort)propertyValue),
@@ -601,12 +614,12 @@ public static class Class
             TypeCode.String => GetStringPropertyBytes((string)propertyValue, propertyInfo),
             _ => SerializeNestedProperty(propertyValue, destination, ref numBytes),
         };
-    }
 
     /// <summary>Serializes a string value using its S7 string metadata.</summary>
     /// <param name="value">The string value to serialize.</param>
     /// <param name="propertyInfo">The property metadata that supplies S7 string settings.</param>
     /// <returns>The serialized string bytes.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>attribute == default(S7StringAttribute)</c>.</exception>
     private static byte[] GetStringPropertyBytes(string value, PropertyInfo? propertyInfo)
     {
         var attribute = propertyInfo is null ? null : GetS7StringAttribute(propertyInfo);
@@ -648,11 +661,11 @@ public static class Class
     }
 
     /// <summary>Rounds the specified value up to the nearest even integer.</summary>
-    /// <remarks>This method first rounds the value up to the nearest integer, then increments it if the
-    /// result is odd to ensure it is even. The input value is modified in place.</remarks>
     /// <param name="numBytes">A reference to the value to be rounded. The value will be updated to the next
     /// even integer greater than or equal
     /// to its original value.</param>
+    /// <remarks>This method first rounds the value up to the nearest integer, then increments it if the
+    /// result is odd to ensure it is even. The input value is modified in place.</remarks>
     private static void IncrementToEven(ref double numBytes)
     {
         numBytes = Math.Ceiling(numBytes);
@@ -667,6 +680,7 @@ public static class Class
     /// <summary>Gets the S7 string attribute for a member.</summary>
     /// <param name="memberInfo">The member to inspect.</param>
     /// <returns>The S7 string attribute, or null when one is not present.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>result is not null</c>.</exception>
     private static S7StringAttribute? GetS7StringAttribute(MemberInfo memberInfo)
     {
         S7StringAttribute? result = null;

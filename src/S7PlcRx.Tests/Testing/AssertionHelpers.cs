@@ -51,8 +51,8 @@ internal static class AssertionHelpers
 
         if (IsNumeric(actual) && IsNumeric(expected))
         {
-            return Convert.ToDecimal(actual, CultureInfo.InvariantCulture) ==
-                Convert.ToDecimal(expected, CultureInfo.InvariantCulture);
+            return Convert.ToDecimal(actual, CultureInfo.InvariantCulture)
+                == Convert.ToDecimal(expected, CultureInfo.InvariantCulture);
         }
 
         return actual is IEnumerable actualEnumerable && expected is IEnumerable expectedEnumerable
@@ -102,8 +102,8 @@ internal static class AssertionHelpers
     /// <returns><see langword="true"/> when both values contain equivalent items; otherwise, <see langword="false"/>.</returns>
     internal static bool AreEquivalent(object? actual, object? expected)
     {
-        if (actual is not IEnumerable actualEnumerable || actual is string ||
-            expected is not IEnumerable expectedEnumerable || expected is string)
+        if (actual is not IEnumerable actualEnumerable || actual is string
+            || expected is not IEnumerable expectedEnumerable || expected is string)
         {
             return AreEqual(actual, expected);
         }
@@ -119,11 +119,13 @@ internal static class AssertionHelpers
             var index = -1;
             for (var candidateIndex = 0; candidateIndex < remaining.Count; candidateIndex++)
             {
-                if (AreEqual(item, remaining[candidateIndex]))
+                if (!AreEqual(item, remaining[candidateIndex]))
                 {
-                    index = candidateIndex;
-                    break;
+                    continue;
                 }
+
+                index = candidateIndex;
+                break;
             }
 
             if (index < 0)
@@ -143,8 +145,8 @@ internal static class AssertionHelpers
     /// <returns><see langword="true"/> when the expected item is present; otherwise, <see langword="false"/>.</returns>
     internal static bool Contains(object? actual, object? expected) => actual switch
     {
-        string text => expected is not null &&
-            text.Contains(expected.ToString() ?? string.Empty, StringComparison.Ordinal),
+        string text => expected is not null
+            && text.Contains(expected.ToString() ?? string.Empty, StringComparison.Ordinal),
         IEnumerable enumerable => ContainsItem(enumerable, expected),
         _ => false,
     };
@@ -194,8 +196,8 @@ internal static class AssertionHelpers
             return false;
         }
 
-        var property = actual.GetType().GetProperty("Count") ??
-            actual.GetType().GetProperty("Length");
+        var property = actual.GetType().GetProperty("Count")
+            ?? actual.GetType().GetProperty("Length");
         if (property?.GetValue(actual) is int propertyCount)
         {
             count = propertyCount;
@@ -313,8 +315,8 @@ internal static class AssertionHelpers
         {
             foreach (var actualItem in actual)
             {
-                if (!expectedEnumerator.MoveNext() ||
-                    !AreEqual(actualItem, expectedEnumerator.Current))
+                if (!expectedEnumerator.MoveNext()
+                    || !AreEqual(actualItem, expectedEnumerator.Current))
                 {
                     return false;
                 }

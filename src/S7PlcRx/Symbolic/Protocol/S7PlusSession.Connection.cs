@@ -134,6 +134,7 @@ internal sealed partial class S7PlusSession
     /// <summary>Allocates the controller session and subscription containers.</summary>
     /// <param name = "cancellationToken">The cancellation token.</param>
     /// <returns>The controller session version.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>ids.Length &lt; SessionIdentifierCount || ids[0] == 0 || ids[1] == 0</c>.</exception>
     private async Task<S7SymbolicValue> AllocateSessionAsync(CancellationToken cancellationToken)
     {
         var sessionObject = new PlusObject(AllocateObjectId, SessionClassId);
@@ -222,11 +223,7 @@ internal sealed partial class S7PlusSession
         var exchangeClosing = _exchangeGate.DisposeAsync().AsTask();
         try
         {
-#if NETFRAMEWORK
-            _operationLifetime.Cancel();
-#else
             await _operationLifetime.CancelAsync().ConfigureAwait(false);
-#endif
             FailConnection(new OperationCanceledException("The symbolic session was disposed."));
             await Task.WhenAll(lifecycleClosing, exchangeClosing).ConfigureAwait(false);
             await StopReceivingAsync().ConfigureAwait(false);
@@ -296,6 +293,7 @@ internal sealed partial class S7PlusSession
     /// <param name = "serverVersion">The serverVersion.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>challenge.Length != DefaultBatchLimit</c>.</exception>
     private async Task AuthenticateAsync(S7SymbolicValue serverVersion, CancellationToken cancellationToken)
     {
         var protection = await GetAttributeCoreAsync(SessionId, EffectiveProtectionId, true, cancellationToken).ConfigureAwait(false);
@@ -316,8 +314,8 @@ internal sealed partial class S7PlusSession
             throw new InvalidDataException("Controller authentication challenge must contain 20 bytes.");
         }
 
-        var modern = _options.AuthenticationMode == S7SymbolicAuthenticationMode.Modern ||
-            (_options.AuthenticationMode == S7SymbolicAuthenticationMode.Auto && UsesModernAuthentication(serverVersion));
+        var modern = _options.AuthenticationMode == S7SymbolicAuthenticationMode.Modern
+            || (_options.AuthenticationMode == S7SymbolicAuthenticationMode.Auto && UsesModernAuthentication(serverVersion));
         var encodedCredential = Encoding.UTF8.GetBytes(_options.Password);
         byte[] response;
         uint attribute;

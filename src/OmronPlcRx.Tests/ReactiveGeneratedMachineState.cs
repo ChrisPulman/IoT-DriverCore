@@ -7,6 +7,7 @@ using ReactiveBcd16 = global::IoT.Driver.OmronPlcRx.Reactive.Core.Types.Bcd16;
 namespace IoT.Driver.OmronPlcRx.Reactive.Tests;
 
 /// <summary>Generated reactive PLC tag fixture used by shim tests.</summary>
+[System.Diagnostics.DebuggerDisplay("TankLevel = {_tankLevel}, BcdTemp = {_bcdTemp}")]
 public sealed partial class ReactiveGeneratedMachineState
 {
     /// <summary>Stores the generated tank level tag backing field.</summary>

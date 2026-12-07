@@ -1,7 +1,7 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
@@ -80,24 +80,13 @@ public sealed class MasterSimulationCoverageTests
     {
         var transport = new RecordingTransport();
         using var master = new ModbusMaster(transport);
-
-        await NativeAssert.That(await master.ReadCoilsAsync(UnitId, 0, PointCount))
-            .IsEquivalentTo([true, false]);
-        await NativeAssert.That(await master.ReadInputsAsync(UnitId, 0, PointCount))
-            .IsEquivalentTo([true, false]);
-        await NativeAssert.That(await master.ReadHoldingRegistersAsync(UnitId, 0, PointCount))
-            .IsEquivalentTo([LowWord, HighWord]);
-        await NativeAssert.That(await master.ReadInputRegistersAsync(UnitId, 0, PointCount))
-            .IsEquivalentTo([LowWord, HighWord]);
+        await NativeAssert.That(await master.ReadCoilsAsync(UnitId, 0, PointCount)).IsEquivalentTo([true, false]);
+        await NativeAssert.That(await master.ReadInputsAsync(UnitId, 0, PointCount)).IsEquivalentTo([true, false]);
+        await NativeAssert.That(await master.ReadHoldingRegistersAsync(UnitId, 0, PointCount)).IsEquivalentTo([LowWord, HighWord]);
+        await NativeAssert.That(await master.ReadInputRegistersAsync(UnitId, 0, PointCount)).IsEquivalentTo([LowWord, HighWord]);
         await NativeAssert.That(
-                await master.ReadWriteMultipleRegistersAsync(
-                    UnitId,
-                    0,
-                    PointCount,
-                    0,
-                    [HighWord]))
+            await master.ReadWriteMultipleRegistersAsync(UnitId, 0, PointCount, 0, [HighWord]))
             .IsEquivalentTo([LowWord, HighWord]);
-
         await master.WriteSingleCoilAsync(UnitId, 0, true);
         await master.WriteSingleRegisterAsync(UnitId, 0, HighWord);
         await master.WriteMultipleCoilsAsync(UnitId, 0, [true, false]);
@@ -105,7 +94,6 @@ public sealed class MasterSimulationCoverageTests
         var custom = master.ExecuteCustomMessage(
             new DiagnosticsRequestResponse(0, UnitId, new RegisterCollection(LowWord)),
             static () => new DiagnosticsRequestResponse());
-
         await NativeAssert.That(custom).IsNotNull();
         await NativeAssert.That(transport.LastRequest).IsNotNull();
     }
@@ -117,23 +105,14 @@ public sealed class MasterSimulationCoverageTests
     {
         var transport = new RecordingTransport();
         using var master = new ModbusMaster(transport);
-
-        await NativeAssert.That(
-                await EnronModbusExtensions.ReadHoldingRegisters32Async(master, UnitId, 0, 1))
+        await NativeAssert.That(await EnronModbusExtensions.ReadHoldingRegisters32Async(master, UnitId, 0, 1))
             .IsEquivalentTo([EnronValue]);
-        await NativeAssert.That(
-                await EnronModbusExtensions.ReadInputRegisters32Async(master, UnitId, 0, 1))
+        await NativeAssert.That(await EnronModbusExtensions.ReadInputRegisters32Async(master, UnitId, 0, 1))
             .IsEquivalentTo([EnronValue]);
         await EnronModbusExtensions.WriteSingleRegister32Async(master, UnitId, 0, EnronValue);
-        await NativeAssert.That(((WriteMultipleRegistersRequest)transport.LastRequest!).Data)
-            .IsEquivalentTo([LowWord, HighWord]);
-        await EnronModbusExtensions.WriteMultipleRegisters32Async(
-            master,
-            UnitId,
-            0,
-            [EnronValue, EnronValue]);
-        await NativeAssert.That(((WriteMultipleRegistersRequest)transport.LastRequest!).Data)
-            .IsEquivalentTo([LowWord, HighWord, LowWord, HighWord]);
+        await NativeAssert.That(((WriteMultipleRegistersRequest)transport.LastRequest!).Data).IsEquivalentTo([LowWord, HighWord]);
+        await EnronModbusExtensions.WriteMultipleRegisters32Async(master, UnitId, 0, [EnronValue, EnronValue]);
+        await NativeAssert.That(((WriteMultipleRegistersRequest)transport.LastRequest!).Data).IsEquivalentTo([LowWord, HighWord, LowWord, HighWord]);
     }
 
     /// <summary>Verifies Enron extension input guards.</summary>
@@ -142,42 +121,29 @@ public sealed class MasterSimulationCoverageTests
     public async Task EnronExtensions_RejectInvalidArgumentsAsync()
     {
         using var master = new ModbusMaster(new RecordingTransport());
-
         await NativeAssert.That(
-                static async () => await EnronModbusExtensions.ReadHoldingRegisters32Async(null!, UnitId, 0, 1))
+            static async () => await EnronModbusExtensions.ReadHoldingRegisters32Async(null!, UnitId, 0, 1))
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
-                static async () => await EnronModbusExtensions.ReadInputRegisters32Async(null!, UnitId, 0, 1))
+            static async () => await EnronModbusExtensions.ReadInputRegisters32Async(null!, UnitId, 0, 1))
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
-                static () => EnronModbusExtensions.WriteSingleRegister32Async(null!, UnitId, 0, EnronValue))
+            static () => EnronModbusExtensions.WriteSingleRegister32Async(null!, UnitId, 0, EnronValue))
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
-                async () => await EnronModbusExtensions.ReadHoldingRegisters32Async(master, UnitId, 0, 0))
+            async () => await EnronModbusExtensions.ReadHoldingRegisters32Async(master, UnitId, 0, 0))
             .Throws<ArgumentException>();
         await NativeAssert.That(
-                async () => await EnronModbusExtensions.ReadInputRegisters32Async(
-                    master,
-                    UnitId,
-                    0,
-                    InvalidEnronReadCount))
+            async () => await EnronModbusExtensions.ReadInputRegisters32Async(master, UnitId, 0, InvalidEnronReadCount))
             .Throws<ArgumentException>();
         await NativeAssert.That(
-                async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(
-                    master,
-                    UnitId,
-                    0,
-                    null!))
+            async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(master, UnitId, 0, null!))
             .Throws<ArgumentNullException>();
         await NativeAssert.That(
-                async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(master, UnitId, 0, []))
+            async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(master, UnitId, 0, []))
             .Throws<ArgumentException>();
         await NativeAssert.That(
-                async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(
-                    master,
-                    UnitId,
-                    0,
-                    new uint[InvalidEnronWriteCount]))
+            async () => await EnronModbusExtensions.WriteMultipleRegisters32Async(master, UnitId, 0, new uint[InvalidEnronWriteCount]))
             .Throws<ArgumentException>();
     }
 
@@ -189,18 +155,15 @@ public sealed class MasterSimulationCoverageTests
         var transport = new RecordingTransport();
         using var master = new ModbusMaster(transport);
         using var client = CreateLogicalClient(master);
-
         var holding = await client.ReadAsync(HoldingTagName);
         var coil = await client.ReadAsync(CoilTagName);
         var input = await client.ReadAsync(InputTagName);
         var discrete = await client.ReadAsync(DiscreteTagName);
         var missing = await client.ReadAsync(MissingTagName);
         var writeOnly = await client.ReadAsync(WriteOnlyTagName);
-        var many = await client.ReadManyAsync(
-            [HoldingTagName, CoilTagName, InputTagName, DiscreteTagName, MissingTagName]);
+        var many = await client.ReadManyAsync([HoldingTagName, CoilTagName, InputTagName, DiscreteTagName, MissingTagName]);
         transport.ThrowOnRead = true;
         var failure = await client.ReadAsync(HoldingTagName);
-
         await NativeAssert.That(holding.Succeeded).IsTrue();
         await NativeAssert.That(coil.Succeeded).IsTrue();
         await NativeAssert.That(input.Succeeded).IsTrue();
@@ -219,22 +182,16 @@ public sealed class MasterSimulationCoverageTests
         using var master = new ModbusMaster(new RecordingTransport());
         using var client = CreateLogicalClient(master);
         var timestamp = TestFrameworkCompatibilityExtensions.UnixEpoch;
-
         var coil = await client.WriteAsync(new(CoilTagName, true, timestamp));
         var holding = await client.WriteAsync(new(HoldingTagName, LowWord, timestamp));
-        var array = await client.WriteAsync(
-            new("HoldingArray", HoldingArrayValues, timestamp));
+        var array = await client.WriteAsync(new("HoldingArray", HoldingArrayValues, timestamp));
         var missing = await client.WriteAsync(new(MissingTagName, LowWord, timestamp));
         var readOnly = await client.WriteAsync(new(InputTagName, LowWord, timestamp));
         var invalid = await client.WriteAsync(new(HoldingTagName, true, timestamp));
         var many = await client.WriteManyAsync(
-            [
-                new LogicalTagValue(CoilTagName, false, timestamp),
-                new LogicalTagValue(HoldingTagName, HighWord, timestamp),
-            ]);
-        var observed = await client.Observe(HoldingTagName).FirstAsync();
-        var observedMany = await client.ObserveMany([HoldingTagName, CoilTagName]).FirstAsync();
-
+            [new LogicalTagValue(CoilTagName, false, timestamp), new LogicalTagValue(HoldingTagName, HighWord, timestamp),]);
+        var observed = await ObserveSynchronously(client, HoldingTagName).FirstAsync();
+        var observedMany = await ObserveManySynchronously(client, [HoldingTagName, CoilTagName]).FirstAsync();
         await NativeAssert.That(coil.Succeeded).IsTrue();
         await NativeAssert.That(holding.Succeeded).IsTrue();
         await NativeAssert.That(array.Succeeded).IsTrue();
@@ -244,11 +201,13 @@ public sealed class MasterSimulationCoverageTests
         var allSucceeded = true;
         foreach (var result in many)
         {
-            if (!result.Succeeded)
+            if (result.Succeeded)
             {
-                allSucceeded = false;
-                break;
+                continue;
             }
+
+            allSucceeded = false;
+            break;
         }
 
         await NativeAssert.That(allSucceeded).IsTrue();
@@ -290,38 +249,25 @@ public sealed class MasterSimulationCoverageTests
         await client.ExportCsvAsync(writer, CancellationToken.None);
         using var importedMaster = new ModbusMaster(new RecordingTransport());
         using var imported = new ModbusLogicalTagClient(importedMaster, null, TimeSpan.FromMilliseconds(1));
-        var importedCount = await imported.ImportCsvAsync(
-            new StringReader(writer.ToString()),
-            CancellationToken.None);
-
+        var importedCount = await imported.ImportCsvAsync(new StringReader(writer.ToString()), CancellationToken.None);
         await NativeAssert.That(importedCount).IsEqualTo(client.Catalog.List().Count);
-        await NativeAssert.That(
-                async () => await client.ReadManyAsync(null!, CancellationToken.None))
+        await NativeAssert.That(async () => await client.ReadManyAsync(null!, CancellationToken.None))
             .Throws<ArgumentNullException>();
-        await NativeAssert.That(
-                async () => await client.WriteAsync(null!, CancellationToken.None))
+        await NativeAssert.That(async () => await client.WriteAsync(null!, CancellationToken.None))
             .Throws<ArgumentNullException>();
-        await NativeAssert.That(
-                async () => await client.WriteManyAsync(null!, CancellationToken.None))
+        await NativeAssert.That(async () => await client.WriteManyAsync(null!, CancellationToken.None))
             .Throws<ArgumentNullException>();
-
         var writeOnly = await client.ReadManyAsync([WriteOnlyTagName], CancellationToken.None);
         await NativeAssert.That(writeOnly.Count).IsEqualTo(1);
         await NativeAssert.That(writeOnly[0].Succeeded).IsFalse();
-
         using var cancellation = new CancellationTokenSource();
-#if NET8_0_OR_GREATER
         await cancellation.CancelAsync();
-#else
-        cancellation.Cancel();
-#endif
-        await NativeAssert.That(
-                async () => await client.ReadAsync(HoldingTagName, cancellation.Token))
+        await NativeAssert.That(async () => await client.ReadAsync(HoldingTagName, cancellation.Token))
             .Throws<OperationCanceledException>();
         await NativeAssert.That(
-                async () => await client.WriteAsync(
-                    new(HoldingTagName, LowWord, TestFrameworkCompatibilityExtensions.UnixEpoch),
-                    cancellation.Token))
+            async () => await client.WriteAsync(
+            new(HoldingTagName, LowWord, TestFrameworkCompatibilityExtensions.UnixEpoch),
+            cancellation.Token))
             .Throws<OperationCanceledException>();
     }
 
@@ -333,38 +279,39 @@ public sealed class MasterSimulationCoverageTests
         var transport = new RecordingTransport();
         using var master = new ModbusMaster(transport);
         using var client = CreateLogicalClient(master);
-        _ = client.CreateTag(new(
+        _ = client.CreateTag(
+            new(
             WideTagName,
             UnitId,
             ModbusDataArea.HoldingRegister,
             1,
             PointCount,
             typeof(uint)));
-
         var decoded = await client.ReadManyAsync([HoldingTagName, WideTagName], CancellationToken.None);
         transport.ThrowOnRead = true;
-        var transportFailures = await client.ReadManyAsync(
-            [HoldingTagName, CoilTagName],
-            CancellationToken.None);
-
+        var transportFailures = await client.ReadManyAsync([HoldingTagName, CoilTagName], CancellationToken.None);
         var decodedAllFailed = true;
         foreach (var result in decoded)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                decodedAllFailed = false;
-                break;
+                continue;
             }
+
+            decodedAllFailed = false;
+            break;
         }
 
         var transportFailuresAllFailed = true;
         foreach (var result in transportFailures)
         {
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                transportFailuresAllFailed = false;
-                break;
+                continue;
             }
+
+            transportFailuresAllFailed = false;
+            break;
         }
 
         await NativeAssert.That(decodedAllFailed).IsTrue();
@@ -378,36 +325,26 @@ public sealed class MasterSimulationCoverageTests
     {
         using var master = new ModbusMaster(new RecordingTransport());
         using var client = CreateLogicalClient(master);
-        _ = client.CreateTag(new(
-            FastTagName,
-            UnitId,
-            ModbusDataArea.HoldingRegister,
-            0,
-            1,
-            typeof(ushort))
-        {
-            ScanInterval = TimeSpan.FromTicks(1),
-        });
-
+        _ = client.CreateTag(
+            new(FastTagName, UnitId, ModbusDataArea.HoldingRegister, 0, 1, typeof(ushort)) { ScanInterval = TimeSpan.FromTicks(1), });
         await using var missing = client.ObserveAsync(MissingTagName).GetAsyncEnumerator();
-        await NativeAssert.That(async () => await missing.MoveNextAsync())
-            .Throws<InvalidOperationException>();
+        await NativeAssert.That(async () => await missing.MoveNextAsync()).Throws<InvalidOperationException>();
         await using var missingMany = client.ObserveManyAsync([MissingTagName]).GetAsyncEnumerator();
-        await NativeAssert.That(async () => await missingMany.MoveNextAsync())
-            .Throws<InvalidOperationException>();
-        await NativeAssert.That(() => client.Observe(HoldingTagName).Subscribe(null!))
+        await NativeAssert.That(async () => await missingMany.MoveNextAsync()).Throws<InvalidOperationException>();
+        await NativeAssert.That(() => ObserveSynchronously(client, HoldingTagName).Subscribe(null!))
             .Throws<ArgumentNullException>();
-
         var error = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var failing = client.Observe(MissingTagName)
-            .Subscribe(static _ => { }, exception => error.TrySetResult(exception));
-        await NativeAssert.That(await error.Task.WaitAsync(TimeSpan.FromSeconds(1)))
-            .IsTypeOf<InvalidOperationException>();
-
-        var subscription = client.Observe(HoldingTagName).Subscribe(static _ => { });
+        using var failing = ObserveSynchronously(client, MissingTagName).Subscribe(
+            static _ =>
+        {
+        },
+            exception => error.TrySetResult(exception));
+        await NativeAssert.That(await error.Task.WaitAsync(TimeSpan.FromSeconds(1))).IsTypeOf<InvalidOperationException>();
+        var subscription = ObserveSynchronously(client, HoldingTagName).Subscribe(static _ =>
+        {
+        });
         subscription.Dispose();
         subscription.Dispose();
-
         await using var values = client.ObserveManyAsync([HoldingTagName, FastTagName]).GetAsyncEnumerator();
         await NativeAssert.That(await values.MoveNextAsync()).IsTrue();
         await NativeAssert.That(await values.MoveNextAsync()).IsTrue();
@@ -421,28 +358,20 @@ public sealed class MasterSimulationCoverageTests
     {
         using var master = new ModbusMaster(new RecordingTransport());
         var client = new ModbusLogicalTagClient(master, null, TimeSpan.FromMilliseconds(1));
-        await NativeAssert.That(
-                async () => await client.ListStoredTagsAsync(CancellationToken.None))
+        await NativeAssert.That(async () => await client.ListStoredTagsAsync(CancellationToken.None))
             .Throws<InvalidOperationException>();
-
         await client.InitializeStoreAsync($"Data Source={databasePath};Pooling=False", CancellationToken.None);
         await client.UpsertStoredTagAsync(CreateStoredTag(StoredTagName, 0), CancellationToken.None);
-
         var stored = await client.GetStoredTagAsync(StoredTagName, CancellationToken.None);
         var listed = await client.ListStoredTagsAsync(CancellationToken.None);
-        var updated = await client.UpdateStoredTagAsync(
-            CreateStoredTag(StoredTagName, UpdatedStoredAddress),
-            CancellationToken.None);
-        var absent = await client.UpdateStoredTagAsync(
-            CreateStoredTag(MissingTagName, 0),
-            CancellationToken.None);
+        var updated = await client.UpdateStoredTagAsync(CreateStoredTag(StoredTagName, UpdatedStoredAddress), CancellationToken.None);
+        var absent = await client.UpdateStoredTagAsync(CreateStoredTag(MissingTagName, 0), CancellationToken.None);
         _ = client.Catalog.TryGet(StoredTagName, out var catalogTag);
-
         await AssertStoredTagResultsAsync(stored, listed, updated, absent, catalogTag);
         client.Dispose();
         client.Dispose();
         await NativeAssert.That(
-                async () => await client.GetStoredTagAsync(StoredTagName, CancellationToken.None))
+            async () => await client.GetStoredTagAsync(StoredTagName, CancellationToken.None))
             .Throws<ObjectDisposedException>();
     }
 
@@ -463,11 +392,13 @@ public sealed class MasterSimulationCoverageTests
         var containsStoredTag = false;
         foreach (var tag in listed)
         {
-            if (tag.Name == StoredTagName)
+            if (tag.Name != StoredTagName)
             {
-                containsStoredTag = true;
-                break;
+                continue;
             }
+
+            containsStoredTag = true;
+            break;
         }
 
         await NativeAssert.That(stored?.Name).IsEqualTo(StoredTagName);
@@ -482,13 +413,8 @@ public sealed class MasterSimulationCoverageTests
     /// <param name="address">The Modbus address.</param>
     /// <returns>The persisted logical tag.</returns>
     private static ModbusLogicalTag CreateStoredTag(string name, ushort address) =>
-        new(new ModbusTagConfiguration(
-            name,
-            UnitId,
-            ModbusDataArea.HoldingRegister,
-            address,
-            1,
-            typeof(ushort)));
+        new(
+        new ModbusTagConfiguration(name, UnitId, ModbusDataArea.HoldingRegister, address, 1, typeof(ushort)));
 
     /// <summary>Creates a logical client with tags spanning every supported raw data area.</summary>
     /// <param name="master">The in-memory master.</param>
@@ -498,39 +424,43 @@ public sealed class MasterSimulationCoverageTests
         var client = new ModbusLogicalTagClient(master, null, TimeSpan.FromMilliseconds(1), new FixedTimeProvider());
         _ = client.CreateTag(
             new(HoldingTagName, UnitId, ModbusDataArea.HoldingRegister, 0, 1, typeof(ushort)));
-        _ = client.CreateTag(
-            new(CoilTagName, UnitId, ModbusDataArea.Coil, 0, 1, typeof(bool)));
-        _ = client.CreateTag(
-            new(
-                "HoldingArray",
-                UnitId,
-                ModbusDataArea.HoldingRegister,
-                0,
-                PointCount,
-                typeof(ushort[])));
-        _ = client.CreateTag(
-            new(InputTagName, UnitId, ModbusDataArea.InputRegister, 0, 1, typeof(ushort))
-            {
-                AccessMode = LogicalTagAccessMode.Read,
-            });
-        _ = client.CreateTag(
-            new(DiscreteTagName, UnitId, ModbusDataArea.DiscreteInput, 0, 1, typeof(bool))
-            {
-                AccessMode = LogicalTagAccessMode.Read,
-            });
+        _ = client.CreateTag(new(CoilTagName, UnitId, ModbusDataArea.Coil, 0, 1, typeof(bool)));
         _ = client.CreateTag(
             new(
-                WriteOnlyTagName,
-                UnitId,
-                ModbusDataArea.HoldingRegister,
-                0,
-                1,
-                typeof(ushort))
-            {
-                AccessMode = LogicalTagAccessMode.Write,
-            });
+            "HoldingArray",
+            UnitId,
+            ModbusDataArea.HoldingRegister,
+            0,
+            PointCount,
+            typeof(ushort[])));
+        _ = client.CreateTag(
+            new(InputTagName, UnitId, ModbusDataArea.InputRegister, 0, 1, typeof(ushort)) { AccessMode = LogicalTagAccessMode.Read, });
+        _ = client.CreateTag(
+            new(DiscreteTagName, UnitId, ModbusDataArea.DiscreteInput, 0, 1, typeof(bool)) { AccessMode = LogicalTagAccessMode.Read, });
+        _ = client.CreateTag(
+            new(
+            WriteOnlyTagName,
+            UnitId,
+            ModbusDataArea.HoldingRegister,
+            0,
+            1,
+            typeof(ushort)) { AccessMode = LogicalTagAccessMode.Write, });
         return client;
     }
+
+    /// <summary>Creates the synchronous observation adapter for adapter contract coverage.</summary>
+    /// <param name="client">The client under test.</param>
+    /// <param name="name">The logical tag name.</param>
+    /// <returns>The synchronous observation adapter.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveSynchronously(ModbusLogicalTagClient client, string name) => client.Observe(name);
+
+    /// <summary>Creates the synchronous observation adapter for multiple tag contract coverage.</summary>
+    /// <param name="client">The client under test.</param>
+    /// <param name="names">The logical tag names.</param>
+    /// <returns>The synchronous observation adapter.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveManySynchronously(ModbusLogicalTagClient client, IReadOnlyCollection<string> names) => client.ObserveMany(names);
 
     /// <summary>Returns deterministic protocol responses without I/O.</summary>
     private sealed class RecordingTransport : ModbusTransport
@@ -541,7 +471,7 @@ public sealed class MasterSimulationCoverageTests
         /// <summary>Gets or sets a value indicating whether reads fail.</summary>
         internal bool ThrowOnRead { get; set; }
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override T UnicastMessage<T>(IModbusMessage message)
         {
             LastRequest = message;
@@ -562,35 +492,34 @@ public sealed class MasterSimulationCoverageTests
 
             return typeof(T) == typeof(ReadHoldingInputRegistersResponse)
                 ? (T)(IModbusMessage)new ReadHoldingInputRegistersResponse(
-                    message.FunctionCode,
-                    message.SlaveAddress,
-                    new RegisterCollection(LowWord, HighWord))
+                message.FunctionCode,
+                message.SlaveAddress,
+                new RegisterCollection(LowWord, HighWord))
                 : CreateWriteResponse<T>(message);
         }
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override T UnicastMessage<T>(IModbusMessage message, Func<T> responseFactory)
         {
             LastRequest = message;
             return responseFactory();
         }
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override void OnValidateResponse(IModbusMessage request, IModbusMessage response)
         {
         }
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override Task<byte[]> ReadRequestAsync() => Task.FromResult<byte[]>([]);
 
-        /// <inheritdoc />
-        internal override Task<IModbusMessage> ReadResponseAsync<T>(Func<T> responseFactory) =>
-            Task.FromResult<IModbusMessage>(responseFactory());
+        /// <inheritdoc/>
+        internal override Task<IModbusMessage> ReadResponseAsync<T>(Func<T> responseFactory) => Task.FromResult<IModbusMessage>(responseFactory());
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override byte[] BuildMessageFrame(IModbusMessage message) => message.ToMessageFrame();
 
-        /// <inheritdoc />
+        /// <inheritdoc/>
         internal override void Write(IModbusMessage message) => LastRequest = message;
 
         /// <summary>Creates the acknowledgement for a write request.</summary>
@@ -607,24 +536,18 @@ public sealed class MasterSimulationCoverageTests
 
             if (message is WriteMultipleCoilsRequest coils)
             {
-                return (T)(IModbusMessage)new WriteMultipleCoilsResponse(
-                    coils.SlaveAddress,
-                    coils.StartAddress,
-                    coils.NumberOfPoints);
+                return (T)(IModbusMessage)new WriteMultipleCoilsResponse(coils.SlaveAddress, coils.StartAddress, coils.NumberOfPoints);
             }
 
             var registers = (WriteMultipleRegistersRequest)message;
-            return (T)(IModbusMessage)new WriteMultipleRegistersResponse(
-                registers.SlaveAddress,
-                registers.StartAddress,
-                registers.NumberOfPoints);
+            return (T)(IModbusMessage)new WriteMultipleRegistersResponse(registers.SlaveAddress, registers.StartAddress, registers.NumberOfPoints);
         }
     }
 
     /// <summary>Provides stable logical-value timestamps.</summary>
     private sealed class FixedTimeProvider : TimeProvider
     {
-        /// <inheritdoc />
+        /// <inheritdoc/>
         public override DateTimeOffset GetUtcNow() => TestFrameworkCompatibilityExtensions.UnixEpoch;
     }
 }

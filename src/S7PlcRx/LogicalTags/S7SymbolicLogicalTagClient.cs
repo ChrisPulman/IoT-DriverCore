@@ -14,6 +14,7 @@ namespace IoT.Driver.S7PlcRx.LogicalTags;
 #endif
 
 /// <summary>Composes native symbolic access with a logical alias catalog.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicLogicalTagClient: {Catalog}")]
 public sealed class S7SymbolicLogicalTagClient : ILogicalTagClient
 {
     /// <summary>Defines the default controller notification interval.</summary>
@@ -50,6 +51,8 @@ public sealed class S7SymbolicLogicalTagClient : ILogicalTagClient
     /// <param name="catalog">The alias catalog, whose addresses are symbolic paths.</param>
     /// <param name="cycle">The requested controller notification interval.</param>
     /// <param name="timeProvider">The fallback timestamp provider.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>client</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
     public S7SymbolicLogicalTagClient(S7SymbolicClient client, ILogicalTagCatalog catalog, TimeSpan cycle, TimeProvider timeProvider)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
@@ -136,6 +139,7 @@ public sealed class S7SymbolicLogicalTagClient : ILogicalTagClient
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LogicalTagValue> Observe(string tagName) => ObserveMany([tagName]);
 
     /// <inheritdoc/>
@@ -152,6 +156,7 @@ public sealed class S7SymbolicLogicalTagClient : ILogicalTagClient
     }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(string tagName, CancellationToken cancellationToken = default) => ObserveManyAsync([tagName], cancellationToken);
 
     /// <inheritdoc/>
@@ -254,6 +259,8 @@ public sealed class S7SymbolicLogicalTagClient : ILogicalTagClient
     /// <param name="name">The alias name.</param>
     /// <param name="write">Whether the operation writes a value.</param>
     /// <returns>The logical definition.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when <c>!Catalog.TryGet(name, out var tag) || tag is null</c>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>tag.AccessMode == (write ? LogicalTagAccessMode.Read : LogicalTagAccessMode.Write)</c>.</exception>
     private LogicalTag GetTag(string name, bool write)
     {
         if (!Catalog.TryGet(name, out var tag) || tag is null)

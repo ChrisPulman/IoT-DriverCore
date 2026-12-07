@@ -14,6 +14,7 @@ namespace IoT.Driver.OmronPlcRx;
 #endif
 
 /// <summary>Gets or sets the omron serial options value.</summary>
+[System.Diagnostics.DebuggerDisplay("OmronSerialOptions: {PortName}")]
 public sealed record OmronSerialOptions
 {
     /// <summary>Initializes a new instance of the <see cref="OmronSerialOptions"/> class.</summary>
@@ -80,6 +81,7 @@ public sealed record OmronSerialOptions
     };
 
     /// <summary>Validates this options instance.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>!Enum.IsDefined(Protocol)</c>.</exception>
     public void Validate()
     {
 #if NET7_0_OR_GREATER

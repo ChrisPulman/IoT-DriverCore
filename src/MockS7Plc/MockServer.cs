@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace IoT.Driver.S7PlcRx.Mock;
 
 /// <summary>Hosts a managed or Snap7-backed mock PLC server for tests and local development.</summary>
+[System.Diagnostics.DebuggerDisplay("MockServer: {LogMask}")]
 public class MockServer : IDisposable
 {
     /// <summary>The loopback address used for local server binding.</summary>
@@ -134,7 +136,7 @@ public class MockServer : IDisposable
     private SrvRwAreaCallback? _readWriteAreaCallback;
 
     /// <summary>Tracks whether disposal has already run.</summary>
-    private bool _disposedValue;
+    private int _disposedValue;
 
     /// <summary>Initializes a new instance of the <see cref="MockServer"/> class.</summary>
     public MockServer()
@@ -299,17 +301,20 @@ public class MockServer : IDisposable
     /// <summary>Converts an event to the Snap7 display text.</summary>
     /// <param name="event">The event.</param>
     /// <returns>The formatted event text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string EventText(ref USrvEvent @event) => NativeMethods.GetEventText(ref @event);
 
     /// <summary>Converts a native event timestamp to a <see cref="DateTimeOffset"/>.</summary>
     /// <param name="timeStamp">The native timestamp value.</param>
     /// <returns>The converted <see cref="DateTimeOffset"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static DateTimeOffset EvtTimeToDateTime(nint timeStamp) =>
         DateTimeOffset.FromUnixTimeSeconds((long)timeStamp);
 
     /// <summary>Converts an error code to the Snap7 display text.</summary>
     /// <param name="error">The error.</param>
     /// <returns>The formatted error text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string ErrorText(int error) => NativeMethods.GetErrorText(error);
 
     /// <summary>Starts the server on the specified address.</summary>
@@ -362,6 +367,7 @@ public class MockServer : IDisposable
     /// <param name="userData">The pinned backing store.</param>
     /// <param name="size">The size.</param>
     /// <returns>The Snap7 result code.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>typeof(T) == typeof(byte)</c>.</exception>
     public int RegisterArea<T>(int areaCode, int index, ref T userData, int size)
     {
         if (typeof(T) == typeof(byte))
@@ -409,6 +415,8 @@ public class MockServer : IDisposable
     /// <param name="userData">The area backing buffer.</param>
     /// <param name="size">The size.</param>
     /// <returns>The Snap7 result code.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>userData is null</c>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>size &lt; 0 || size &gt; userData.Length</c>.</exception>
     public int RegisterArea(int areaCode, int index, byte[] userData, int size)
     {
 #if NET8_0_OR_GREATER
@@ -581,13 +589,23 @@ public class MockServer : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Checks that all registered native callbacks retain their exact delegate instances.</summary>
+    /// <param name="callback">The registered event and read-event delegate.</param>
+    /// <param name="areaCallback">The registered read/write-area delegate.</param>
+    /// <returns>Whether the server retains each supplied delegate instance.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal bool RetainsCallbacks(SrvCallback callback, SrvRwAreaCallback areaCallback) =>
+        ReferenceEquals(_eventsCallback, callback)
+        && ReferenceEquals(_readEventsCallback, callback)
+        && ReferenceEquals(_readWriteAreaCallback, areaCallback);
+
     /// <summary>Releases unmanaged and - optionally - managed resources.</summary>
     /// <param name="disposing">
     /// <c>true</c> to release both managed and unmanaged resources; otherwise, <c>false</c>.
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposedValue)
+        if (Interlocked.Exchange(ref _disposedValue, 1) != 0)
         {
             return;
         }
@@ -622,13 +640,12 @@ public class MockServer : IDisposable
         _eventsCallback = null;
         _readEventsCallback = null;
         _readWriteAreaCallback = null;
-
-        _disposedValue = true;
     }
 
     /// <summary>Maps a Snap7 server area code to its S7ANY wire-area value.</summary>
     /// <param name="areaCode">The Snap7 server area code.</param>
     /// <returns>The corresponding S7ANY wire-area value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The requested operation is invalid.</exception>
     private static S7MemoryArea MapArea(int areaCode) => areaCode switch
     {
         PeAreaCode => S7MemoryArea.Input,

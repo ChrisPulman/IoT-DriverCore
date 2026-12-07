@@ -14,6 +14,7 @@ namespace IoT.Driver.TwinCATRx;
 #endif
 
 /// <summary>Observable Service Controller.</summary>
+[System.Diagnostics.DebuggerDisplay("ObservableServiceController: {IsDisposed}")]
 #if !NETFRAMEWORK
 [SupportedOSPlatform("windows")]
 #endif
@@ -84,8 +85,12 @@ public class ObservableServiceController : IObservableServiceController
     /// <value>The status.</value>
     public IObservable<ServiceControllerStatus> StatusObserver => _statusChanged;
 
+    /// <summary>Gets or sets the runtime associated with this controller.</summary>
+    internal IServiceControllerRuntime? WrappedRuntime { get => _serviceController; set => _serviceController = value; }
+
     /// <summary>Gets the services.</summary>
     /// <returns>A Value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<ObservableServiceController> GetServices() =>
         GetServices(
             ServiceControllerSource.Instance,
@@ -106,9 +111,9 @@ public class ObservableServiceController : IObservableServiceController
             return;
         }
 
-        if (_serviceController?.CanStop == true &&
-            (_serviceController.Status == ServiceControllerStatus.Running ||
-             _serviceController.Status == ServiceControllerStatus.Paused))
+        if (_serviceController?.CanStop == true
+            && (_serviceController.Status == ServiceControllerStatus.Running
+             || _serviceController.Status == ServiceControllerStatus.Paused))
         {
             Stop();
             _serviceController.WaitForStatus(ServiceControllerStatus.Stopped);
@@ -151,6 +156,7 @@ public class ObservableServiceController : IObservableServiceController
     /// <param name="source">The service source.</param>
     /// <param name="refreshInterval">The refresh interval.</param>
     /// <returns>The service wrappers.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IObservable<ObservableServiceController> GetServices(
         IServiceControllerSource source,
         TimeSpan refreshInterval) =>
@@ -222,9 +228,9 @@ public class ObservableServiceController : IObservableServiceController
                         var currentStatus = _serviceController?.Status;
                         _serviceController?.Refresh();
 
-                        if (_serviceController is not null &&
-                            currentStatus.HasValue &&
-                            currentStatus.Value != _serviceController.Status)
+                        if (_serviceController is not null
+                            && currentStatus.HasValue
+                            && currentStatus.Value != _serviceController.Status)
                         {
                             _statusChanged.OnNext(_serviceController.Status);
                         }

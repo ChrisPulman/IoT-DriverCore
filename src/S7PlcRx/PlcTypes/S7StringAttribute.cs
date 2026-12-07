@@ -19,6 +19,7 @@ namespace IoT.Driver.S7PlcRx.PlcTypes;
 /// in communication with Siemens S7 PLCs. The attribute defines both the S7 string type and the reserved length, which
 /// are used for serialization and deserialization. Only one instance of this attribute can be applied to a given field
 /// or property.</remarks>
+[System.Diagnostics.DebuggerDisplay("S7StringAttribute: {Type}")]
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false)]
 public sealed class S7StringAttribute : Attribute
 {

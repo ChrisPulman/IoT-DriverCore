@@ -174,14 +174,7 @@ public sealed class CoreResidualCoverageTests
             "Metadata",
             "D0",
             "String",
-            new LogicalTagOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["first"] = "one",
-                    ["second"] = "two",
-                },
-            });
+            new LogicalTagOptions { Metadata = new Dictionary<string, string> { ["first"] = "one", ["second"] = "two", }, });
         await using var writer = new StringWriter();
 
         await LogicalTagCsv.ExportAsync([source], writer);

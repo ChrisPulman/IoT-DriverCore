@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Core.Channels;
 using IoT.Driver.OmronPlcRx.Enums;
@@ -55,7 +56,7 @@ public sealed class OmronConnectionResidualCoverageTests
         await AssertThrowsSynchronouslyAsync<ArgumentNullException>(
             static () => new OmronPLCConnection(
                 null!,
-                new CoreProtocolCoverageTests.TestChannel(),
+                new CoreProtocolCoverageTests.TestChannel().Channel,
                 PlcType.CJ2,
                 null,
                 null,
@@ -315,12 +316,13 @@ public sealed class OmronConnectionResidualCoverageTests
     /// <summary>Asserts invalid injected options fail construction.</summary>
     /// <param name="options">Invalid options.</param>
     /// <returns>A task that represents the assertion.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task AssertInvalidOptionsAsync(OmronConnectionOptions options) =>
         AssertThrowsAsync<ArgumentOutOfRangeException>(
             () => Task.Run(
                 () => new OmronPLCConnection(
                     options,
-                    new CoreProtocolCoverageTests.TestChannel(),
+                    new CoreProtocolCoverageTests.TestChannel().Channel,
                     PlcType.CJ2,
                     null,
                     null,
@@ -331,10 +333,7 @@ public sealed class OmronConnectionResidualCoverageTests
     /// <returns>A task that represents the assertion.</returns>
     private static async Task AssertInitializationFailureAsync(Exception exception)
     {
-        var channel = new CoreProtocolCoverageTests.TestChannel
-        {
-            InitializeException = exception,
-        };
+        var channel = new CoreProtocolCoverageTests.TestChannel { InitializeException = exception, };
         using var connection = CreateConnection(channel, PlcType.CJ2, false);
         await AssertThrowsAsync<OmronPLCException>(
             () => connection.InitializeAsync(CancellationToken.None));
@@ -349,11 +348,7 @@ public sealed class OmronConnectionResidualCoverageTests
             LocalNode,
             RemoteNode,
             ConnectionMethod.UDP,
-            IPAddress.Loopback.ToString())
-        {
-            Timeout = timeout,
-            Retries = retries,
-        };
+            IPAddress.Loopback.ToString()) { Timeout = timeout, Retries = retries, };
 
     /// <summary>Creates an injected connection.</summary>
     /// <param name="channel">Deterministic channel.</param>
@@ -366,7 +361,7 @@ public sealed class OmronConnectionResidualCoverageTests
         bool initialized) =>
         new(
             CreateOptions(TimeoutMilliseconds, 0),
-            channel,
+            channel.Channel,
             plcType,
             plcType.ToString(),
             "1.0",
@@ -376,6 +371,7 @@ public sealed class OmronConnectionResidualCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {
@@ -396,6 +392,7 @@ public sealed class OmronConnectionResidualCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Connection construction to invoke.</param>
     /// <returns>A task that represents the asynchronous assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsSynchronouslyAsync<TException>(Func<IDisposable> action)
         where TException : Exception
     {

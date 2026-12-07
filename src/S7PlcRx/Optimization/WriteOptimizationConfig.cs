@@ -15,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Optimization;
 /// <remarks>Use this class to customize the behavior of write operations, such as enabling parallel writes,
 /// specifying verification requirements, and controlling delays and timeouts. Adjusting these settings can help balance
 /// performance and reliability based on application needs.</remarks>
+[System.Diagnostics.DebuggerDisplay("WriteOptimizationConfig: {EnableParallelWrites}")]
 public sealed class WriteOptimizationConfig
 {
     /// <summary>Gets or sets whether parallel writes within data block groups are enabled.</summary>

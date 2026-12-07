@@ -217,8 +217,8 @@ internal sealed class MitsubishiReactiveWritePipelineTests
     /// <param name="transport">The transport parameter.</param>
     /// <param name="scheduler">The scheduler parameter.</param>
     /// <returns>The CreateClient operation result.</returns>
-    private static MitsubishiRx CreateClient(FakeTransport transport, TestScheduler scheduler)
-        => new(
+    private static MitsubishiRx CreateClient(FakeTransport transport, TestScheduler scheduler) =>
+        new(
             new MitsubishiClientOptions(
                 Host: "127.0.0.1",
                 Port: 5003,
@@ -231,6 +231,6 @@ internal sealed class MitsubishiReactiveWritePipelineTests
 
     /// <summary>Executes the Ack operation.</summary>
     /// <returns>The Ack operation result.</returns>
-    private static byte[] Ack()
-        => [0xD0, 0x00, 0x00, 0xFF, 0xFF, 0x03, 0x00, 0x02, 0x00, 0x00, 0x00];
+    private static byte[] Ack() =>
+        [0xD0, 0x00, 0x00, 0xFF, 0xFF, 0x03, 0x00, 0x02, 0x00, 0x00, 0x00];
 }

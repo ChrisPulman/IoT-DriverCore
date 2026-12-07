@@ -12,6 +12,7 @@ namespace IoT.Driver.S7PlcRx.Production;
 /// <remarks>This class provides options to control retry attempts, delay strategies, and circuit breaker behavior
 /// for handling transient errors. It is typically used to configure error resilience policies in applications that
 /// interact with external systems or services.</remarks>
+[System.Diagnostics.DebuggerDisplay("ProductionErrorConfig: {MaxRetryAttempts}")]
 public sealed class ProductionErrorConfig
 {
     /// <summary>Gets or sets the maximum retry attempts.</summary>

@@ -16,7 +16,7 @@ namespace IoT.Driver.S7PlcRx.Enterprise;
 #endif
 
 /// <summary>Provides enterprise PLC connectivity and symbolic-addressing extensions.</summary>
-public static class EnterpriseExtensions
+public static partial class EnterpriseExtensions
 {
     /// <summary>Defines the minimum number of CSV columns.</summary>
     private const int CsvMinimumColumnCount = 3;
@@ -51,59 +51,101 @@ public static class EnterpriseExtensions
             ["STRING"] = typeof(string),
         };
 
-    /// <summary>Loads and caches a CSV symbol table for symbolic addressing support.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="symbolTableData">CSV symbol table data.</param>
-    /// <returns>The loaded symbol table.</returns>
-    public static Task<SymbolTable> LoadSymbolTableAsync(IRxS7 plc, string symbolTableData) =>
-        LoadSymbolTableAsync(plc, symbolTableData, SymbolTableFormat.Csv);
-
-    /// <summary>Loads and caches a symbol table for symbolic addressing support.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="symbolTableData">Symbol table data.</param>
-    /// <param name="format">The format of the symbol table data.</param>
-    /// <returns>The loaded symbol table.</returns>
-    public static async Task<SymbolTable> LoadSymbolTableAsync(
-        IRxS7 plc,
-        string symbolTableData,
-        SymbolTableFormat format)
+    /// <summary>Extension members for <c>IEnumerable&lt;PlcConnectionConfig&gt;</c>.</summary>
+    /// <param name="connectionConfigs">The connectionConfigs.</param>
+    extension(IEnumerable<PlcConnectionConfig> connectionConfigs)
     {
-        Guard.NotNull(plc, nameof(plc));
-        Guard.NotNullOrWhiteSpace(symbolTableData, nameof(symbolTableData));
+        /// <summary>Creates and registers a connection pool.</summary>
+        /// <param name="poolConfig">Connection-pool settings.</param>
+        /// <returns>The created connection pool.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public ConnectionPool CreateConnectionPool(
+            ConnectionPoolConfig poolConfig) =>
+            CreateConnectionPool(connectionConfigs, poolConfig, TimeProvider.System);
 
-        var symbolTable = format switch
+        /// <summary>Creates and registers a connection pool.</summary>
+        /// <param name="poolConfig">Connection-pool settings.</param>
+        /// <param name="timeProvider">The time provider.</param>
+        /// <returns>The created connection pool.</returns>
+        /// <exception cref="ArgumentException">Thrown when <c>configs.Count == 0</c>.</exception>
+        public ConnectionPool CreateConnectionPool(
+            ConnectionPoolConfig poolConfig,
+            TimeProvider timeProvider)
         {
-            SymbolTableFormat.Csv => ParseCsvSymbolTable(symbolTableData),
-            SymbolTableFormat.Json => ParseJsonSymbolTable(symbolTableData),
-            SymbolTableFormat.Xml => ParseXmlSymbolTable(symbolTableData),
-            _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported symbol table format."),
-        };
+            Guard.NotNull(connectionConfigs, nameof(connectionConfigs));
+            Guard.NotNull(poolConfig, nameof(poolConfig));
 
-        SymbolTables[GetSymbolTableKey(plc)] = symbolTable;
-
-        foreach (var symbol in symbolTable.Symbols.Values)
-        {
-            if (!plc.TagList.ContainsKey(symbol.Name))
+            var configs = new List<PlcConnectionConfig>(connectionConfigs);
+            if (configs.Count == 0)
             {
-                _ = TagOperations.AddUpdateTagItem(
-                    plc,
-                    GetTagType(symbol.DataType),
-                    symbol.Name,
-                    symbol.Address,
-                    symbol.Length);
+                throw new ArgumentException(
+                    "At least one connection configuration is required.",
+                    nameof(connectionConfigs));
             }
+
+            var pool = new ConnectionPool(configs, poolConfig);
+            ConnectionPools[$"Pool_{timeProvider.GetUtcNow().UtcDateTime.Ticks}"] = pool;
+            return pool;
+        }
     }
 
-        await Task.CompletedTask;
-        return symbolTable;
+    /// <summary>Extension members for <c>IRxS7</c>.</summary>
+    /// <param name="plc">The PLC instance.</param>
+    extension(IRxS7 plc)
+    {
+        /// <summary>Loads and caches a CSV symbol table for symbolic addressing support.</summary>
+        /// <param name="symbolTableData">CSV symbol table data.</param>
+        /// <returns>The loaded symbol table.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Task<SymbolTable> LoadSymbolTableAsync(string symbolTableData) =>
+            LoadSymbolTableAsync(plc, symbolTableData, SymbolTableFormat.Csv);
+
+        /// <summary>Loads and caches a symbol table for symbolic addressing support.</summary>
+        /// <param name="symbolTableData">Symbol table data.</param>
+        /// <param name="format">The format of the symbol table data.</param>
+        /// <returns>The loaded symbol table.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">An argument is outside the supported range.</exception>
+        public async Task<SymbolTable> LoadSymbolTableAsync(
+            string symbolTableData,
+            SymbolTableFormat format)
+        {
+            Guard.NotNull(plc, nameof(plc));
+            Guard.NotNullOrWhiteSpace(symbolTableData, nameof(symbolTableData));
+
+            var symbolTable = format switch
+            {
+                SymbolTableFormat.Csv => ParseCsvSymbolTable(symbolTableData),
+                SymbolTableFormat.Json => TestAccess.ParseJsonSymbolTable(symbolTableData),
+                SymbolTableFormat.Xml => ParseXmlSymbolTable(symbolTableData),
+                _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported symbol table format."),
+            };
+
+            SymbolTables[GetSymbolTableKey(plc)] = symbolTable;
+
+            foreach (var symbol in symbolTable.Symbols.Values)
+            {
+                if (!plc.TagList.ContainsKey(symbol.Name))
+                {
+                    _ = TagOperations.AddUpdateTagItem(
+                        plc,
+                        TestAccess.GetTagType(symbol.DataType),
+                        symbol.Name,
+                        symbol.Address,
+                        symbol.Length);
+                }
+            }
+
+            await Task.CompletedTask;
+            return symbolTable;
         }
 
-    /// <summary>Reads the value of the specified symbol from the PLC.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="symbolName">The symbol name.</param>
-    /// <returns>A task containing the symbol value.</returns>
-    public static Task<object?> ReadSymbolAsync(IRxS7 plc, string symbolName) =>
-        plc.ReadAsync(new LogicalTagKey<object>(GetRequiredSymbol(plc, symbolName).Name));
+        /// <summary>Reads the value of the specified symbol from the PLC.</summary>
+        /// <param name="symbolName">The symbol name.</param>
+        /// <returns>A task containing the symbol value.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public Task<object?> ReadSymbolAsync(string symbolName) =>
+            plc.ReadAsync(new LogicalTagKey<object>(TestAccess.GetRequiredSymbol(plc, symbolName).Name));
+    }
 
     /// <summary>Writes a value to the specified PLC symbol by name.</summary>
     /// <typeparam name="T">The type of the value to write.</typeparam>
@@ -115,101 +157,14 @@ public static class EnterpriseExtensions
         Guard.NotNull(plc, nameof(plc));
         Guard.NotNullOrWhiteSpace(symbolName, nameof(symbolName));
 
-        plc.Value(GetRequiredSymbol(plc, symbolName).Name, value);
+        plc.Value(TestAccess.GetRequiredSymbol(plc, symbolName).Name, value);
     }
-
-    /// <summary>Creates a high-availability manager using the default health-check interval.</summary>
-    /// <param name="primaryPlc">The primary PLC.</param>
-    /// <param name="backupPlcs">The backup PLCs.</param>
-    /// <returns>A high-availability PLC manager.</returns>
-    public static HighAvailabilityPlcManager CreateHighAvailabilityConnection(
-        IRxS7 primaryPlc,
-        IList<IRxS7> backupPlcs) => new(primaryPlc, backupPlcs);
-
-    /// <summary>Creates a high-availability manager using a specified health-check interval.</summary>
-    /// <param name="primaryPlc">The primary PLC.</param>
-    /// <param name="backupPlcs">The backup PLCs.</param>
-    /// <param name="healthCheckInterval">The health-check interval.</param>
-    /// <returns>A high-availability PLC manager.</returns>
-    public static HighAvailabilityPlcManager CreateHighAvailabilityConnection(
-        IRxS7 primaryPlc,
-        IList<IRxS7> backupPlcs,
-        TimeSpan healthCheckInterval) => new(primaryPlc, backupPlcs, healthCheckInterval);
-
-    /// <summary>Creates and registers a connection pool.</summary>
-    /// <param name="connectionConfigs">PLC connection configurations.</param>
-    /// <param name="poolConfig">Connection-pool settings.</param>
-    /// <returns>The created connection pool.</returns>
-    public static ConnectionPool CreateConnectionPool(
-        IEnumerable<PlcConnectionConfig> connectionConfigs,
-        ConnectionPoolConfig poolConfig) =>
-        CreateConnectionPool(connectionConfigs, poolConfig, TimeProvider.System);
-
-    /// <summary>Creates and registers a connection pool.</summary>
-    /// <param name="connectionConfigs">PLC connection configurations.</param>
-    /// <param name="poolConfig">Connection-pool settings.</param>
-    /// <param name="timeProvider">The time provider.</param>
-    /// <returns>The created connection pool.</returns>
-    public static ConnectionPool CreateConnectionPool(
-        IEnumerable<PlcConnectionConfig> connectionConfigs,
-        ConnectionPoolConfig poolConfig,
-        TimeProvider timeProvider)
-    {
-        Guard.NotNull(connectionConfigs, nameof(connectionConfigs));
-        Guard.NotNull(poolConfig, nameof(poolConfig));
-
-        var configs = new List<PlcConnectionConfig>(connectionConfigs);
-        if (configs.Count == 0)
-        {
-            throw new ArgumentException(
-                "At least one connection configuration is required.",
-                nameof(connectionConfigs));
-        }
-
-        var pool = new ConnectionPool(configs, poolConfig);
-        ConnectionPools[$"Pool_{timeProvider.GetUtcNow().UtcDateTime.Ticks}"] = pool;
-        return pool;
-    }
-
-    /// <summary>Gets a required symbol from the PLC symbol table.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <param name="symbolName">The symbol name.</param>
-    /// <returns>The required symbol.</returns>
-    private static Symbol GetRequiredSymbol(IRxS7 plc, string symbolName)
-    {
-        var symbolTable = GetSymbolTable(plc);
-        if (symbolTable?.Symbols.TryGetValue(symbolName, out var symbol) == true)
-        {
-            return symbol;
-        }
-
-        throw new ArgumentException($"Symbol '{symbolName}' was not found in the symbol table.", nameof(symbolName));
-    }
-
-    /// <summary>Gets the symbol table associated with a PLC.</summary>
-    /// <param name="plc">The PLC instance.</param>
-    /// <returns>The symbol table, if loaded.</returns>
-    private static SymbolTable? GetSymbolTable(IRxS7 plc) =>
-        SymbolTables.TryGetValue(GetSymbolTableKey(plc), out var symbolTable) ? symbolTable : null;
 
     /// <summary>Creates the cache key for a PLC.</summary>
     /// <param name="plc">The PLC instance.</param>
     /// <returns>The cache key.</returns>
     private static string GetSymbolTableKey(IRxS7 plc) =>
         $"{plc.IP}_{plc.PLCType}_{plc.Rack}_{plc.Slot}";
-
-    /// <summary>Maps a PLC symbol data type to its runtime tag type.</summary>
-    /// <param name="dataType">The symbol data type.</param>
-    /// <returns>The runtime tag type.</returns>
-    private static Type GetTagType(string dataType)
-    {
-        if (SymbolTypes.TryGetValue(dataType, out var type))
-        {
-            return type;
-        }
-
-        return dataType.Contains("ARRAY", StringComparison.Ordinal) ? typeof(byte[]) : typeof(object);
-    }
 
     /// <summary>Parses CSV symbol table data.</summary>
     /// <param name="csvData">The CSV data.</param>
@@ -223,31 +178,19 @@ public static class EnterpriseExtensions
         for (var i = startIndex; i < lines.Length; i++)
         {
             var values = lines[i].Split(',');
-            if (values.Length >= CsvMinimumColumnCount)
+            if (values.Length < CsvMinimumColumnCount)
             {
-                var symbol = new Symbol
-                {
-                    Name = values[0].Trim('"'),
-                    Address = values[1].Trim('"'),
-                    DataType = values[CsvDataTypeColumnIndex].Trim('"'),
-                    Length = GetCsvSymbolLength(values),
-                    Description = GetCsvSymbolDescription(values),
-                };
-                symbolTable.Symbols[symbol.Name] = symbol;
+                continue;
             }
-        }
 
-        return symbolTable;
-    }
-
-    /// <summary>Parses JSON symbol table data.</summary>
-    /// <param name="jsonData">The JSON data.</param>
-    /// <returns>The parsed symbol table.</returns>
-    private static SymbolTable ParseJsonSymbolTable(string jsonData)
-    {
-        var symbolTable = new SymbolTable();
-        foreach (var symbol in System.Text.Json.JsonSerializer.Deserialize<List<Symbol>>(jsonData) ?? [])
-        {
+            var symbol = new Symbol
+            {
+                Name = values[0].Trim('"'),
+                Address = values[1].Trim('"'),
+                DataType = values[CsvDataTypeColumnIndex].Trim('"'),
+                Length = TestAccess.GetCsvSymbolLength(values),
+                Description = TestAccess.GetCsvSymbolDescription(values),
+            };
             symbolTable.Symbols[symbol.Name] = symbol;
         }
 
@@ -267,7 +210,7 @@ public static class EnterpriseExtensions
                 Name = GetXmlElementValue(element, "Name"),
                 Address = GetXmlElementValue(element, "Address"),
                 DataType = GetXmlElementValue(element, "DataType"),
-                Length = GetXmlSymbolLength(element),
+                Length = TestAccess.GetXmlSymbolLength(element),
                 Description = GetXmlElementValue(element, "Description"),
             };
             if (!string.IsNullOrEmpty(symbol.Name))
@@ -286,21 +229,74 @@ public static class EnterpriseExtensions
     private static string GetXmlElementValue(System.Xml.Linq.XElement element, string name) =>
         element.Element(name)?.Value ?? string.Empty;
 
-    /// <summary>Gets an XML symbol length.</summary>
-    /// <param name="element">The symbol element.</param>
-    /// <returns>The parsed length.</returns>
-    private static int GetXmlSymbolLength(System.Xml.Linq.XElement element) =>
-        int.TryParse(element.Element("Length")?.Value, out var length) ? length : 1;
+    /// <summary>Provides typed access to pure conversion helpers.</summary>
+    internal static class TestAccess
+    {
+        /// <summary>Gets a required symbol from the PLC symbol table.</summary>
+        /// <param name="plc">The PLC instance.</param>
+        /// <param name="symbolName">The symbol name.</param>
+        /// <returns>The required symbol.</returns>
+        /// <exception cref="ArgumentException">An argument does not satisfy the operation requirements.</exception>
+        internal static Symbol GetRequiredSymbol(IRxS7 plc, string symbolName)
+        {
+            var symbolTable = GetSymbolTable(plc);
+            if (symbolTable?.Symbols.TryGetValue(symbolName, out var symbol) == true)
+            {
+                return symbol;
+            }
 
-    /// <summary>Gets the CSV symbol length.</summary>
-    /// <param name="values">The CSV values.</param>
-    /// <returns>The parsed length.</returns>
-    private static int GetCsvSymbolLength(string[] values) =>
-        values.Length > CsvLengthColumnIndex && int.TryParse(values[CsvLengthColumnIndex], out var length) ? length : 1;
+            throw new ArgumentException($"Symbol '{symbolName}' was not found in the symbol table.", nameof(symbolName));
+        }
 
-    /// <summary>Gets the CSV symbol description.</summary>
-    /// <param name="values">The CSV values.</param>
-    /// <returns>The symbol description.</returns>
-    private static string GetCsvSymbolDescription(string[] values) =>
-        values.Length > CsvDescriptionColumnIndex ? values[CsvDescriptionColumnIndex].Trim('"') : string.Empty;
+        /// <summary>Gets the symbol table associated with a PLC.</summary>
+        /// <param name="plc">The PLC instance.</param>
+        /// <returns>The symbol table, if loaded.</returns>
+        internal static SymbolTable? GetSymbolTable(IRxS7 plc) =>
+            SymbolTables.TryGetValue(GetSymbolTableKey(plc), out var symbolTable) ? symbolTable : null;
+
+        /// <summary>Maps a PLC symbol data type to its runtime tag type.</summary>
+        /// <param name="dataType">The symbol data type.</param>
+        /// <returns>The runtime tag type.</returns>
+        internal static Type GetTagType(string dataType)
+        {
+            if (SymbolTypes.TryGetValue(dataType, out var type))
+            {
+                return type;
+            }
+
+            return dataType.Contains("ARRAY", StringComparison.Ordinal) ? typeof(byte[]) : typeof(object);
+        }
+
+        /// <summary>Parses JSON symbol table data.</summary>
+        /// <param name="jsonData">The JSON data.</param>
+        /// <returns>The parsed symbol table.</returns>
+        internal static SymbolTable ParseJsonSymbolTable(string jsonData)
+        {
+            var symbolTable = new SymbolTable();
+            foreach (var symbol in System.Text.Json.JsonSerializer.Deserialize<List<Symbol>>(jsonData) ?? [])
+            {
+                symbolTable.Symbols[symbol.Name] = symbol;
+            }
+
+            return symbolTable;
+        }
+
+        /// <summary>Gets an XML symbol length.</summary>
+        /// <param name="element">The symbol element.</param>
+        /// <returns>The parsed length.</returns>
+        internal static int GetXmlSymbolLength(System.Xml.Linq.XElement element) =>
+            int.TryParse(element.Element("Length")?.Value, out var length) ? length : 1;
+
+        /// <summary>Gets the CSV symbol length.</summary>
+        /// <param name="values">The CSV values.</param>
+        /// <returns>The parsed length.</returns>
+        internal static int GetCsvSymbolLength(string[] values) =>
+            values.Length > CsvLengthColumnIndex && int.TryParse(values[CsvLengthColumnIndex], out var length) ? length : 1;
+
+        /// <summary>Gets the CSV symbol description.</summary>
+        /// <param name="values">The CSV values.</param>
+        /// <returns>The symbol description.</returns>
+        internal static string GetCsvSymbolDescription(string[] values) =>
+            values.Length > CsvDescriptionColumnIndex ? values[CsvDescriptionColumnIndex].Trim('"') : string.Empty;
+    }
 }

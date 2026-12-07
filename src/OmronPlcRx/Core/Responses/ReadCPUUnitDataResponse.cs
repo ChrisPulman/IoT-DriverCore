@@ -34,6 +34,7 @@ internal static class ReadCPUUnitDataResponse
     /// <summary>Initializes a new instance of the <see cref="ExtractData"/> class.</summary>
     /// <param name="response">The r es po ns e value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="FINSException">Thrown when <c>data is null || data.Length &lt; expected</c>.</exception>
     internal static CPUUnitDataResult ExtractData(FINSResponse response)
     {
         const int expected = TotalResponseLength;

@@ -38,7 +38,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Stores whether this instance is disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Stores the number of eligible read plans created.</summary>
     private long _bulkReadPlanCount;
@@ -84,6 +84,8 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <param name="defaultScanInterval">The fallback observation interval.</param>
     /// <param name="store">The optional SQLite store.</param>
     /// <param name="timeProvider">The time provider used for timestamping read and write results.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>owner</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>_defaultScanInterval &lt;= TimeSpan.Zero</c>.</exception>
     public MitsubishiLogicalTagClient(
         MitsubishiRx owner,
         ILogicalTagCatalog? catalog,
@@ -130,13 +132,14 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <param name="tag">The tag to register.</param>
     public void RegisterTag(LogicalTag tag)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         ArgumentNullException.ThrowIfNull(tag);
         Catalog.Upsert(tag);
     }
 
     /// <summary>Compatibility alias for <see cref="RegisterTag"/>.</summary>
     /// <param name="tag">The tag to register.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Register(LogicalTag tag) => RegisterTag(tag);
 
     /// <summary>Creates and registers a logical Mitsubishi tag.</summary>
@@ -153,13 +156,14 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <summary>Removes a tag from the common catalog.</summary>
     /// <param name="name">The logical name.</param>
     /// <returns><see langword="true"/> when the tag existed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool RemoveTag(string name) => Catalog.TryRemove(name, out _);
 
     /// <summary>Adds or replaces a collection of logical tags.</summary>
     /// <param name="tags">The tags to register.</param>
     public void RegisterRange(IEnumerable<LogicalTag> tags)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         ArgumentNullException.ThrowIfNull(tags);
         foreach (var tag in tags)
         {
@@ -189,6 +193,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <param name="delimiter">The field delimiter.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when the catalog is written.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(
         TextWriter writer,
         char delimiter,
@@ -213,12 +218,14 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <summary>Initializes the configured common SQLite store.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when the schema exists.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeStoreAsync(CancellationToken cancellationToken) =>
         GetStore().InitializeAsync(cancellationToken);
 
     /// <summary>Loads the configured common SQLite store into this client.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The loaded tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> LoadTagsAsync(
         CancellationToken cancellationToken) => LoadFromSqliteAsync(GetStore(), cancellationToken);
 
@@ -226,6 +233,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <param name="name">The logical name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The persisted tag, if found.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(
         string name,
         CancellationToken cancellationToken) => GetStore().GetTagAsync(name, cancellationToken);
@@ -448,8 +456,8 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         var individualRequests = new List<IndexedTagValue>();
         for (var index = 0; index < items.Length; index++)
         {
-            var value = items[index] ??
-                throw new ArgumentException("Values cannot contain null entries.", nameof(values));
+            var value = items[index]
+                ?? throw new ArgumentException("Values cannot contain null entries.", nameof(values));
             if (!TryGetWritableTag(value.TagName, out var tag, out var failure))
             {
                 results[index] = CreateIndexedFailure(
@@ -522,6 +530,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveAsync(
         string tagName,
         CancellationToken cancellationToken = default) => ToAsyncEnumerable(Observe(tagName), cancellationToken);
@@ -540,6 +549,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IAsyncEnumerable<LogicalTagValue> ObserveManyAsync(
         IReadOnlyCollection<string> tagNames,
         CancellationToken cancellationToken = default) => ToAsyncEnumerable(ObserveMany(tagNames), cancellationToken);
@@ -547,7 +557,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
@@ -557,84 +567,14 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         {
             disposable.Dispose();
         }
-
-        _disposed = true;
     }
-
-    /// <summary>Adapts a classic observable to an asynchronous stream.</summary>
-    /// <param name="source">The classic source.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The asynchronous value stream.</returns>
-    private static async IAsyncEnumerable<LogicalTagValue> ToAsyncEnumerable(
-        IObservable<LogicalTagValue> source,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var channel = Channel.CreateUnbounded<LogicalTagValue>();
-        await using var registration = cancellationToken.Register(
-            static state => ((ChannelWriter<LogicalTagValue>)state!).TryComplete(),
-            channel.Writer);
-        using var subscription = source.Subscribe(new ChannelObserver(channel.Writer));
-        await foreach (
-            var value in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
-        {
-            yield return value;
-        }
-    }
-
-    /// <summary>Returns the most useful Mitsubishi error text.</summary>
-    /// <param name="response">The failed response.</param>
-    /// <returns>The error text.</returns>
-    private static string GetError(Responce response) =>
-        !string.IsNullOrWhiteSpace(response.Err)
-            ? response.Err
-            : "The Mitsubishi tag operation failed.";
-
-    /// <summary>Creates a caller-indexed logical-tag failure.</summary>
-    /// <param name="operation">The bulk operation name.</param>
-    /// <param name="index">The caller-defined item index.</param>
-    /// <param name="tagName">The logical tag name.</param>
-    /// <param name="error">The underlying failure text.</param>
-    /// <returns>The indexed failure result.</returns>
-    private static TagOperationResult<LogicalTagValue> CreateIndexedFailure(
-        string operation,
-        int index,
-        string tagName,
-        string error) =>
-        TagOperationResult<LogicalTagValue>.Failure(
-            $"Mitsubishi bulk {operation} item [{index}] ('{tagName}') failed: {error}");
-
-    /// <summary>Creates one successful result from a random or contiguous protocol word.</summary>
-    /// <param name="request">The indexed bulk request.</param>
-    /// <param name="word">The raw protocol word.</param>
-    /// <param name="timestamp">The shared protocol-operation timestamp.</param>
-    /// <returns>The successful logical-tag result.</returns>
-    private static TagOperationResult<LogicalTagValue> CreateBulkReadSuccess(
-        BulkWordRequest request,
-        ushort word,
-        DateTimeOffset timestamp)
-    {
-        object value = string.Equals(
-            request.Definition.DataType,
-            Int16DataType,
-            StringComparison.Ordinal)
-            ? unchecked((short)word)
-            : word;
-        return TagOperationResult<LogicalTagValue>.Success(
-            new(request.Tag.Name, value, timestamp, "Good"));
-    }
-
-    /// <summary>Determines whether a database definition is a single protocol word.</summary>
-    /// <param name="definition">The database definition.</param>
-    /// <returns><see langword="true"/> when grouped word I/O preserves the declared type.</returns>
-    private static bool IsSingleWordDefinition(MitsubishiTagDefinition definition) =>
-        definition.DataType is null or WordDataType or UInt16DataType or Int16DataType;
 
     /// <summary>Attempts to encode one declared scalar value into a protocol word.</summary>
     /// <param name="definition">The database definition.</param>
     /// <param name="value">The logical value.</param>
     /// <param name="word">The encoded protocol word.</param>
     /// <returns><see langword="true"/> when the value matches the declared type.</returns>
-    private static bool TryEncodeBulkWord(
+    internal static bool TryEncodeBulkWord(
         MitsubishiTagDefinition definition,
         object? value,
         out ushort word)
@@ -657,30 +597,9 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         return false;
     }
 
-    /// <summary>Stores one indexed failure for every request affected by a protocol failure.</summary>
-    /// <param name="operation">The bulk operation name.</param>
-    /// <param name="requests">The affected requests.</param>
-    /// <param name="error">The underlying failure text.</param>
-    /// <param name="results">The caller-ordered result array.</param>
-    private static void SetBulkFailures(
-        string operation,
-        IEnumerable<BulkWordRequest> requests,
-        string error,
-        TagOperationResult<LogicalTagValue>[] results)
-    {
-        foreach (var request in requests)
-        {
-            results[request.Index] = CreateIndexedFailure(
-                operation,
-                request.Index,
-                request.Tag.Name,
-                error);
-        }
-    }
-
     /// <summary>Determines whether the configured frame supports a genuine random-word command.</summary>
     /// <returns><see langword="true"/> when random word I/O is encoded as one protocol request.</returns>
-    private bool SupportsRandomWordCommands() =>
+    internal bool SupportsRandomWordCommands() =>
         _owner.Options.TransportKind == MitsubishiTransportKind.Serial
             ? _owner.Options.FrameType is MitsubishiFrameType.ThreeC or MitsubishiFrameType.FourC
             : _owner.Options.FrameType is MitsubishiFrameType.ThreeE or MitsubishiFrameType.FourE;
@@ -691,7 +610,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <param name="value">The optional write value.</param>
     /// <param name="request">The eligible bulk request.</param>
     /// <returns><see langword="true"/> when the request can use grouped word I/O.</returns>
-    private bool TryCreateBulkWordRequest(
+    internal bool TryCreateBulkWordRequest(
         int index,
         LogicalTag tag,
         LogicalTagValue? value,
@@ -740,12 +659,102 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         return true;
     }
 
+    /// <summary>Adapts a classic observable to an asynchronous stream.</summary>
+    /// <param name="source">The classic source.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The asynchronous value stream.</returns>
+    private static async IAsyncEnumerable<LogicalTagValue> ToAsyncEnumerable(
+        IObservable<LogicalTagValue> source,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var channel = Channel.CreateUnbounded<LogicalTagValue>();
+        await using var registration = cancellationToken.UnsafeRegister(
+            static state => ((ChannelWriter<LogicalTagValue>)state!).TryComplete(),
+            channel.Writer);
+        using var subscription = source.Subscribe(new ChannelObserver(channel.Writer));
+        await foreach (
+            var value in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        {
+            yield return value;
+        }
+    }
+
+    /// <summary>Returns the most useful Mitsubishi error text.</summary>
+    /// <param name="response">The failed response.</param>
+    /// <returns>The error text.</returns>
+    private static string GetError(Responce response) =>
+        !string.IsNullOrWhiteSpace(response.Err)
+            ? response.Err
+            : "The Mitsubishi tag operation failed.";
+
+    /// <summary>Creates a caller-indexed logical-tag failure.</summary>
+    /// <param name="operation">The bulk operation name.</param>
+    /// <param name="index">The caller-defined item index.</param>
+    /// <param name="tagName">The logical tag name.</param>
+    /// <param name="error">The underlying failure text.</param>
+    /// <returns>The indexed failure result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static TagOperationResult<LogicalTagValue> CreateIndexedFailure(
+        string operation,
+        int index,
+        string tagName,
+        string error) =>
+        TagOperationResult<LogicalTagValue>.Failure(
+            $"Mitsubishi bulk {operation} item [{index}] ('{tagName}') failed: {error}");
+
+    /// <summary>Creates one successful result from a random or contiguous protocol word.</summary>
+    /// <param name="request">The indexed bulk request.</param>
+    /// <param name="word">The raw protocol word.</param>
+    /// <param name="timestamp">The shared protocol-operation timestamp.</param>
+    /// <returns>The successful logical-tag result.</returns>
+    private static TagOperationResult<LogicalTagValue> CreateBulkReadSuccess(
+        BulkWordRequest request,
+        ushort word,
+        DateTimeOffset timestamp)
+    {
+        object value = string.Equals(
+            request.Definition.DataType,
+            Int16DataType,
+            StringComparison.Ordinal)
+            ? unchecked((short)word)
+            : word;
+        return TagOperationResult<LogicalTagValue>.Success(
+            new(request.Tag.Name, value, timestamp, "Good"));
+    }
+
+    /// <summary>Determines whether a database definition is a single protocol word.</summary>
+    /// <param name="definition">The database definition.</param>
+    /// <returns><see langword="true"/> when grouped word I/O preserves the declared type.</returns>
+    private static bool IsSingleWordDefinition(MitsubishiTagDefinition definition) =>
+        definition.DataType is null or WordDataType or UInt16DataType or Int16DataType;
+
+    /// <summary>Stores one indexed failure for every request affected by a protocol failure.</summary>
+    /// <param name="operation">The bulk operation name.</param>
+    /// <param name="requests">The affected requests.</param>
+    /// <param name="error">The underlying failure text.</param>
+    /// <param name="results">The caller-ordered result array.</param>
+    private static void SetBulkFailures(
+        string operation,
+        IEnumerable<BulkWordRequest> requests,
+        string error,
+        TagOperationResult<LogicalTagValue>[] results)
+    {
+        foreach (var request in requests)
+        {
+            results[request.Index] = CreateIndexedFailure(
+                operation,
+                request.Index,
+                request.Tag.Name,
+                error);
+        }
+    }
+
     /// <summary>Builds the common planner input for eligible Mitsubishi word requests.</summary>
     /// <param name="requests">The eligible requests.</param>
     /// <param name="access">The requested transfer direction.</param>
     /// <returns>The deterministic, memory-area-aware transfer plan.</returns>
     private TagTransferPlan CreateBulkTransferPlan(
-        IReadOnlyList<BulkWordRequest> requests,
+        List<BulkWordRequest> requests,
         TagTransferAccess access)
     {
         var options = _owner.Options;
@@ -786,6 +795,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
 
     /// <summary>Gets the configured SQLite store.</summary>
     /// <returns>The configured store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private LogicalTagSqliteStore GetStore() =>
         _store
         ?? throw new InvalidOperationException(
@@ -850,6 +860,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
     /// <summary>Gets a registered readable tag.</summary>
     /// <param name="tagName">The logical name.</param>
     /// <returns>The readable tag.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private LogicalTag GetReadableTag(string tagName)
     {
         if (TryGetReadableTag(tagName, out var tag, out var failure))
@@ -905,23 +916,24 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
 
     /// <summary>Forwards observable notifications into a channel.</summary>
     /// <param name="writer">The destination writer.</param>
-    private sealed class ChannelObserver(ChannelWriter<LogicalTagValue> writer)
-        : IObserver<LogicalTagValue>
+    private sealed class ChannelObserver(ChannelWriter<LogicalTagValue> writer) : IObserver<LogicalTagValue>
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => writer.TryComplete();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => writer.TryComplete(error);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(LogicalTagValue value) => writer.TryWrite(value);
     }
 
     /// <summary>Subscribes one observer to multiple source streams.</summary>
     /// <param name="sources">The source streams.</param>
-    private sealed class ManyObservable(IReadOnlyList<IObservable<LogicalTagValue>> sources)
-        : IObservable<LogicalTagValue>
+    private sealed class ManyObservable(IReadOnlyList<IObservable<LogicalTagValue>> sources) : IObservable<LogicalTagValue>
     {
         /// <inheritdoc/>
         public IDisposable Subscribe(IObserver<LogicalTagValue> observer)
@@ -946,6 +958,7 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         LogicalTagKey<T> tag) : IObservable<T>
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable Subscribe(IObserver<T> observer) =>
             source.Subscribe(new TypedObserver<T>(observer, tag));
     }
@@ -959,9 +972,11 @@ public sealed partial class MitsubishiLogicalTagClient : IManagedLogicalTagClien
         LogicalTagKey<T> tag) : IObserver<LogicalTagValue>
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => observer.OnCompleted();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => observer.OnError(error);
 
         /// <inheritdoc/>

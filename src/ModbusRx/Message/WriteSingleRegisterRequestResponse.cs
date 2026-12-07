@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Message;
 #endif
 
 /// <summary>Provides WriteSingleRegisterRequestResponse functionality.</summary>
+[System.Diagnostics.DebuggerDisplay("WriteSingleRegisterRequestResponse: {MinimumFrameSize}")]
 public class WriteSingleRegisterRequestResponse : AbstractModbusMessageWithData<RegisterCollection>, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="WriteSingleRegisterRequestResponse"/> class.</summary>
@@ -59,14 +60,15 @@ public class WriteSingleRegisterRequestResponse : AbstractModbusMessageWithData<
 
     /// <summary>Validate the specified response against the current request.</summary>
     /// <param name="response">The Modbus message.</param>
+    /// <exception cref="IOException">Thrown when <c>StartAddress != typedResponse?.StartAddress</c>.</exception>
     public void ValidateResponse(IModbusMessage response)
     {
         var typedResponse = (WriteSingleRegisterRequestResponse)response;
 
         if (StartAddress != typedResponse?.StartAddress)
         {
-            var msg = $"Unexpected start address in response. Expected {StartAddress}, " +
-                $"received {typedResponse?.StartAddress}.";
+            var msg = $"Unexpected start address in response. Expected {StartAddress}, "
+                + $"received {typedResponse?.StartAddress}.";
             throw new IOException(msg);
         }
 
@@ -90,6 +92,7 @@ public class WriteSingleRegisterRequestResponse : AbstractModbusMessageWithData<
     /// <summary>Gets the single data value in a write request or response.</summary>
     /// <param name="data">The data values.</param>
     /// <returns>The single data value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>data is null || data.Count != 1</c>.</exception>
     private static ushort GetSingleData(RegisterCollection? data)
     {
         if (data is null || data.Count != 1)

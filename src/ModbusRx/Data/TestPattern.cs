@@ -12,23 +12,23 @@ namespace IoT.Driver.ModbusRx.Data;
 public enum TestPattern
 {
     /// <summary>Counting up from 0.</summary>
-    CountingUp,
+    CountingUp = 0,
 
     /// <summary>Counting down to 0.</summary>
-    CountingDown,
+    CountingDown = 1,
 
     /// <summary>Sine wave pattern.</summary>
-    SineWave,
+    SineWave = 2,
 
     /// <summary>Square wave pattern.</summary>
-    SquareWave,
+    SquareWave = 3,
 
     /// <summary>Random values.</summary>
-    Random,
+    Random = 4,
 
     /// <summary>All zeros.</summary>
-    AllZeros,
+    AllZeros = 5,
 
     /// <summary>All ones (max values).</summary>
-    AllOnes,
+    AllOnes = 6,
 }

@@ -34,7 +34,7 @@ internal sealed class PlcTagCollection : IDisposable
     private IObservable<IEnumerable<PlcTagResult>>? _cachedReadResults;
 
     /// <summary>Tracks disposal state.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="PlcTagCollection"/> class.</summary>
     /// <param name="plc">The owning PLC.</param>
@@ -46,14 +46,14 @@ internal sealed class PlcTagCollection : IDisposable
         ScanEnabled = scanEnabled;
         _scanDisposable = SignalFactory.Timer(TimeSpan.Zero, scanInterval).Subscribe(_ =>
         {
-            if (!ScanEnabled || _disposed)
+            if (!ScanEnabled || System.Threading.Volatile.Read(ref _disposed) != 0)
             {
                 return;
             }
 
             lock (_lockScan)
             {
-                if (!ScanEnabled || _disposed)
+                if (!ScanEnabled || System.Threading.Volatile.Read(ref _disposed) != 0)
                 {
                     return;
                 }
@@ -127,8 +127,7 @@ internal sealed class PlcTagCollection : IDisposable
     internal IPlcTag<TCustomType> CreateTagArray<TCustomType>(string key, string name, int length)
         where TCustomType : IList
     {
-        var type = typeof(TCustomType);
-        if (!type.IsArray)
+        if (!typeof(TCustomType).IsArray)
         {
             throw new ArgumentException("Is not array!");
         }
@@ -195,6 +194,7 @@ internal sealed class PlcTagCollection : IDisposable
     }
 
     /// <summary>Releases the collection's managed and unmanaged resources.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void Dispose() => ((IDisposable)this).Dispose();
 
     /// <summary>Performs read of Group of Tags.</summary>
@@ -255,13 +255,12 @@ internal sealed class PlcTagCollection : IDisposable
     /// </param>
     private void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
         ScanEnabled = false;
-        _disposed = true;
 
         if (!disposing)
         {

@@ -112,11 +112,8 @@ public sealed class PlusTransportTests
     /// <summary>Options reject malformed certificate pin.</summary>
     /// <returns>The operation result.</returns>
     [Test]
-    public async Task OptionsRejectMalformedCertificatePin()
-    {
-        await TAssert.That(static () => new S7PlusTransport(CreateCertificateOptions("00")))
+    public async Task OptionsRejectMalformedCertificatePin() => await TAssert.That(static () => new S7PlusTransport(CreateCertificateOptions("00")))
             .Throws<ArgumentException>();
-    }
 
     /// <summary>Certificate policy rejects untrusted and wrong pins.</summary>
     /// <returns>The operation result.</returns>
@@ -253,8 +250,8 @@ public sealed class PlusTransportTests
         S7OperationGate writeGate = new();
         S7OperationGate receiveGate = new();
         await using S7PlusTransport transport = new(CreateLoopbackOptions(LifecycleTestPort), writeGate, receiveGate);
-        using var receiveLease = await receiveGate.AcquireAsync(cancellationToken);
-        using var writeLease = await writeGate.AcquireAsync(cancellationToken);
+        var receiveLease = await receiveGate.AcquireAsync(cancellationToken);
+        var writeLease = await writeGate.AcquireAsync(cancellationToken);
 
         var disconnecting = transport.DisconnectAsync(CancellationToken.None);
         await TAssert.That(disconnecting.IsCompleted).IsFalse();
@@ -276,7 +273,7 @@ public sealed class PlusTransportTests
         S7OperationGate writeGate = new();
         S7OperationGate receiveGate = new();
         S7PlusTransport transport = new(CreateLoopbackOptions(LifecycleTestPort), writeGate, receiveGate);
-        using var receiveLease = await receiveGate.AcquireAsync(cancellationToken);
+        var receiveLease = await receiveGate.AcquireAsync(cancellationToken);
         var queuedReceive = receiveGate.AcquireAsync(CancellationToken.None);
         await TAssert.That(queuedReceive.IsCompleted).IsFalse();
 
@@ -303,11 +300,7 @@ public sealed class PlusTransportTests
     private static S7SymbolicConnectionOptions CreateCertificateOptions(
         string? certificateSha256 = null,
         Func<X509Certificate2, bool>? validation = null) =>
-        new(CertificateHost)
-        {
-            CertificateSha256 = certificateSha256,
-            CertificateValidation = validation,
-        };
+        new(CertificateHost) { CertificateSha256 = certificateSha256, CertificateValidation = validation, };
 
     /// <summary>Read packet.</summary>
     /// <param name="stream">The stream.</param>
@@ -324,6 +317,7 @@ public sealed class PlusTransportTests
     /// <param name="length">The length.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="EndOfStreamException">The test fixture encounters an invalid protocol state or incomplete input.</exception>
     private static async Task<byte[]> ReadExact(Stream stream, int length, CancellationToken cancellationToken)
     {
         var bytes = new byte[length];

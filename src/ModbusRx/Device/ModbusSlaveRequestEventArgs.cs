@@ -15,6 +15,7 @@ namespace IoT.Driver.ModbusRx.Device;
 #endif
 
 /// <summary>Modbus Slave request event args containing information on the message.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSlaveRequestEventArgs: {Message}")]
 public class ModbusSlaveRequestEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the Modbus Slave Request Event Args class.</summary>

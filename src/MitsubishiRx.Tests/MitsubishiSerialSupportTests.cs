@@ -16,10 +16,7 @@ internal sealed class MitsubishiSerialSupportTests
     /// <summary>Executes the SerialTransportKindEnumShouldExposeSerialMember operation.</summary>
     /// <returns>The SerialTransportKindEnumShouldExposeSerialMember operation result.</returns>
     [Test]
-    internal async Task SerialTransportKindEnumShouldExposeSerialMemberAsync()
-    {
-        await Assert.That(Enum.GetNames<MitsubishiTransportKind>()).Contains("Serial");
-    }
+    internal async Task SerialTransportKindEnumShouldExposeSerialMemberAsync() => await Assert.That(Enum.GetNames<MitsubishiTransportKind>()).Contains("Serial");
 
     /// <summary>Executes the SerialFrameTypesShouldExistForSerialMcProtocols operation.</summary>
     /// <returns>The SerialFrameTypesShouldExistForSerialMcProtocols operation result.</returns>
@@ -34,11 +31,8 @@ internal sealed class MitsubishiSerialSupportTests
     /// <summary>Executes the LibraryShouldDefineReactiveSerialOptionsType operation.</summary>
     /// <returns>The LibraryShouldDefineReactiveSerialOptionsType operation result.</returns>
     [Test]
-    internal async Task LibraryShouldDefineReactiveSerialOptionsTypeAsync()
-    {
-        await Assert.That(typeof(MitsubishiSerialOptions).FullName)
+    internal async Task LibraryShouldDefineReactiveSerialOptionsTypeAsync() => await Assert.That(typeof(MitsubishiSerialOptions).FullName)
             .IsEqualTo("IoT.Driver.MitsubishiRx.MitsubishiSerialOptions");
-    }
 
     /// <summary>Executes the LibraryProjectShouldReferenceSerialportRxPackage operation.</summary>
     /// <returns>The LibraryProjectShouldReferenceSerialportRxPackage operation result.</returns>
@@ -57,13 +51,14 @@ internal sealed class MitsubishiSerialSupportTests
 
     /// <summary>Finds the checkout independently of the configured SDK output layout.</summary>
     /// <returns>The repository root.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when the requested operation or input is unsupported or invalid.</exception>
     private static string GetRepositoryRoot()
     {
-        foreach (string startingPath in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        foreach (var startingPath in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
         {
             for (var directory = new DirectoryInfo(startingPath); directory is not null; directory = directory.Parent)
             {
-                string projectPath = Path.Combine(
+                var projectPath = Path.Combine(
                     directory.FullName,
                     "src",
                     "MitsubishiRx",

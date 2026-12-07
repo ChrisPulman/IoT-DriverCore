@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -14,6 +15,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Owns a PLC alarm subscription.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicAlarmSubscription: {Alarms}")]
 public sealed class S7SymbolicAlarmSubscription : IAsyncDisposable
 {
     /// <summary>The stream.</summary>
@@ -29,5 +31,6 @@ public sealed class S7SymbolicAlarmSubscription : IAsyncDisposable
 
     /// <summary>Deletes the PLC alarm subscription.</summary>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ValueTask DisposeAsync() => _stream.DisposeAsync();
 }

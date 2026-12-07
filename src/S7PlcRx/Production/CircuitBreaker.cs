@@ -9,16 +9,17 @@ namespace IoT.Driver.S7PlcRx.Production;
 #endif
 
 /// <summary>Provides a thread-safe circuit breaker that prevents repeated failing operations.</summary>
+/// <param name="config">
+/// The configuration settings that control circuit-breaker thresholds, retry behavior, and timeouts.
+/// </param>
+/// <param name="timeProvider">The time provider; defaults to <see cref="TimeProvider.System"/>.</param>
 /// <remarks>The circuit breaker monitors consecutive operation failures and transitions between Closed, Open, and
 /// HalfOpen states based on the provided configuration. When the failure threshold is reached, the circuit breaker
 /// enters the Open state and blocks further operations until the timeout elapses. After the timeout, it transitions to
 /// HalfOpen to test if operations can succeed before fully closing again. This class is thread-safe and intended for
 /// use in scenarios where repeated failures should be prevented from overwhelming a system or external
 /// dependency.</remarks>
-/// <param name="config">
-/// The configuration settings that control circuit-breaker thresholds, retry behavior, and timeouts.
-/// </param>
-/// <param name="timeProvider">The time provider; defaults to <see cref="TimeProvider.System"/>.</param>
+[System.Diagnostics.DebuggerDisplay("CircuitBreaker: {State}")]
 public sealed class CircuitBreaker(ProductionErrorConfig config, TimeProvider? timeProvider = null)
 {
     /// <summary>Defines the multiplier used to express a ratio as a percentage.</summary>
@@ -63,9 +64,6 @@ public sealed class CircuitBreaker(ProductionErrorConfig config, TimeProvider? t
     /// Executes the specified asynchronous operation within the circuit breaker, applying retry and failure handling
     /// policies as configured.
     /// </summary>
-    /// <remarks>If the circuit breaker is open due to previous failures, the operation will be blocked until
-    /// the configured timeout has elapsed. Upon successful execution, the circuit breaker state is reset. This method
-    /// is thread-safe.</remarks>
     /// <typeparam name="T">The type of the result returned by the asynchronous operation.</typeparam>
     /// <param name="operation">A non-null function that represents the asynchronous operation to execute.</param>
     /// <returns>
@@ -75,6 +73,9 @@ public sealed class CircuitBreaker(ProductionErrorConfig config, TimeProvider? t
     /// <exception cref="InvalidOperationException">
     /// Thrown when the circuit breaker is open and its timeout has not elapsed.
     /// </exception>
+    /// <remarks>If the circuit breaker is open due to previous failures, the operation will be blocked until
+    /// the configured timeout has elapsed. Upon successful execution, the circuit breaker state is reset. This method
+    /// is thread-safe.</remarks>
     public async Task<T> ExecuteAsync<T>(Func<Task<T>> operation)
     {
         Guard.NotNull(operation, nameof(operation));
@@ -126,14 +127,14 @@ public sealed class CircuitBreaker(ProductionErrorConfig config, TimeProvider? t
     }
 
     /// <summary>Executes an asynchronous operation with automatic retries.</summary>
-    /// <remarks>The method retries the operation if it throws an exception, up to the maximum number of retry
-    /// attempts specified in the configuration. If all attempts fail, the last encountered exception is thrown. The
-    /// delay between retries is determined by the configuration and may use exponential backoff.</remarks>
     /// <typeparam name="T">The type of the result returned by the asynchronous operation.</typeparam>
     /// <param name="operation">A non-null function that represents the asynchronous operation to execute.</param>
     /// <returns>
     /// A task that represents the asynchronous operation and contains its result when it succeeds.
     /// </returns>
+    /// <remarks>The method retries the operation if it throws an exception, up to the maximum number of retry
+    /// attempts specified in the configuration. If all attempts fail, the last encountered exception is thrown. The
+    /// delay between retries is determined by the configuration and may use exponential backoff.</remarks>
     private async Task<T> ExecuteWithRetryAsync<T>(Func<Task<T>> operation)
     {
         var attempts = 0;

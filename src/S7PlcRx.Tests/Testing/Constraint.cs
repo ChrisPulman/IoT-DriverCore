@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace IoT.Driver.S7PlcRx.Tests.Testing;
 
 /// <summary>Represents a predicate-based value constraint.</summary>
@@ -17,6 +19,7 @@ public sealed class Constraint(Func<object?, bool> predicate, string expectation
     private readonly string _expectation = expectation;
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task Apply(object? actual, string? message) =>
         AssertionHelpers.AssertTrueAsync(
             _predicate(actual),

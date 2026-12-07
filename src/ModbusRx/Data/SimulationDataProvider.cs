@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
 #if REACTIVE_SHIM
@@ -11,6 +12,7 @@ namespace IoT.Driver.ModbusRx.Data;
 #endif
 
 /// <summary>Provides simulation data for Modbus testing and development.</summary>
+[System.Diagnostics.DebuggerDisplay("SimulationDataProvider: {IsRunning}")]
 public sealed class SimulationDataProvider : IDisposable
 {
     /// <summary>Stores the random Number Generator value.</summary>
@@ -154,9 +156,7 @@ public sealed class SimulationDataProvider : IDisposable
     /// <param name="length">The number of data points.</param>
     /// <param name="pattern">The pattern type.</param>
     /// <returns>An array of boolean values.</returns>
-    public bool[] GenerateBooleanPattern(int length, BooleanPattern pattern)
-    {
-        return pattern switch
+    public bool[] GenerateBooleanPattern(int length, BooleanPattern pattern) => pattern switch
         {
             BooleanPattern.AllTrue => GenerateBooleanConstant(length, true),
             BooleanPattern.AllFalse => GenerateBooleanConstant(length, false),
@@ -164,7 +164,6 @@ public sealed class SimulationDataProvider : IDisposable
             BooleanPattern.Random => GenerateRandomBooleanPattern(length),
             _ => GenerateBooleanConstant(length, false),
         };
-    }
 
     /// <summary>Loads predefined test patterns into a data store.</summary>
     /// <param name="dataStore">The data store to populate.</param>
@@ -435,6 +434,7 @@ public sealed class SimulationDataProvider : IDisposable
     /// <summary>Executes the Get Random Int32 operation.</summary>
     /// <param name="maxExclusive">The max Exclusive value.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private int GetRandomInt32(int maxExclusive) => GetRandomInt32(0, maxExclusive);
 
     /// <summary>Executes the Get Random Int32 operation.</summary>

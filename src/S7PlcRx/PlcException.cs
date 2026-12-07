@@ -18,6 +18,7 @@ namespace IoT.Driver.S7PlcRx;
 /// <remarks>Use this exception to capture and handle PLC-specific error conditions, including error codes that
 /// provide additional context about the failure. The associated <see cref="ErrorCode"/> property indicates the specific
 /// error encountered during PLC operations.</remarks>
+[System.Diagnostics.DebuggerDisplay("PlcException: {ErrorCode}")]
 [Serializable]
 public class PlcException : Exception
 {

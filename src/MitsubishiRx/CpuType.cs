@@ -16,26 +16,26 @@ namespace IoT.Driver.MitsubishiRx;
 public enum CpuType
 {
     /// <summary>Represents the None option.</summary>
-    None,
+    None = 0,
 
     /// <summary>Represents the ASeries option.</summary>
-    ASeries,
+    ASeries = 1,
 
     /// <summary>Represents the QnaSeries option.</summary>
-    QnaSeries,
+    QnaSeries = 2,
 
     /// <summary>Represents the QSeries option.</summary>
-    QSeries,
+    QSeries = 3,
 
     /// <summary>Represents the LSeries option.</summary>
-    LSeries,
+    LSeries = 4,
 
     /// <summary>Represents the Fx3 option.</summary>
-    Fx3,
+    Fx3 = 5,
 
     /// <summary>Represents the Fx5 option.</summary>
-    Fx5,
+    Fx5 = 6,
 
     /// <summary>Represents the IQR option.</summary>
-    IQR,
+    IQR = 7,
 }

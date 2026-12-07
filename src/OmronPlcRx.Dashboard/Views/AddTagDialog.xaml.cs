@@ -8,6 +8,7 @@ using IoT.Driver.OmronPlcRx.Dashboard.ViewModels;
 namespace IoT.Driver.OmronPlcRx.Dashboard.Views;
 
 /// <summary>Dialog used to add a PLC tag.</summary>
+[System.Diagnostics.DebuggerDisplay("AddTagDialog: {ViewModel}")]
 public partial class AddTagDialog
 {
     /// <summary>Initializes a new instance of the <see cref="AddTagDialog"/> class.</summary>

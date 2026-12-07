@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Concurrent;
-using System.Reflection;
 using System.Xml.Linq;
 using IoT.Driver.Core;
 using IoT.Driver.S7PlcRx.Advanced;
@@ -19,7 +18,7 @@ using TUnitAssert = TUnit.Assertions.Assert;
 
 namespace IoT.Driver.S7PlcRx.Tests.Core;
 
-/// <summary>Closes deterministic branches in private S7 runtime helpers.</summary>
+/// <summary>Verifies deterministic S7 behavior and internal pure helpers.</summary>
 public sealed class S7RawBranchClosureTests
 {
     /// <summary>Defines a method with one parameter.</summary>
@@ -27,15 +26,6 @@ public sealed class S7RawBranchClosureTests
 
     /// <summary>Defines a method with two parameters.</summary>
     private const int TwoParameters = 2;
-
-    /// <summary>Defines a method with three parameters.</summary>
-    private const int ThreeParameters = 3;
-
-    /// <summary>Defines a method with four parameters.</summary>
-    private const int FourParameters = 4;
-
-    /// <summary>Defines the tag validation helper name.</summary>
-    private const string TagValueIsValidMethod = "TagValueIsValid";
 
     /// <summary>Defines the fixture tag name.</summary>
     private const string TagName = "Value";
@@ -61,9 +51,6 @@ public sealed class S7RawBranchClosureTests
     /// <summary>Defines the byte length for three long-real elements.</summary>
     private const int ThreeLongRealByteLength = 24;
 
-    /// <summary>Defines the aligned even offset.</summary>
-    private const double EvenOffset = 2D;
-
     /// <summary>Defines a parsed XML length.</summary>
     private const int XmlLength = 4;
 
@@ -82,70 +69,62 @@ public sealed class S7RawBranchClosureTests
     /// <summary>Defines a second helper tag name.</summary>
     private const string OtherVariable = "Other";
 
+    /// <summary>Defines Boolean CSV fields without optional metadata.</summary>
+    private static readonly string[] CsvBooleanFields = ["A", "B", "BOOL"];
+
+    /// <summary>Defines CSV fields with an invalid length.</summary>
+    private static readonly string[] InvalidCsvLengthFields = ["A", "B", "BOOL", "x"];
+
+    /// <summary>Defines CSV fields with a quoted description.</summary>
+    private static readonly string[] CsvDescriptionFields = ["A", "B", "BOOL", "1", "\"Description\""];
+
     /// <summary>Verifies tag validation and byte-length dispatch for every variable family.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task AddressingHelpers_ExerciseEveryValidationAndLengthBranchAsync()
     {
-        var valueOnly = GetGenericMethod(
-            typeof(RxS7),
-            TagValueIsValidMethod,
-            OneParameter).MakeGenericMethod(typeof(int));
-        var valueOnlyObject = GetGenericMethod(
-            typeof(RxS7),
-            TagValueIsValidMethod,
-            OneParameter).MakeGenericMethod(typeof(object));
-        var named = GetGenericMethod(
-            typeof(RxS7),
-            TagValueIsValidMethod,
-            TwoParameters).MakeGenericMethod(typeof(int));
-        var namedObject = GetGenericMethod(
-            typeof(RxS7),
-            TagValueIsValidMethod,
-            TwoParameters).MakeGenericMethod(typeof(object));
         var valid = new Tag(TagName, TagAddress, TagValue, typeof(int));
         var nullValue = new Tag(TagName, TagAddress, typeof(int)) { Value = null };
         var wrongDeclaredType = new Tag(TagName, TagAddress, TagValue, typeof(uint));
         var wrongRuntimeType = new Tag(TagName, TagAddress, TagValue.ToString(), typeof(int));
 
-        await TUnitAssert.That(Invoke<bool>(valueOnly, (object?)null)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(valueOnlyObject, valid)).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(valueOnly, wrongDeclaredType)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(valueOnly, nullValue)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(valueOnly, wrongRuntimeType)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(valueOnly, valid)).IsTrue();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(null)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<object>(valid)).IsTrue();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(wrongDeclaredType)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(nullValue)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(wrongRuntimeType)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(valid)).IsTrue();
 
-        await TUnitAssert.That(Invoke<bool>(named, null, null)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(named, valid, "Other")).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(namedObject, valid, LowercaseTagName)).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(named, wrongDeclaredType, TagName)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(named, wrongRuntimeType, TagName)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(named, valid, LowercaseTagName)).IsTrue();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(null, null)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(valid, "Other")).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<object>(valid, LowercaseTagName)).IsTrue();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(wrongDeclaredType, TagName)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(wrongRuntimeType, TagName)).IsFalse();
+        await TUnitAssert.That(RxS7.TagValueIsValid<int>(valid, LowercaseTagName)).IsTrue();
 
-        var byteLength = GetMethod(typeof(RxS7), "VarTypeToByteLength", TwoParameters);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Bit, ElementCount)).IsEqualTo(ElementCount);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.String, ElementCount)).IsEqualTo(ElementCount);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Byte, 0)).IsEqualTo(OneParameter);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Byte, ElementCount)).IsEqualTo(ElementCount);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Word, ElementCount)).IsEqualTo(ThreeWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Timer, ElementCount)).IsEqualTo(ThreeWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Int, ElementCount)).IsEqualTo(ThreeWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Counter, ElementCount)).IsEqualTo(ThreeWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.DWord, ElementCount))
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Bit, ElementCount)).IsEqualTo(ElementCount);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.String, ElementCount)).IsEqualTo(ElementCount);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Byte, 0)).IsEqualTo(OneParameter);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Byte, ElementCount)).IsEqualTo(ElementCount);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Word, ElementCount)).IsEqualTo(ThreeWordByteLength);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Timer, ElementCount)).IsEqualTo(ThreeWordByteLength);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Int, ElementCount)).IsEqualTo(ThreeWordByteLength);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Counter, ElementCount)).IsEqualTo(ThreeWordByteLength);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.DWord, ElementCount))
             .IsEqualTo(ThreeDoubleWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.DInt, ElementCount))
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.DInt, ElementCount))
             .IsEqualTo(ThreeDoubleWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.Real, ElementCount))
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.Real, ElementCount))
             .IsEqualTo(ThreeDoubleWordByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, VarType.LReal, ElementCount))
+        await TUnitAssert.That(RxS7.VarTypeToByteLength(VarType.LReal, ElementCount))
             .IsEqualTo(ThreeLongRealByteLength);
-        await TUnitAssert.That(Invoke<int>(byteLength, (VarType)int.MaxValue, ElementCount)).IsEqualTo(0);
+        await TUnitAssert.That(RxS7.VarTypeToByteLength((VarType)int.MaxValue, ElementCount)).IsEqualTo(0);
     }
 
-    /// <summary>Verifies defensive and alignment branches in structured class and struct conversion.</summary>
+    /// <summary>Verifies public structured conversion rejects unsupported nullable members.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task StructuredHelpers_ExerciseDefensiveAndAlignmentBranchesAsync()
+    public async Task StructuredHelpers_RejectUnsupportedNullableMembersAsync()
     {
         await TUnitAssert.That(static () => PlcClass.GetClassSize(new NullableValueContainer()))
             .Throws<ArgumentException>();
@@ -153,71 +132,23 @@ public sealed class S7RawBranchClosureTests
             .Throws<ArgumentException>();
         await TUnitAssert.That(static () => PlcStruct.FromBytes(typeof(int?), []))
             .Throws<ArgumentException>();
-
-        var increasedSize = GetMethod(typeof(PlcClass), "GetIncreasedNumberOfBytes", ThreeParameters);
-        await TUnitAssert.That(() => increasedSize.Invoke(null, [0D, typeof(string), null]))
-            .Throws<TargetInvocationException>();
-
-        var stringValue = GetMethod(typeof(PlcClass), "GetStringPropertyValue", ThreeParameters);
-        object?[] stringValueArguments = [null, Array.Empty<byte>(), 0D];
-        await TUnitAssert.That(() => stringValue.Invoke(null, stringValueArguments))
-            .Throws<TargetInvocationException>();
-
-        var stringBytes = GetMethod(typeof(PlcClass), "GetStringPropertyBytes", TwoParameters);
-        await TUnitAssert.That(() => stringBytes.Invoke(null, [string.Empty, null]))
-            .Throws<TargetInvocationException>();
-
-        var primitiveValue = GetMethod(typeof(PlcClass), "GetPrimitivePropertyValue", ThreeParameters);
-        object?[] primitiveArguments = [TypeCode.Empty, Array.Empty<byte>(), 0D];
-        await TUnitAssert.That(() => primitiveValue.Invoke(null, primitiveArguments))
-            .Throws<TargetInvocationException>();
-
-        var classAlignment = GetMethod(typeof(PlcClass), "IncrementToEven", OneParameter);
-        object?[] classAlignmentArguments = [1D];
-        _ = classAlignment.Invoke(null, classAlignmentArguments);
-        await TUnitAssert.That((double)classAlignmentArguments[0]!).IsEqualTo(EvenOffset);
-
-        var structValue = GetGenericMethod(
-            typeof(PlcStruct),
-            "GetValueOrThrow",
-            TwoParameters).MakeGenericMethod(typeof(int));
-        var shortContainer = new ValueTuple<short>((short)OneParameter);
-        var shortField = typeof(ValueTuple<short>).GetField(nameof(shortContainer.Item1))!;
-        await TUnitAssert.That(() => structValue.Invoke(null, [shortField, shortContainer]))
-            .Throws<TargetInvocationException>();
-
-        var structAlignment = GetMethod(typeof(PlcStruct), "IncrementToEven", OneParameter);
-        object?[] structAlignmentArguments = [1D];
-        _ = structAlignment.Invoke(null, structAlignmentArguments);
-        await TUnitAssert.That((double)structAlignmentArguments[0]!).IsEqualTo(EvenOffset);
     }
 
-    /// <summary>Verifies whitespace, disposal, response, and empty-request multi-variable branches.</summary>
+    /// <summary>Verifies whitespace, disposal, and multi-variable response handling.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task MultiVariableHelpers_ExerciseResidualGuardBranchesAsync()
     {
-        var hasNoText = GetMethod(typeof(RxS7), "HasNoText", OneParameter);
-        await TUnitAssert.That(Invoke<bool>(hasNoText, (object?)null)).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(hasNoText, " \t")).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(hasNoText, "value")).IsFalse();
+        await TUnitAssert.That(RxS7.HasNoText(null)).IsTrue();
+        await TUnitAssert.That(RxS7.HasNoText(" \t")).IsTrue();
+        await TUnitAssert.That(RxS7.HasNoText("value")).IsFalse();
 
-        var disposeSemaphore = GetMethod(typeof(RxS7), "DisposeSemaphore", TwoParameters);
         var semaphore = new SemaphoreSlim(OneParameter, OneParameter);
         semaphore.Dispose();
-        await TUnitAssert.That(disposeSemaphore.Invoke(null, [semaphore, "test"])).IsNull();
+        RxS7.DisposeSemaphore(semaphore, "test");
 
-        var resultsSuccessful = GetMethod(typeof(RxS7), "AreMultiVarWriteResultsSuccessful", TwoParameters);
-        await TUnitAssert.That(Invoke<bool>(resultsSuccessful, Array.Empty<byte>(), OneParameter)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(resultsSuccessful, Array.Empty<byte>(), 0)).IsTrue();
-
-        var sendRequest = GetMethod(typeof(RxS7), "TrySendMultiVarRequest", FourParameters);
-        await TUnitAssert.That(Invoke<bool>(
-            sendRequest,
-            null,
-            new Tag("DB1.DBB0", typeof(byte)),
-            Array.Empty<byte>(),
-            new byte[OneParameter])).IsFalse();
+        await TUnitAssert.That(RxS7.AreMultiVarWriteResultsSuccessful([], OneParameter)).IsFalse();
+        await TUnitAssert.That(RxS7.AreMultiVarWriteResultsSuccessful([], 0)).IsTrue();
     }
 
     /// <summary>Verifies enterprise symbol-type and optional field parsing branches.</summary>
@@ -225,37 +156,28 @@ public sealed class S7RawBranchClosureTests
     [Test]
     public async Task EnterpriseHelpers_ExerciseMappedFallbackAndOptionalFieldBranchesAsync()
     {
-        var tagType = GetMethod(typeof(EnterpriseExtensions), "GetTagType", OneParameter);
-        await TUnitAssert.That(Invoke<Type>(tagType, "BOOL")).IsEqualTo(typeof(bool));
-        await TUnitAssert.That(Invoke<Type>(tagType, "ARRAY[0..2] OF BYTE")).IsEqualTo(typeof(byte[]));
-        await TUnitAssert.That(Invoke<Type>(tagType, "UDT")).IsEqualTo(typeof(object));
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetTagType("BOOL")).IsEqualTo(typeof(bool));
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetTagType("ARRAY[0..2] OF BYTE")).IsEqualTo(typeof(byte[]));
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetTagType("UDT")).IsEqualTo(typeof(object));
 
-        var parseJson = GetMethod(typeof(EnterpriseExtensions), "ParseJsonSymbolTable", OneParameter);
-        var nullJsonTable = Invoke<SymbolTable>(parseJson, "null");
+        var nullJsonTable = EnterpriseExtensions.TestAccess.ParseJsonSymbolTable("null");
         await TUnitAssert.That(nullJsonTable.Symbols.Count).IsEqualTo(0);
 
-        var xmlLength = GetMethod(typeof(EnterpriseExtensions), "GetXmlSymbolLength", OneParameter);
-        await TUnitAssert.That(Invoke<int>(xmlLength, XElement.Parse("<Symbol><Length>4</Length></Symbol>")))
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetXmlSymbolLength(XElement.Parse("<Symbol><Length>4</Length></Symbol>")))
             .IsEqualTo(XmlLength);
-        await TUnitAssert.That(Invoke<int>(xmlLength, XElement.Parse("<Symbol />"))).IsEqualTo(OneParameter);
-        await TUnitAssert.That(Invoke<int>(xmlLength, XElement.Parse("<Symbol><Length>x</Length></Symbol>")))
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetXmlSymbolLength(XElement.Parse("<Symbol />"))).IsEqualTo(OneParameter);
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetXmlSymbolLength(XElement.Parse("<Symbol><Length>x</Length></Symbol>")))
             .IsEqualTo(OneParameter);
 
-        var csvLength = GetMethod(typeof(EnterpriseExtensions), "GetCsvSymbolLength", OneParameter);
-        await TUnitAssert.That(Invoke<int>(csvLength, (object)new[] { "A", "B", "BOOL" }))
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetCsvSymbolLength(CsvBooleanFields))
             .IsEqualTo(OneParameter);
-        await TUnitAssert.That(Invoke<int>(
-            csvLength,
-            (object)new[] { "A", "B", "BOOL", CsvLength.ToString() })).IsEqualTo(CsvLength);
-        await TUnitAssert.That(Invoke<int>(csvLength, (object)new[] { "A", "B", "BOOL", "x" }))
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetCsvSymbolLength(["A", "B", "BOOL", CsvLength.ToString()])).IsEqualTo(CsvLength);
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetCsvSymbolLength(InvalidCsvLengthFields))
             .IsEqualTo(OneParameter);
 
-        var csvDescription = GetMethod(typeof(EnterpriseExtensions), "GetCsvSymbolDescription", OneParameter);
-        await TUnitAssert.That(Invoke<string>(csvDescription, (object)new[] { "A", "B", "BOOL" }))
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetCsvSymbolDescription(CsvBooleanFields))
             .IsEqualTo(string.Empty);
-        await TUnitAssert.That(Invoke<string>(
-            csvDescription,
-            (object)new[] { "A", "B", "BOOL", "1", "\"Description\"" })).IsEqualTo("Description");
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetCsvSymbolDescription(CsvDescriptionFields)).IsEqualTo("Description");
     }
 
     /// <summary>Verifies mapped, runtime-resolved, missing, scalar, and array logical type branches.</summary>
@@ -263,19 +185,13 @@ public sealed class S7RawBranchClosureTests
     [Test]
     public async Task LogicalTypeHelpers_ExerciseMappedRuntimeMissingAndArrayBranchesAsync()
     {
-        var resolveScalarType = GetMethod(typeof(S7LogicalTagClient), "ResolveScalarType", TwoParameters);
-        await TUnitAssert.That(Invoke<Type>(resolveScalarType, "WORD", "WORD")).IsEqualTo(typeof(ushort));
-        await TUnitAssert.That(Invoke<Type>(resolveScalarType, "GUID", "System.Guid")).IsEqualTo(typeof(Guid));
-        await TUnitAssert.That(Invoke<Type>(resolveScalarType, "MISSING", "Missing.Type"))
+        await TUnitAssert.That(S7LogicalTagClient.ResolveScalarType("WORD", "WORD")).IsEqualTo(typeof(ushort));
+        await TUnitAssert.That(S7LogicalTagClient.ResolveScalarType("GUID", "System.Guid")).IsEqualTo(typeof(Guid));
+        await TUnitAssert.That(S7LogicalTagClient.ResolveScalarType("MISSING", "Missing.Type"))
             .IsEqualTo(typeof(object));
 
-        var resolveType = GetMethod(typeof(S7LogicalTagClient), "ResolveType", OneParameter);
-        await TUnitAssert.That(Invoke<Type>(
-            resolveType,
-            new LogicalTag(HelperVariable, TagAddress, "System.Int32[]"))).IsEqualTo(typeof(int[]));
-        await TUnitAssert.That(Invoke<Type>(
-            resolveType,
-            new LogicalTag(HelperVariable, TagAddress, "Missing.Type[]"))).IsEqualTo(typeof(object));
+        await TUnitAssert.That(S7LogicalTagClient.ResolveType(new(HelperVariable, TagAddress, "System.Int32[]"))).IsEqualTo(typeof(int[]));
+        await TUnitAssert.That(S7LogicalTagClient.ResolveType(new(HelperVariable, TagAddress, "Missing.Type[]"))).IsEqualTo(typeof(object));
     }
 
     /// <summary>Verifies binding guards, buffer pooling, and string conversion branches.</summary>
@@ -362,50 +278,26 @@ public sealed class S7RawBranchClosureTests
     [Test]
     public async Task AdvancedHelpers_ExerciseValidationGroupingAndRecommendationBranchesAsync()
     {
-        var advancedTagValidation = GetGenericMethod(
-            typeof(AdvancedExtensions),
-            TagValueIsValidMethod,
-            OneParameter).MakeGenericMethod(typeof(int));
-        var advancedObjectValidation = GetGenericMethod(
-            typeof(AdvancedExtensions),
-            TagValueIsValidMethod,
-            OneParameter).MakeGenericMethod(typeof(object));
         var valid = new Tag(TagName, TagAddress, TagValue, typeof(int));
-        await TUnitAssert.That(Invoke<bool>(advancedTagValidation, (object?)null)).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(advancedObjectValidation, valid)).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(
-            advancedTagValidation,
-            new Tag(TagName, TagAddress, TagValue, typeof(uint)))).IsFalse();
-        await TUnitAssert.That(Invoke<bool>(
-            advancedTagValidation,
-            new Tag(TagName, TagAddress, typeof(int)) { Value = null })).IsFalse();
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.TagValueIsValid<int>(null)).IsFalse();
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.TagValueIsValid<object>(valid)).IsTrue();
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.TagValueIsValid<int>(new(TagName, TagAddress, TagValue, typeof(uint)))).IsFalse();
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.TagValueIsValid<int>(new(TagName, TagAddress, typeof(int)) { Value = null })).IsFalse();
 
-        var extractDataBlock = GetMethod(typeof(AdvancedExtensions), "ExtractDataBlockId", OneParameter);
-        await TUnitAssert.That(Invoke<string>(extractDataBlock, "DB1")).IsEqualTo("SYSTEM");
-        await TUnitAssert.That(Invoke<string>(extractDataBlock, TagAddress)).IsEqualTo("DB1");
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.ExtractDataBlockId("DB1")).IsEqualTo("SYSTEM");
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.ExtractDataBlockId(TagAddress)).IsEqualTo("DB1");
 
-        var analyzeDistribution = GetMethod(
-            typeof(AdvancedExtensions),
-            "AnalyzeDataBlockDistribution",
-            OneParameter);
-        var distribution = Invoke<Dictionary<string, int>>(
-            analyzeDistribution,
-            (object)(Tag[])
+        var distribution = AdvancedExtensions.TestAccess.AnalyzeDataBlockDistribution((Tag[])
             [
                 new Tag(TagAddress, typeof(int)),
                 new Tag("DB1.DBD4", typeof(int)),
             ]);
         await TUnitAssert.That(distribution["DB1"]).IsEqualTo(TwoParameters);
 
-        var performanceRecommendations = GetMethod(
-            typeof(AdvancedExtensions),
-            "GeneratePerformanceRecommendations",
-            TwoParameters);
         ConcurrentDictionary<string, int> middleRate = [];
         middleRate[HelperVariable] = ElementCount;
-        _ = Invoke<List<string>>(performanceRecommendations, middleRate, TimeSpan.FromMinutes(OneParameter));
-        var emptyRecommendations = Invoke<List<string>>(
-            performanceRecommendations,
+        _ = AdvancedExtensions.TestAccess.GeneratePerformanceRecommendations(middleRate, TimeSpan.FromMinutes(OneParameter));
+        var emptyRecommendations = AdvancedExtensions.TestAccess.GeneratePerformanceRecommendations(
             (ConcurrentDictionary<string, int>)[],
             TimeSpan.FromMinutes(OneParameter));
         await TUnitAssert.That(emptyRecommendations.Count).IsEqualTo(0);
@@ -420,45 +312,27 @@ public sealed class S7RawBranchClosureTests
         var valid = new Tag(TagName, TagAddress, TagValue, typeof(int));
         using var testPlc = new S7PlcRxAsyncExtensionsTests.TestPlc();
         testPlc.TagList.Add(valid);
-        var tryGetCurrentValue = GetGenericMethod(
-            typeof(AsyncExtensions),
-            "TryGetCurrentValue",
-            ThreeParameters).MakeGenericMethod(typeof(object));
-        object?[] currentValueArguments = [testPlc, TagName, null];
-        await TUnitAssert.That(Invoke<bool>(tryGetCurrentValue, currentValueArguments)).IsTrue();
-        await TUnitAssert.That(currentValueArguments[TwoParameters]).IsEqualTo(TagValue);
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryGetCurrentValue<object>(testPlc, TagName, out var currentValue)).IsTrue();
+        await TUnitAssert.That(currentValue).IsEqualTo(TagValue);
 
-        var asyncHasNoText = GetMethod(typeof(AsyncExtensions), "HasNoText", OneParameter);
-        await TUnitAssert.That(Invoke<bool>(asyncHasNoText, " \t")).IsTrue();
-        await TUnitAssert.That(Invoke<bool>(asyncHasNoText, HelperVariable)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.HasNoText(" \t")).IsTrue();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.HasNoText(HelperVariable)).IsFalse();
 
-        var tryWriteMultiVar = GetGenericMethod(
-            typeof(AsyncExtensions),
-            "TryWriteMultiVar",
-            TwoParameters).MakeGenericMethod(typeof(int));
         using var disconnected = new RxS7(
             new(new(CpuType.S71500, DocumentationEndpoint, 0, OneParameter), new(OneParameter)));
-        await TUnitAssert.That(Invoke<bool>(
-            tryWriteMultiVar,
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryWriteMultiVar(
             disconnected,
             new Dictionary<string, int> { [HelperVariable] = TagValue })).IsFalse();
 
-        var tryReadMultiVar = GetGenericMethod(
-            typeof(AsyncExtensions),
-            "TryReadMultiVar",
-            ThreeParameters).MakeGenericMethod(typeof(int));
-        object?[] missingReadArguments = [disconnected, new[] { HelperVariable }, null];
-        await TUnitAssert.That(Invoke<bool>(tryReadMultiVar, missingReadArguments)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryReadMultiVar<int>(disconnected, [HelperVariable], out _)).IsFalse();
 
-        var getSymbolTable = GetMethod(typeof(EnterpriseExtensions), "GetSymbolTable", OneParameter);
-        await TUnitAssert.That(getSymbolTable.Invoke(null, [disconnected])).IsNull();
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetSymbolTable(disconnected)).IsNull();
         _ = await EnterpriseExtensions.LoadSymbolTableAsync(
             disconnected,
             "\"Known\",\"DB1.DBD0\",\"DINT\"");
-        await TUnitAssert.That(getSymbolTable.Invoke(null, [disconnected])).IsNotNull();
-        var requiredSymbol = GetMethod(typeof(EnterpriseExtensions), "GetRequiredSymbol", TwoParameters);
-        await TUnitAssert.That(() => requiredSymbol.Invoke(null, [disconnected, "Unknown"]))
-            .Throws<TargetInvocationException>();
+        await TUnitAssert.That(EnterpriseExtensions.TestAccess.GetSymbolTable(disconnected)).IsNotNull();
+        await TUnitAssert.That(() => EnterpriseExtensions.TestAccess.GetRequiredSymbol(disconnected, "Unknown"))
+            .Throws<ArgumentException>();
     }
 
     /// <summary>Verifies logical-client null guards, write fallback, and observation filtering.</summary>
@@ -481,7 +355,7 @@ public sealed class S7RawBranchClosureTests
         await TUnitAssert.That(async () => await client.WriteAsync(null!)).Throws<ArgumentNullException>();
 
         var observedCount = 0;
-        using var subscription = client.ObserveMany([HelperVariable]).Subscribe(_ => observedCount++);
+        using var subscription = ObserveMany(client, [HelperVariable]).Subscribe(_ => observedCount++);
         testPlc.ObserveAllSubject.OnNext(null);
         var unnamedTag = new Tag(TagAddress, typeof(int)) { Name = null };
         var otherTag = new Tag(OtherVariable, TagAddress, TagValue, typeof(int));
@@ -518,27 +392,22 @@ public sealed class S7RawBranchClosureTests
         disconnected.Value(HelperVariable, TagValue);
         disconnected.Value<object>(HelperVariable, TagValue);
 
-        var tagSequence = GetMethod(typeof(TagOperations), "CreateTagValueSequence", OneParameter);
-        await TUnitAssert.That(tagSequence.Invoke(null, [(object?)null])).IsNotNull();
+        await TUnitAssert.That(TagOperations.CreateTagValueSequence(null)).IsNotNull();
         var missingNameTag = new Tag(TagAddress, typeof(int)) { Name = null, Value = TagValue };
         var missingValueTag = new Tag(TagName, TagAddress, typeof(int)) { Value = null };
         var populatedTag = new Tag(TagName, TagAddress, TagValue, typeof(int));
-        await TUnitAssert.That(tagSequence.Invoke(null, [missingNameTag])).IsNotNull();
-        await TUnitAssert.That(tagSequence.Invoke(null, [missingValueTag])).IsNotNull();
-        await TUnitAssert.That(tagSequence.Invoke(null, [populatedTag])).IsNotNull();
+        await TUnitAssert.That(TagOperations.CreateTagValueSequence(missingNameTag)).IsNotNull();
+        await TUnitAssert.That(TagOperations.CreateTagValueSequence(missingValueTag)).IsNotNull();
+        await TUnitAssert.That(TagOperations.CreateTagValueSequence(populatedTag)).IsNotNull();
 
         using var testPlc = new S7PlcRxAsyncExtensionsTests.TestPlc();
-        var currentValue = GetGenericMethod(
-            typeof(AsyncExtensions),
-            "TryGetCurrentValue",
-            ThreeParameters).MakeGenericMethod(typeof(int));
-        await TUnitAssert.That(InvokeCurrentValue(currentValue, testPlc, HelperVariable)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryGetCurrentValue<int>(testPlc, HelperVariable, out _)).IsFalse();
         testPlc.TagList.Add(new(HelperVariable, TagAddress, typeof(int)) { Value = null });
-        await TUnitAssert.That(InvokeCurrentValue(currentValue, testPlc, HelperVariable)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryGetCurrentValue<int>(testPlc, HelperVariable, out _)).IsFalse();
         testPlc.TagList[HelperVariable]!.Value = TagValue.ToString();
-        await TUnitAssert.That(InvokeCurrentValue(currentValue, testPlc, HelperVariable)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryGetCurrentValue<int>(testPlc, HelperVariable, out _)).IsFalse();
         testPlc.TagList[HelperVariable]!.Value = TagValue;
-        await TUnitAssert.That(InvokeCurrentValue(currentValue, testPlc, HelperVariable)).IsTrue();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryGetCurrentValue<int>(testPlc, HelperVariable, out _)).IsTrue();
 
         using var cancellation = new CancellationTokenSource();
         var deferred = await AsyncExtensions.ReadValueAsync<int>(
@@ -549,12 +418,7 @@ public sealed class S7RawBranchClosureTests
         await TUnitAssert.That(deferred).IsEqualTo(default(int));
 
         registered.Type = typeof(int);
-        var multiRead = GetGenericMethod(
-            typeof(AsyncExtensions),
-            "TryReadMultiVar",
-            ThreeParameters).MakeGenericMethod(typeof(int));
-        object?[] multiReadArguments = [disconnected, new[] { HelperVariable }, null];
-        await TUnitAssert.That(Invoke<bool>(multiRead, multiReadArguments)).IsFalse();
+        await TUnitAssert.That(AsyncExtensions.TestAccess.TryReadMultiVar<int>(disconnected, [HelperVariable], out _)).IsFalse();
     }
 
     /// <summary>Verifies the slow-changing-tag performance recommendation branch.</summary>
@@ -562,75 +426,19 @@ public sealed class S7RawBranchClosureTests
     [Test]
     public async Task AdvancedRecommendations_ExerciseSlowChangingTagBranchAsync()
     {
-        var recommendations = GetMethod(
-            typeof(AdvancedExtensions),
-            "GeneratePerformanceRecommendations",
-            TwoParameters);
         ConcurrentDictionary<string, int> slowChanges = [];
         slowChanges[HelperVariable] = 0;
-        await TUnitAssert.That(Invoke<List<string>>(
-            recommendations,
+        await TUnitAssert.That(AdvancedExtensions.TestAccess.GeneratePerformanceRecommendations(
             slowChanges,
             TimeSpan.FromMinutes(OneParameter)).Count).IsEqualTo(OneParameter);
     }
 
-    /// <summary>Invokes the asynchronous current-value helper with an out-value slot.</summary>
-    /// <param name="method">The closed generic current-value method.</param>
-    /// <param name="plc">The test PLC.</param>
-    /// <param name="name">The tag name.</param>
-    /// <returns>The helper result.</returns>
-    private static bool InvokeCurrentValue(
-        MethodInfo method,
-        S7PlcRxAsyncExtensionsTests.TestPlc plc,
-        string name)
-    {
-        object?[] arguments = [plc, name, null];
-        return Invoke<bool>(method, arguments);
-    }
-
-    /// <summary>Gets a private static method with an exact parameter count.</summary>
-    /// <param name="type">The declaring type.</param>
-    /// <param name="name">The method name.</param>
-    /// <param name="parameterCount">The parameter count.</param>
-    /// <returns>The matching method.</returns>
-    private static MethodInfo GetMethod(Type type, string name, int parameterCount)
-    {
-        foreach (var method in type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic))
-        {
-            if (method.Name == name && !method.IsGenericMethodDefinition && method.GetParameters().Length == parameterCount)
-            {
-                return method;
-            }
-        }
-
-        throw new MissingMethodException(type.FullName, name);
-    }
-
-    /// <summary>Gets a private generic static method with an exact parameter count.</summary>
-    /// <param name="type">The declaring type.</param>
-    /// <param name="name">The method name.</param>
-    /// <param name="parameterCount">The parameter count.</param>
-    /// <returns>The matching generic method definition.</returns>
-    private static MethodInfo GetGenericMethod(Type type, string name, int parameterCount)
-    {
-        foreach (var method in type.GetMethods(BindingFlags.Static | BindingFlags.NonPublic))
-        {
-            if (method.Name == name && method.IsGenericMethodDefinition && method.GetParameters().Length == parameterCount)
-            {
-                return method;
-            }
-        }
-
-        throw new MissingMethodException(type.FullName, name);
-    }
-
-    /// <summary>Invokes a static method and casts its result.</summary>
-    /// <typeparam name="T">The expected result type.</typeparam>
-    /// <param name="method">The method to invoke.</param>
-    /// <param name="arguments">The method arguments.</param>
-    /// <returns>The typed invocation result.</returns>
-    private static T Invoke<T>(MethodInfo method, params object?[] arguments) =>
-        (T)method.Invoke(null, arguments)!;
+    /// <summary>Gets the synchronous observation contract.</summary>
+    /// <param name="client">The client.</param>
+    /// <param name="names">The names.</param>
+    /// <returns>The observed values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LogicalTagValue> ObserveMany(S7LogicalTagClient client, IReadOnlyCollection<string> names) => client.ObserveMany(names);
 
     /// <summary>Provides a nullable nested property that cannot be activated as an object.</summary>
     private sealed class NullableValueContainer

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.Core;
 
 #if REACTIVE_SHIM
@@ -11,12 +12,14 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 #endif
 
 /// <summary>Adapts the Modbus catalog and configured store to the common logical-tag setup contracts.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusLogicalTagClient: {ToString(),nq}")]
 public sealed partial class ModbusLogicalTagClient
 {
     /// <inheritdoc/>
     ILogicalTagCatalog ILogicalTagRegistry.Catalog => Catalog.CoreCatalog;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void ILogicalTagRegistry.RegisterTag(LogicalTag tag) =>
         RegisterTag(ModbusLogicalTag.FromLogicalTag(tag));
 
@@ -38,6 +41,7 @@ public sealed partial class ModbusLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task ILogicalTagDefinitionExchange.ExportCsvAsync(
         TextWriter writer,
         char delimiter,
@@ -45,6 +49,7 @@ public sealed partial class ModbusLogicalTagClient
         LogicalTagCsv.ExportAsync(Catalog.CoreCatalog.List(), writer, delimiter, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task ILogicalTagPersistence.InitializeStoreAsync(CancellationToken cancellationToken) =>
         GetStore().InitializeAsync(cancellationToken);
 
@@ -57,12 +62,14 @@ public sealed partial class ModbusLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<LogicalTag?> ILogicalTagPersistence.GetTagAsync(
         string name,
         CancellationToken cancellationToken) =>
         GetStore().CoreStore.GetTagAsync(name, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<IReadOnlyList<LogicalTag>> ILogicalTagPersistence.ListTagsAsync(
         CancellationToken cancellationToken) =>
         GetStore().CoreStore.ListTagsAsync(cancellationToken);
@@ -93,29 +100,34 @@ public sealed partial class ModbusLogicalTagClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<bool> ILogicalTagPersistence.DeleteTagAsync(
         string name,
         CancellationToken cancellationToken) =>
         DeleteStoredTagAsync(name, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<LogicalTagGroup?> ILogicalTagGroupPersistence.GetGroupAsync(
         string name,
         CancellationToken cancellationToken) =>
         GetStore().CoreStore.GetGroupAsync(name, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<IReadOnlyList<LogicalTagGroup>> ILogicalTagGroupPersistence.ListGroupsAsync(
         CancellationToken cancellationToken) =>
         GetStore().CoreStore.ListGroupsAsync(cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task ILogicalTagGroupPersistence.UpsertGroupAsync(
         LogicalTagGroup group,
         CancellationToken cancellationToken) =>
         GetStore().CoreStore.UpsertGroupAsync(group, cancellationToken);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     Task<bool> ILogicalTagGroupPersistence.DeleteGroupAsync(
         string name,
         CancellationToken cancellationToken) =>

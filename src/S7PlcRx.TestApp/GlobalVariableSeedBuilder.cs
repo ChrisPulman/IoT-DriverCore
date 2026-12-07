@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace IoT.Driver.S7PlcRx.TestApp;
 
@@ -36,6 +37,7 @@ internal sealed class GlobalVariableSeedBuilder
     /// <summary>Writes a seed value and registers its logical tag.</summary>
     /// <param name="path">The logical tag path.</param>
     /// <param name="value">The seed value.</param>
+    /// <exception cref="NotSupportedException">The seed type is unsupported.</exception>
     internal void Write(string path, object value)
     {
         if (value is bool boolValue)
@@ -95,6 +97,7 @@ internal sealed class GlobalVariableSeedBuilder
     /// <param name="path">The logical tag path.</param>
     /// <param name="startIndex">The first byte used by the value.</param>
     /// <param name="length">The value length in bytes.</param>
+    /// <exception cref="InvalidOperationException">The value exceeds the seed buffer.</exception>
     private void EnsureCapacity(string path, int startIndex, int length)
     {
         if (startIndex >= 0 && startIndex + length <= Data.Length)
@@ -109,8 +112,9 @@ internal sealed class GlobalVariableSeedBuilder
     /// <param name="path">The logical tag path.</param>
     /// <param name="type">The tag value type.</param>
     /// <param name="address">The PLC address.</param>
-    private void RegisterTag(string path, Type type, string address)
-        => TagOperations.AddUpdateTagItem(_plc, type, path, address).SetPolling(false);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void RegisterTag(string path, Type type, string address) =>
+        TagOperations.AddUpdateTagItem(_plc, type, path, address).SetPolling(false);
 
     /// <summary>Writes a Boolean seed value.</summary>
     /// <param name="path">The logical tag path.</param>

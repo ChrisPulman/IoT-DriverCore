@@ -18,6 +18,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <param name="ModuleIoNumber">The ModuleIoNumber parameter.</param>
 /// <param name="MultidropStationNumber">The MultidropStationNumber parameter.</param>
 /// <param name="ExtensionStationNumber">The ExtensionStationNumber parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiRoute: {ToString(),nq}")]
 public sealed record MitsubishiRoute(
     byte NetworkNumber,
     byte StationNumber,

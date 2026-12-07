@@ -53,7 +53,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
             InvokePrivate(
                 transport,
                 "ProbeAvailabilityAndNotify",
-                [typeof(IObserver<bool>)],
                 observer);
             var firstProbe = GetPrivateField<Task>(transport, "_availabilityProbeTask");
             try
@@ -63,7 +62,6 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
                 InvokePrivate(
                     transport,
                     "ProbeAvailabilityAndNotify",
-                    [typeof(IObserver<bool>)],
                     observer);
                 var secondProbe = GetPrivateField<Task>(transport, "_availabilityProbeTask");
 
@@ -109,28 +107,21 @@ public sealed partial class S7TransportCoreDeterministicCoverageTests
         var connectTask = InvokePrivateTaskAsync<Socket?>(
             transport,
             "ConnectWithProfileAsync",
-            [profile.GetType()],
             profile);
         try
         {
             acceptedSocket = await AsyncCompatibility.WaitAsync(listener.AcceptSocketAsync(), LoopbackTimeout);
 
-#if NET6_0_OR_GREATER
             await lifetime.CancelAsync();
-#else
-            lifetime.Cancel();
-#endif
+
             await TUnitAssert.That(
                 await AsyncCompatibility.WaitAsync(connectTask, LoopbackTimeout)).IsNull();
             _ = await connectTask;
         }
         finally
         {
-#if NET6_0_OR_GREATER
             await lifetime.CancelAsync();
-#else
-            lifetime.Cancel();
-#endif
+
             try
             {
                 _ = await connectTask;

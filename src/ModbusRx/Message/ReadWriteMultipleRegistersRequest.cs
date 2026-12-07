@@ -17,6 +17,7 @@ namespace IoT.Driver.ModbusRx.Message;
 /// <summary>Provides ReadWriteMultipleRegistersRequest functionality.</summary>
 /// <seealso cref="AbstractModbusMessage" />
 /// <seealso cref="IModbusRequest" />
+[System.Diagnostics.DebuggerDisplay("ReadWriteMultipleRegistersRequest: {ReadRequest}")]
 public class ReadWriteMultipleRegistersRequest : AbstractModbusMessage, IModbusRequest
 {
     /// <summary>Initializes a new instance of the <see cref="ReadWriteMultipleRegistersRequest"/> class.</summary>
@@ -81,9 +82,9 @@ public class ReadWriteMultipleRegistersRequest : AbstractModbusMessage, IModbusR
 
     /// <inheritdoc/>
     public override string ToString() =>
-        $"Write {WriteRequest?.NumberOfPoints} holding registers starting at address " +
-        $"{WriteRequest?.StartAddress}, and read {ReadRequest?.NumberOfPoints} registers " +
-        $"starting at address {ReadRequest?.StartAddress}.";
+        $"Write {WriteRequest?.NumberOfPoints} holding registers starting at address "
+        + $"{WriteRequest?.StartAddress}, and read {ReadRequest?.NumberOfPoints} registers "
+        + $"starting at address {ReadRequest?.StartAddress}.";
 
     /// <inheritdoc/>
     public void ValidateResponse(IModbusMessage response)
@@ -96,8 +97,8 @@ public class ReadWriteMultipleRegistersRequest : AbstractModbusMessage, IModbusR
             return;
         }
 
-        var msg = $"Unexpected byte count in response. Expected {expectedByteCount}, " +
-            $"received {typedResponse?.ByteCount}.";
+        var msg = $"Unexpected byte count in response. Expected {expectedByteCount}, "
+            + $"received {typedResponse?.ByteCount}.";
         throw new IOException(msg);
     }
 

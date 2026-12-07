@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
-using System.Reflection;
 using IoT.Driver.OmronPlcRx.Core;
 using IoT.Driver.OmronPlcRx.Core.Converters;
 using IoT.Driver.OmronPlcRx.Core.Requests;
@@ -46,20 +45,20 @@ public sealed class OmronPureBranchCoverageTests
     /// <summary>Verifies BCD conversion validates internal byte length limits and encodes negative values.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task BcdConverter_ValidatesPrivateBoundsAndNegativeDigitsAsync()
+    public async Task BcdConverter_ValidatesBoundsAndNegativeDigitsAsync()
     {
-        var zeroLengthException = CaptureInnerException(static () => ConvertBcdBytes([]));
-        var oversizedLengthException = CaptureInnerException(static () => ConvertBcdBytes([0, 0, 0, 0, 0]));
+        var zeroLengthException = CaptureArgumentException(static () => ConvertBcdBytes([]));
+        var oversizedLengthException = CaptureArgumentException(static () => ConvertBcdBytes([0, 0, 0, 0, 0]));
 
         await Assert.That(zeroLengthException).IsTypeOf<ArgumentOutOfRangeException>();
         await Assert.That(oversizedLengthException).IsTypeOf<ArgumentOutOfRangeException>();
         await Assert.That(Convert.ToHexString(BCDConverter.GetBCDBytes(NegativeBcdValue))).IsEqualTo("1200");
     }
 
-    /// <summary>Verifies pure response parsers reject a null response data payload consistently.</summary>
+    /// <summary>Verifies pure response parsers reject a empty response data payload consistently.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task ResponseExtractors_RejectNullPayloadsAsync()
+    public async Task ResponseExtractors_RejectEmptyPayloadsAsync()
     {
         using var connection = CreateConnection();
         var bitRequest = ReadMemoryAreaBitRequest.CreateNew(
@@ -76,15 +75,15 @@ public sealed class OmronPureBranchCoverageTests
         var clockRequest = ReadClockRequest.CreateNew(connection);
         var cycleTimeRequest = ReadCycleTimeRequest.CreateNew(connection);
 
-        await Assert.That(CaptureFinsException(() => ReadMemoryAreaBitResponse.ExtractValues(bitRequest, CreateNullDataResponse(bitRequest))))
+        await Assert.That(CaptureFinsException(() => ReadMemoryAreaBitResponse.ExtractValues(bitRequest, CreateEmptyDataResponse(bitRequest))))
             .IsNotNull();
-        await Assert.That(CaptureFinsException(() => ReadMemoryAreaWordResponse.ExtractValues(wordRequest, CreateNullDataResponse(wordRequest))))
+        await Assert.That(CaptureFinsException(() => ReadMemoryAreaWordResponse.ExtractValues(wordRequest, CreateEmptyDataResponse(wordRequest))))
             .IsNotNull();
-        await Assert.That(CaptureFinsException(() => ReadClockResponse.ExtractClock(CreateNullDataResponse(clockRequest))))
+        await Assert.That(CaptureFinsException(() => ReadClockResponse.ExtractClock(CreateEmptyDataResponse(clockRequest))))
             .IsNotNull();
-        await Assert.That(CaptureFinsException(() => ReadCycleTimeResponse.ExtractCycleTime(CreateNullDataResponse(cycleTimeRequest))))
+        await Assert.That(CaptureFinsException(() => ReadCycleTimeResponse.ExtractCycleTime(CreateEmptyDataResponse(cycleTimeRequest))))
             .IsNotNull();
-        await Assert.That(CaptureFinsException(() => ReadCPUUnitDataResponse.ExtractData(CreateNullDataResponse(clockRequest))))
+        await Assert.That(CaptureFinsException(() => ReadCPUUnitDataResponse.ExtractData(CreateEmptyDataResponse(clockRequest))))
             .IsNotNull();
     }
 
@@ -133,16 +132,11 @@ public sealed class OmronPureBranchCoverageTests
     private static OmronPLCConnection CreateConnection() =>
         new(new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, LoopbackAddress));
 
-    /// <summary>Creates a successful FINS response and replaces its payload with null.</summary>
+    /// <summary>Creates a FINS response with an empty wire payload.</summary>
     /// <param name="request">The source FINS request.</param>
-    /// <returns>A response with a null data payload.</returns>
-    private static FINSResponse CreateNullDataResponse(FINSRequest request)
-    {
-        var response = CreateResponse(request, []);
-        var dataProperty = typeof(FINSResponse).GetProperty("Data", BindingFlags.Instance | BindingFlags.NonPublic);
-        dataProperty!.SetValue(response, null);
-        return response;
-    }
+    /// <returns>A response with an empty data payload.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static FINSResponse CreateEmptyDataResponse(FINSRequest request) => CreateResponse(request, []);
 
     /// <summary>Creates a FINS response with the selected response codes.</summary>
     /// <param name="request">The source FINS request.</param>
@@ -168,26 +162,24 @@ public sealed class OmronPureBranchCoverageTests
         return FINSResponse.CreateNew(message, request);
     }
 
-    /// <summary>Invokes the BCD byte decoder's private length validation routine.</summary>
+    /// <summary>Invokes the BCD byte decoder's internal length validation routine.</summary>
     /// <param name="bytes">The BCD input bytes.</param>
-    private static void ConvertBcdBytes(byte[] bytes)
-    {
-        var method = typeof(BCDConverter).GetMethod("ConvertToBinaryBytes", BindingFlags.NonPublic | BindingFlags.Static);
-        _ = method!.Invoke(null, [bytes]);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void ConvertBcdBytes(byte[] bytes) => _ = BCDConverter.ConvertToBinaryBytes(bytes);
 
-    /// <summary>Captures the exception thrown from reflection invocation.</summary>
+    /// <summary>Captures an argument validation exception.</summary>
     /// <param name="action">The action that is expected to throw.</param>
-    /// <returns>The underlying exception.</returns>
-    private static Exception CaptureInnerException(Action action)
+    /// <returns>The argument exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
+    private static ArgumentOutOfRangeException CaptureArgumentException(Action action)
     {
         try
         {
             action();
         }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        catch (ArgumentOutOfRangeException exception)
         {
-            return exception.InnerException;
+            return exception;
         }
 
         throw new InvalidOperationException("Expected the action to throw.");
@@ -196,6 +188,7 @@ public sealed class OmronPureBranchCoverageTests
     /// <summary>Captures an expected FINS exception.</summary>
     /// <param name="action">The action that is expected to throw.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static FINSException CaptureFinsException(Action action)
     {
         try

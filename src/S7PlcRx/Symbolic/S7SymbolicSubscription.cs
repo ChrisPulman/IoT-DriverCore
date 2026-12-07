@@ -17,6 +17,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Owns a PLC variable subscription. Dispose it to release PLC resources.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicSubscription: {Changes}")]
 public sealed class S7SymbolicSubscription : IAsyncDisposable
 {
     /// <summary>The stream.</summary>
@@ -32,5 +33,6 @@ public sealed class S7SymbolicSubscription : IAsyncDisposable
 
     /// <summary>Deletes the PLC subscription.</summary>
     /// <returns>The operation result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ValueTask DisposeAsync() => _stream.DisposeAsync();
 }

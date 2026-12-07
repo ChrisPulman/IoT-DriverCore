@@ -3,10 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reactive.Subjects;
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Async;
-using ReactiveUI.Primitives.Disposables;
 using ReactiveBridge = IoT.Driver.TwinCATRx.Reactive.ObservableBridgeExtensions;
 using ReactiveExtensions = IoT.Driver.TwinCATRx.Reactive.TwinCatRxExtensions;
 using ReactiveRxClient = IoT.Driver.TwinCATRx.Reactive.RxTcAdsClient;
@@ -165,11 +164,7 @@ public class ReactiveRuntimeCoverageTests
 
         source.OnNext(ExpectedValue);
         source.OnError(new InvalidOperationException(ExpectedErrorMessage));
-#if NET8_0_OR_GREATER
         await cancellation.CancelAsync();
-#else
-        cancellation.Cancel();
-#endif
         source.OnNext(IgnoredValue);
         await subscription.DisposeAsync();
 
@@ -266,11 +261,13 @@ public class ReactiveRuntimeCoverageTests
     /// <param name="instance">The containing instance.</param>
     /// <param name="name">The field name.</param>
     /// <returns>The field value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static T GetPrivateField<T>(object instance, string name) =>
         ClientConnectionTestState.Get<T>(instance, name);
 
     /// <summary>Initializes local disposable state without connecting to ADS.</summary>
     /// <param name="client">The client.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void InitializeCleanup(ReactiveRxClient client) => ClientConnectionTestState.Activate(client);
 
     /// <summary>Records async observer calls synchronously for deterministic assertions.</summary>
@@ -288,6 +285,7 @@ public class ReactiveRuntimeCoverageTests
         public int CompletionCount { get; private set; }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => default;
 
         /// <inheritdoc/>
@@ -328,6 +326,7 @@ public class ReactiveRuntimeCoverageTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => values.Add(value);
     }
 }

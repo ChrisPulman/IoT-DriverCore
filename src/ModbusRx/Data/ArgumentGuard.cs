@@ -16,6 +16,7 @@ internal static class ArgumentGuard
     /// <param name="value">The value to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <returns>The validated value.</returns>
+    /// <exception cref="ArgumentNullException">The supplied value is null.</exception>
     internal static T NotNull<T>(T value, string parameterName)
         where T : class
     {
@@ -31,12 +32,10 @@ internal static class ArgumentGuard
     /// <param name="value">The address to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
     /// <param name="message">The exception message.</param>
-    internal static void ThrowIfZero(int value, string parameterName, string message)
-    {
-        _ = value switch
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    internal static void ThrowIfZero(int value, string parameterName, string message) => _ = value switch
         {
             0 => throw new ArgumentOutOfRangeException(parameterName, message),
             _ => value,
         };
-    }
 }

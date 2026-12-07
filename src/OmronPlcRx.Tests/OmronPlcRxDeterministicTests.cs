@@ -314,12 +314,8 @@ public sealed class OmronPlcRxDeterministicTests
     /// <returns>The initialized connection.</returns>
     private static OmronPLCConnection CreateConnection(CoreProtocolCoverageTests.TestChannel channel) =>
         new(
-            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1")
-            {
-                Timeout = TimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1") { Timeout = TimeoutMilliseconds, Retries = 0, },
+            channel.Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",
@@ -351,6 +347,7 @@ public sealed class OmronPlcRxDeterministicTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task that represents the asynchronous assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {
@@ -371,6 +368,7 @@ public sealed class OmronPlcRxDeterministicTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Driver construction to invoke.</param>
     /// <returns>A task that represents the asynchronous assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsSynchronouslyAsync<TException>(Func<IDisposable> action)
         where TException : Exception
     {

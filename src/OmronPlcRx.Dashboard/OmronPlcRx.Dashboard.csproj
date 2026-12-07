@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="ReactiveUI.Primitives.Wpf" />
     <PackageReference Include="ReactiveUI.WPF" />
     <PackageReference Include="Splat" />
   </ItemGroup>

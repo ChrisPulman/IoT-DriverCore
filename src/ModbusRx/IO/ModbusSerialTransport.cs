@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.IO;
 #endif
 
 /// <summary>Transport for serial protocols.</summary>
+[System.Diagnostics.DebuggerDisplay("ModbusSerialTransport: {CheckFrame}")]
 public abstract class ModbusSerialTransport : ModbusTransport
 {
     /// <summary>Initializes a new instance of the Modbus Serial Transport class.</summary>
@@ -27,6 +28,7 @@ public abstract class ModbusSerialTransport : ModbusTransport
     public bool CheckFrame { get; set; } = true;
 
     /// <summary>Executes the Discard In Buffer operation.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void DiscardInBuffer() =>
         StreamResource.DiscardInBuffer();
 
@@ -48,8 +50,8 @@ public abstract class ModbusSerialTransport : ModbusTransport
         // compare checksum
         if (CheckFrame && !ChecksumsMatch(response, await frame))
         {
-            var msg = $"Checksums failed to match {string.Join(", ", response.ToMessageFrame())} " +
-                      $"!= {string.Join(", ", frame)}";
+            var msg = $"Checksums failed to match {string.Join(", ", response.ToMessageFrame())} "
+                      + $"!= {string.Join(", ", frame)}";
             Debug.WriteLine(msg);
             throw new IOException(msg);
         }

@@ -34,7 +34,7 @@ public class ModbusRxSerialAsciiMasterFixture : NetworkTestBase
         master.Transport!.ReadTimeout = ReadTimeoutMilliseconds;
         master.Transport.WriteTimeout = ReadTimeoutMilliseconds;
         master.Transport.Retries = 0;
-        _ = await Assert.ThrowsAsync<TimeoutException>(
+        _ = await Assert.ThrowsExactlyAsync<TimeoutException>(
             () => master.ReadCoilsAsync(SilentSlaveAddress, 1, 1));
     }
 }

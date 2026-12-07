@@ -37,11 +37,7 @@ internal sealed class MitsubishiSimulatorRunnerResidualCoverageTests
                 GC.KeepAlive(unexpectedSimulator);
             });
 
-        await using var simulator = new MitsubishiSimulatorTransport
-        {
-            ModelName = "SIM-RUNNER",
-            ModelCode = 0x1234,
-        };
+        await using var simulator = new MitsubishiSimulatorTransport { ModelName = "SIM-RUNNER", ModelCode = 0x1234, };
 
         await Assert.That(simulator.ModelName).IsEqualTo("SIM-RUNNER");
         await Assert.That(simulator.ModelCode).IsEqualTo((ushort)0x1234);

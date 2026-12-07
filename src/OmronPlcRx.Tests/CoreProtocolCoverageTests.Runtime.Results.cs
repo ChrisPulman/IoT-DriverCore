@@ -114,30 +114,9 @@ public sealed partial class CoreProtocolCoverageTests
         const string dataMemoryAddressText = "D100";
         const double combinedResultDuration = ResultDuration * TripleCount;
 
-        var writeBits = new WriteBitsResult
-        {
-            BytesSent = SingleWordCount,
-            PacketsSent = PairCount,
-            BytesReceived = TripleCount,
-            PacketsReceived = FourCount,
-            Duration = ResultDuration,
-        };
-        var writeWords = new WriteWordsResult
-        {
-            BytesSent = SingleWordCount,
-            PacketsSent = PairCount,
-            BytesReceived = TripleCount,
-            PacketsReceived = FourCount,
-            Duration = ResultDuration,
-        };
-        var writeClock = new WriteClockResult
-        {
-            BytesSent = SingleWordCount,
-            PacketsSent = PairCount,
-            BytesReceived = TripleCount,
-            PacketsReceived = FourCount,
-            Duration = ResultDuration,
-        };
+        var writeBits = new WriteBitsResult { BytesSent = SingleWordCount, PacketsSent = PairCount, BytesReceived = TripleCount, PacketsReceived = FourCount, Duration = ResultDuration, };
+        var writeWords = new WriteWordsResult { BytesSent = SingleWordCount, PacketsSent = PairCount, BytesReceived = TripleCount, PacketsReceived = FourCount, Duration = ResultDuration, };
+        var writeClock = new WriteClockResult { BytesSent = SingleWordCount, PacketsSent = PairCount, BytesReceived = TripleCount, PacketsReceived = FourCount, Duration = ResultDuration, };
 
         await Assert.That(writeBits.Duration + writeWords.Duration + writeClock.Duration)
             .IsEqualTo(combinedResultDuration);

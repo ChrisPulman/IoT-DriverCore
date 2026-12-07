@@ -207,6 +207,7 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
     /// <param name = "createBody">The createBody.</param>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="IOException">Thrown when <c>_receiving?.IsCancellationRequested != false</c>.</exception>
     internal async Task<PlusResponse> ExchangeAsync(
         byte version,
         ushort function,
@@ -260,6 +261,7 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
     /// <param name = "lifetime">The receive loop cancellation token.</param>
     /// <param name = "cancellationToken">The caller cancellation token.</param>
     /// <returns>The correlated response.</returns>
+    /// <exception cref="InvalidDataException">Thrown when <c>response.Function != function || response.Sequence != _sequence</c>.</exception>
     private async Task<PlusResponse> ExchangeCoreAsync(PlusMessage message, ushort function, uint? expectedIntegrity, CancellationToken lifetime, CancellationToken cancellationToken)
     {
         TaskCompletionSource<PlusResponse> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -273,7 +275,7 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
 #if NETFRAMEWORK
         using var registration = timeout.Token.Register(static state => ((TaskCompletionSource<PlusResponse>)state!).TrySetCanceled(), completion);
 #else
-        await using var registration = timeout.Token.Register(
+        await using var registration = timeout.Token.UnsafeRegister(
             static state =>
         {
             var request = ((TaskCompletionSource<PlusResponse> Completion, CancellationToken Token))state!;
@@ -311,6 +313,8 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
     /// <summary>Handles Receive loop async.</summary>
     /// <param name = "cancellationToken">The cancellationToken.</param>
     /// <returns>A task representing the operation.</returns>
+    /// <exception cref="IOException">Thrown when <c>message.Version == 0xfe</c>.</exception>
+    /// <exception cref="InvalidDataException">Thrown when <c>_pending?.TrySetResult(response) != true</c>.</exception>
     private async Task ReceiveLoopAsync(CancellationToken cancellationToken)
     {
         try
@@ -372,6 +376,7 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
 
     /// <summary>Handles Check integrity.</summary>
     /// <param name = "response">The response.</param>
+    /// <exception cref="InvalidDataException">The PLC payload is truncated or invalid.</exception>
     private void CheckIntegrity(PlusResponse response)
     {
         if (response.ExpectedIntegrity is not uint expected || response.Body.VarUInt32() == expected)
@@ -384,6 +389,7 @@ internal sealed partial class S7PlusSession : IAsyncDisposable
     }
 
     /// <summary>Rejects operations after disposal has begun.</summary>
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
     private void ThrowIfDisposed()
     {
 #if NETFRAMEWORK

@@ -47,8 +47,6 @@ internal partial class S7SocketRx
     }
 
     /// <summary>Builds a connection request message.</summary>
-    /// <remarks>The generated message is compatible with S7-1200, S7-300, and S7-400 devices, using a TPDU
-    /// size of 512 bytes. The TSAP values are set based on the properties of the supplied profile.</remarks>
     /// <param name="profile">
     /// The TSAP profile containing source and destination transport service access point values used to construct the
     /// connection request.
@@ -56,6 +54,8 @@ internal partial class S7SocketRx
     /// <returns>
     /// A byte array representing the connection request, with TSAP fields set according to the provided profile.
     /// </returns>
+    /// <remarks>The generated message is compatible with S7-1200, S7-300, and S7-400 devices, using a TPDU
+    /// size of 512 bytes. The TSAP values are set based on the properties of the supplied profile.</remarks>
     private byte[] GetConnectionRequestBytes(TsapProfile profile)
     {
         byte[] connectionRequest =
@@ -83,10 +83,10 @@ internal partial class S7SocketRx
     }
 
     /// <summary>Creates a PLC communication setup message.</summary>
+    /// <returns>A byte array representing the communication setup message to be sent to the PLC.</returns>
     /// <remarks>The returned array includes protocol-specific configuration values, including the optimal PDU
     /// length for the target PLC type. This method is intended for internal use when establishing or configuring a PLC
     /// communication session.</remarks>
-    /// <returns>A byte array representing the communication setup message to be sent to the PLC.</returns>
     private byte[] GetCommunicationSetupBytes()
     {
         byte[] communicationSetupRequest =
@@ -224,12 +224,12 @@ internal partial class S7SocketRx
         _disposedValue || _lifetimeCancellation.IsCancellationRequested;
 
     /// <summary>Asynchronously checks whether the configured IP address is reachable.</summary>
-    /// <remarks>Returns <see langword="false"/> if the IP address is not set or is invalid, or if the ping
-    /// operation fails due to network errors or exceptions.</remarks>
     /// <returns>
     /// A task that represents the asynchronous operation. The task result is <see langword="true"/> if the IP address
     /// responds successfully to a ping request; otherwise, <see langword="false"/>.
     /// </returns>
+    /// <remarks>Returns <see langword="false"/> if the IP address is not set or is invalid, or if the ping
+    /// operation fails due to network errors or exceptions.</remarks>
     private async Task<bool> CheckAvailabilityOptimizedAsync()
     {
         if (LifecycleIsStopped() || string.IsNullOrWhiteSpace(IP))
@@ -237,8 +237,8 @@ internal partial class S7SocketRx
             return false;
         }
 
-        if (_initComplete && _socket is not null && CheckConnectionStatusOptimized(_socket) &&
-            _timeProvider.GetUtcNow().UtcDateTime - _lastSuccessfulOperation <= RecentOperationAvailabilityWindow)
+        if (_initComplete && _socket is not null && CheckConnectionStatusOptimized(_socket)
+            && _timeProvider.GetUtcNow().UtcDateTime - _lastSuccessfulOperation <= RecentOperationAvailabilityWindow)
         {
             return true;
         }
@@ -302,8 +302,8 @@ internal partial class S7SocketRx
     /// <returns><see langword="true"/> when the probe connects before the timeout.</returns>
     private Task<bool> ConnectProbeNetFrameworkAsync(
         Socket socket,
-        EndPoint endpoint)
-        => ConnectSocketNetFrameworkAsync(
+        EndPoint endpoint) =>
+        ConnectSocketNetFrameworkAsync(
             socket,
             endpoint,
             PortProbeTimeoutMs,
@@ -354,7 +354,7 @@ internal partial class S7SocketRx
         }
         else
         {
-            timeoutCancellation.Cancel();
+            await timeoutCancellation.CancelAsync().ConfigureAwait(false);
         }
 
         var connected = await connectTask.ConfigureAwait(false);
@@ -365,12 +365,12 @@ internal partial class S7SocketRx
 #endif
 
     /// <summary>Determines whether the underlying socket connection is currently active.</summary>
+    /// <returns>true if the connection is considered active; otherwise, false.</returns>
     /// <remarks>This method performs a lightweight check to verify the connection status. If the connection
     /// appears active but has not been used for more than two minutes, an additional lightweight operation is performed
     /// to confirm connectivity. If the connection is found to be inactive and initialization is complete, the
     /// connection is automatically restarted. This method is intended for internal use to efficiently monitor
     /// connection health.</remarks>
-    /// <returns>true if the connection is considered active; otherwise, false.</returns>
     private bool CheckConnectionStatusOptimized()
     {
         if (_socket is null)
@@ -380,11 +380,11 @@ internal partial class S7SocketRx
 
         try
         {
-            var isConnected = _socket.Connected &&
-                            !(_socket.Poll(SocketPollMicroseconds, SelectMode.SelectRead) && _socket.Available == 0);
+            var isConnected = _socket.Connected
+                            && !(_socket.Poll(SocketPollMicroseconds, SelectMode.SelectRead) && _socket.Available == 0);
 
-            return isConnected &&
-                _timeProvider.GetUtcNow().UtcDateTime - _lastSuccessfulOperation > TimeSpan.FromMinutes(ConnectionIdleCheckMinutes)
+            return isConnected
+                && _timeProvider.GetUtcNow().UtcDateTime - _lastSuccessfulOperation > TimeSpan.FromMinutes(ConnectionIdleCheckMinutes)
                 ? PerformLightweightConnectionCheck()
                 : isConnected;
         }
@@ -399,10 +399,10 @@ internal partial class S7SocketRx
     }
 
     /// <summary>Performs a lightweight check of the underlying socket connection.</summary>
+    /// <returns>true if the connection check succeeds; otherwise, false.</returns>
     /// <remarks>This method attempts to set a socket option as a way to verify the connection's health
     /// without sending data. It does not guarantee that the connection is fully operational, but can be used as a quick
     /// check before performing more expensive operations.</remarks>
-    /// <returns>true if the connection check succeeds; otherwise, false.</returns>
     private bool PerformLightweightConnectionCheck()
     {
         try
@@ -433,9 +433,6 @@ internal partial class S7SocketRx
     /// Represents a Transport Service Access Point (TSAP) addressing profile used for establishing communication with
     /// Siemens S7 devices.
     /// </summary>
-    /// <remarks>TSAP profiles define how endpoints are addressed when connecting to Siemens S7 PLCs.
-    /// Predefined profiles such as PG, OP, and PGAlt are provided for common communication scenarios. Use the
-    /// appropriate profile based on the type of device or connection required.</remarks>
     /// <param name="SrcHi">The high byte of the source TSAP address.</param>
     /// <param name="SrcLo">The low byte of the source TSAP address.</param>
     /// <param name="DstHi">The high byte of the destination TSAP address.</param>
@@ -443,6 +440,9 @@ internal partial class S7SocketRx
     /// A function that computes the low byte of the destination TSAP address based on the rack and slot numbers.
     /// </param>
     /// <param name="Name">The name that identifies the TSAP profile.</param>
+    /// <remarks>TSAP profiles define how endpoints are addressed when connecting to Siemens S7 PLCs.
+    /// Predefined profiles such as PG, OP, and PGAlt are provided for common communication scenarios. Use the
+    /// appropriate profile based on the type of device or connection required.</remarks>
     private readonly record struct TsapProfile(
         byte SrcHi,
         byte SrcLo,

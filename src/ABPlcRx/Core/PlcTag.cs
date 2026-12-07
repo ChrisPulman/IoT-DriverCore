@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 #if REACTIVELIST_REACTIVE
 namespace IoT.Driver.ABPlcRx.Reactive;
@@ -15,8 +16,10 @@ namespace IoT.Driver.ABPlcRx;
 /// <seealso cref="System.IDisposable" />
 internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
 {
+#if !NET8_0_OR_GREATER
     /// <summary>Number of milliseconds in one second.</summary>
     private const long MillisecondsPerSecond = 1000;
+#endif
 
     /// <summary>Publishes tag read changes.</summary>
     private readonly Signal<PlcTagResult> _changedSubject = new();
@@ -28,7 +31,7 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
     private readonly TimeProvider _timeProvider;
 
     /// <summary>Tracks disposal state.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Backs the local tag value.</summary>
     private TType? _value;
@@ -165,6 +168,7 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
 
     /// <summary>Abort any outstanding IO to the PLC. <see cref="PlcTagStatus"/>.</summary>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Abort() => _native.Abort(Handle);
 
     /// <summary>Releases the tag's managed and unmanaged resources.</summary>
@@ -176,18 +180,22 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
 
     /// <summary>Get size tag read from PLC.</summary>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetSize() => _native.GetSize(Handle);
 
     /// <summary>Get status operation. <see cref="PlcTagStatus"/>.</summary>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetStatus() => _native.GetStatus(Handle);
 
     /// <summary>Lock for multitrading. <see cref="PlcTagStatus"/>.</summary>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Lock() => _native.Lock(Handle);
 
     /// <summary>Performs read of Tag.</summary>
     /// <returns>A Value.</returns>
+    /// <exception cref="PlcTagException">Thrown when <c>ABPlc.FailOperationRaiseException &amp;&amp; PlcTagStatus.IsError(statusCode)</c>.</exception>
     public PlcTagResult Read()
     {
         var timestamp = _timeProvider.GetUtcNow();
@@ -214,10 +222,13 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
 
     /// <summary>Unlock for multitrading <see cref="PlcTagStatus"/>.</summary>
     /// <returns>A Value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Unlock() => _native.Unlock(Handle);
 
     /// <summary>Performs write of Tag.</summary>
     /// <returns>A Value.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>ReadOnly</c>.</exception>
+    /// <exception cref="PlcTagException">Thrown when <c>ABPlc.FailOperationRaiseException &amp;&amp; PlcTagStatus.IsError(statusCode)</c>.</exception>
     public PlcTagResult Write()
     {
         if (ReadOnly)
@@ -261,7 +272,7 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
     /// </param>
     private void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
@@ -273,6 +284,5 @@ internal sealed class PlcTag<TType> : IPlcTag<TType>, IPlcTagLocalValue
 
         // Always destroy native handle
         _ = _native.Destroy(Handle);
-        _disposed = true;
     }
 }

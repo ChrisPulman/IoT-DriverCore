@@ -8,8 +8,7 @@ namespace IoT.Driver.ModbusRx.DriverTest;
 public static class Program
 {
     /// <summary>Runs the driver test application.</summary>
-    public static void Main()
-    {
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static void Main() =>
         System.Diagnostics.Debug.WriteLine("ModbusRx driver test harness.");
-    }
 }

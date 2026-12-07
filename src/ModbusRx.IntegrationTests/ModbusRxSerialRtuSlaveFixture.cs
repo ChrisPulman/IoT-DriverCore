@@ -6,6 +6,8 @@ using System;
 using System.Threading.Tasks;
 using IoT.Driver.ModbusRx.Data;
 using IoT.Driver.ModbusRx.Device;
+using TUnit.Assertions.Extensions;
+using NativeAssert = TUnit.Assertions.Assert;
 
 namespace IoT.Driver.ModbusRx.IntegrationTests;
 
@@ -51,7 +53,7 @@ public class ModbusRxSerialRtuSlaveFixture : NetworkTestBase
         pair.Second.WriteTimeout = SlaveReadTimeoutMilliseconds;
 
         using var master = ModbusSerialMaster.CreateRtu(pair.First);
-        using var slave = ModbusSerialSlave.CreateRtu(UnitId, pair.Second);
+        var slave = ModbusSerialSlave.CreateRtu(UnitId, pair.Second);
         master.Transport!.ReadTimeout = MasterReadTimeoutMilliseconds;
         master.Transport.WriteTimeout = MasterReadTimeoutMilliseconds;
         master.Transport.Retries = 0;
@@ -76,12 +78,14 @@ public class ModbusRxSerialRtuSlaveFixture : NetworkTestBase
         try
         {
             bool[] expected = [false, true];
-            Assert.Equal(expected, await master.ReadCoilsAsync(UnitId, 1, PointCount));
+            var firstRead = await master.ReadCoilsAsync(UnitId, 1, PointCount);
+            await NativeAssert.That(expected.SequenceEqual(firstRead)).IsTrue();
 
             pair.First.Write([(byte)'*'], 0, 1);
             await pair.SecondReadTimeoutRecovery;
 
-            Assert.Equal(expected, await master.ReadCoilsAsync(UnitId, 1, PointCount));
+            var secondRead = await master.ReadCoilsAsync(UnitId, 1, PointCount);
+            await NativeAssert.That(expected.SequenceEqual(secondRead)).IsTrue();
         }
         finally
         {
@@ -102,7 +106,7 @@ public class ModbusRxSerialRtuSlaveFixture : NetworkTestBase
         pair.Second.WriteTimeout = MasterReadTimeoutMilliseconds;
 
         using var master = ModbusSerialMaster.CreateRtu(pair.First);
-        using var slave = ModbusSerialSlave.CreateRtu(UnitId, pair.Second);
+        var slave = ModbusSerialSlave.CreateRtu(UnitId, pair.Second);
         master.Transport!.ReadTimeout = MasterReadTimeoutMilliseconds;
         master.Transport.WriteTimeout = MasterReadTimeoutMilliseconds;
         master.Transport.Retries = 0;
@@ -143,8 +147,8 @@ public class ModbusRxSerialRtuSlaveFixture : NetworkTestBase
                 WriteStartAddress,
                 (ushort)valuesToWrite.Length);
 
-            Assert.Equal(expectedRead, actualRead);
-            Assert.Equal(valuesToWrite, actualWritten);
+            await NativeAssert.That(expectedRead.SequenceEqual(actualRead)).IsTrue();
+            await NativeAssert.That(valuesToWrite.SequenceEqual(actualWritten)).IsTrue();
         }
         finally
         {

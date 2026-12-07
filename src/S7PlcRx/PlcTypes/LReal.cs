@@ -31,6 +31,7 @@ public static class LReal
     /// floating-point value. Must be at least
     /// 8 bytes in length.</param>
     /// <returns>A double-precision floating-point number represented by the specified byte array.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>
@@ -40,21 +41,22 @@ public static class LReal
     /// <param name="bytes">The byte array containing the value to convert.</param>
     /// <param name="start">The zero-based index in the array at which to begin reading the bytes.</param>
     /// <returns>A double-precision floating-point number represented by the specified bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromByteArray(byte[] bytes, int start) => FromSpan(bytes.AsSpan(start));
 
     /// <summary>
     /// Converts the first 8 bytes of a read-only byte span to a double-precision floating-point value, interpreting the
     /// bytes as big-endian format.
     /// </summary>
-    /// <remarks>This method interprets the input bytes as a big-endian IEEE 754 double-precision value,
-    /// regardless of the system's endianness. If the span contains more than 8 bytes, only the first 8 bytes are
-    /// used.</remarks>
     /// <param name="bytes">A read-only span of bytes containing at least 8 bytes representing a
     /// double-precision floating-point value in
     /// big-endian order.</param>
     /// <returns>A double-precision floating-point value represented by the first 8 bytes of the span.</returns>
     /// <exception cref="ArgumentException">Thrown when the length of <paramref name="bytes"/> is less than
     /// 8.</exception>
+    /// <remarks>This method interprets the input bytes as a big-endian IEEE 754 double-precision value,
+    /// regardless of the system's endianness. If the span contains more than 8 bytes, only the first 8 bytes are
+    /// used.</remarks>
     public static double FromSpan(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < 8)
@@ -78,33 +80,36 @@ public static class LReal
     /// <summary>Converts an S7 32-bit signed value to a double.</summary>
     /// <param name="value">The 32-bit signed integer value in DWord format to convert.</param>
     /// <returns>A double-precision floating-point value that represents the specified DWord.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromDWord(int value) => FromByteArray(DInt.ToByteArray(value));
 
     /// <summary>Converts an unsigned 32-bit value to a double.</summary>
     /// <param name="value">The 32-bit unsigned integer value to convert.</param>
     /// <returns>A double-precision floating-point number that represents the specified 32-bit unsigned
     /// integer.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double FromDWord(uint value) => FromByteArray(DWord.ToByteArray(value));
 
     /// <summary>Converts a byte array to an array of double-precision floating-point values.</summary>
-    /// <remarks>The method interprets each consecutive group of 8 bytes in the input array as a
-    /// double-precision floating-point value, using the system's endianness. If the length of the input array is not a
-    /// multiple of 8, an exception may be thrown.</remarks>
     /// <param name="bytes">The byte array to convert. The length must be a multiple of the size of a double
     /// (8 bytes).</param>
     /// <returns>An array of double values created from the input byte array.</returns>
+    /// <remarks>The method interprets each consecutive group of 8 bytes in the input array as a
+    /// double-precision floating-point value, using the system's endianness. If the length of the input array is not a
+    /// multiple of 8, an exception may be thrown.</remarks>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>Converts a read-only span of bytes to an array of double-precision floating-point values.</summary>
-    /// <remarks>The method interprets each consecutive group of 8 bytes in the span as a double-precision
-    /// floating-point value. The conversion uses the system's endianness. Any remaining bytes that do not form a
-    /// complete double are ignored.</remarks>
     /// <param name="bytes">A read-only span of bytes representing the binary data to convert. The length must
     /// be a multiple of 8, as each
     /// double value is represented by 8 bytes.</param>
     /// <returns>An array of double values parsed from the specified byte span. The length of the array is
     /// equal to the number of
     /// complete double values in the input.</returns>
+    /// <remarks>The method interprets each consecutive group of 8 bytes in the span as a double-precision
+    /// floating-point value. The conversion uses the system's endianness. Any remaining bytes that do not form a
+    /// complete double are ignored.</remarks>
     public static double[] ToArray(ReadOnlySpan<byte> bytes)
     {
         const int typeSize = 8;
@@ -120,14 +125,14 @@ public static class LReal
     }
 
     /// <summary>Writes a double to a span in big-endian order.</summary>
-    /// <remarks>This method writes the value in big-endian format, which is commonly used in certain binary
-    /// protocols such as Siemens S7. If the current platform is little-endian, the bytes are reversed to ensure correct
-    /// ordering.</remarks>
     /// <param name="value">The double-precision floating-point value to write to the span.</param>
     /// <param name="destination">The span of bytes that will receive the 8-byte big-endian representation of
     /// the value. Must be at least 8 bytes
     /// in length.</param>
     /// <exception cref="ArgumentException">Thrown if the length of destination is less than 8 bytes.</exception>
+    /// <remarks>This method writes the value in big-endian format, which is commonly used in certain binary
+    /// protocols such as Siemens S7. If the current platform is little-endian, the bytes are reversed to ensure correct
+    /// ordering.</remarks>
     public static void ToSpan(double value, Span<byte> destination)
     {
         if (destination.Length < 8)

@@ -8,11 +8,11 @@ namespace IoT.Driver.Core;
 public enum LogicalTagAccessMode
 {
     /// <summary>The tag may only be read.</summary>
-    Read,
+    Read = 0,
 
     /// <summary>The tag may only be written.</summary>
-    Write,
+    Write = 1,
 
     /// <summary>The tag may be both read and written.</summary>
-    ReadWrite,
+    ReadWrite = 2,
 }

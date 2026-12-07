@@ -130,8 +130,8 @@ internal sealed class MitsubishiClientCompletionTests
         await Assert.That((await client.CloseAsync(CancellationToken.None)).IsSucceed).IsTrue();
         await Assert.That((await client.OpenAsync(CancellationToken.None)).IsSucceed).IsTrue();
         await Assert.That((await client.CloseAsync(CancellationToken.None)).IsSucceed).IsTrue();
-        client.Dispose();
-        client.Dispose();
+        await Task.Run(client.Dispose);
+        await Task.Run(client.Dispose);
 
         await Assert.That(states).Contains(MitsubishiConnectionState.Connected);
         await Assert.That(logs.Exists(static log => log.Description.Contains("Close", StringComparison.Ordinal)))
@@ -344,12 +344,7 @@ internal sealed class MitsubishiClientCompletionTests
             });
         var invalid = client.ValidateTagGroupWrite(
             AllTypesGroupName,
-            new Dictionary<string, object?>
-            {
-                [BitTagName] = null,
-                [StringTagName] = 1,
-                ["Outside"] = 1,
-            });
+            new Dictionary<string, object?> { [BitTagName] = null, [StringTagName] = 1, ["Outside"] = 1, });
         var scaledNames = new[]
         {
             ScaledWordTagName, ScaledInt16TagName, "ScaledUInt16", ScaledDWordTagName,

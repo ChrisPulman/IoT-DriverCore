@@ -15,6 +15,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiBitBlock record.</summary>
 /// <param name="Address">The Address parameter.</param>
 /// <param name="Values">The Values parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiBitBlock: {ToString(),nq}")]
 public sealed record MitsubishiBitBlock(
     MitsubishiDeviceAddress Address,
     ReadOnlyMemory<bool> Values);

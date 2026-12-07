@@ -14,6 +14,7 @@ namespace IoT.Driver.S7PlcRx.Performance;
 /// </summary>
 /// <remarks>Use this class to specify the number and duration of various benchmark tests when running performance
 /// evaluations. All properties are configurable to tailor the benchmarking process to specific requirements.</remarks>
+[System.Diagnostics.DebuggerDisplay("BenchmarkConfig: {LatencyTestCount}")]
 public sealed class BenchmarkConfig
 {
     /// <summary>Defines the default throughput benchmark duration in seconds.</summary>

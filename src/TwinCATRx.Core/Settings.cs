@@ -11,6 +11,7 @@ namespace IoT.Driver.TwinCATRx.Core;
 #endif
 
 /// <summary>Base settings for Engine Settings file.</summary>
+[System.Diagnostics.DebuggerDisplay("{SettingsId,nq}: {AdsAddress,nq}:{Port}")]
 [Serializable]
 [XmlInclude(typeof(WriteVariable))]
 [XmlInclude(typeof(Notification))]
@@ -39,20 +40,19 @@ public class Settings : ISettings
     /// <typeparam name="T">The settings type to use.</typeparam>
     /// <param name="defaultSettings">The settings instance that establishes the requested type.</param>
     /// <returns>The default settings.</returns>
+    /// <exception cref="ArgumentNullException">The default settings are null.</exception>
     public virtual T Defaults<T>(T defaultSettings)
         where T : ISettings, new()
     {
-        if (defaultSettings is null)
-        {
-            throw new ArgumentNullException(nameof(defaultSettings));
-        }
+#if NET
+        ArgumentNullException.ThrowIfNull(defaultSettings);
+#else
+        _ = defaultSettings ?? throw new ArgumentNullException(nameof(defaultSettings));
+#endif
 
-        var s = new T
-        {
-            SettingsId = "Defaults",
-        };
-        TwinCatRxExtensions.AddNotification(s, ".UIStructure");
-        TwinCatRxExtensions.AddWriteVariable(s, ".FailSafeCounter");
+        var s = new T { SettingsId = "Defaults" };
+        s.AddNotification(".UIStructure");
+        s.AddWriteVariable(".FailSafeCounter");
         return s;
     }
 }

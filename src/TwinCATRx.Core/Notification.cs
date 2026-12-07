@@ -9,12 +9,12 @@ namespace IoT.Driver.TwinCATRx.Core;
 #endif
 
 /// <summary>Notification for ISettings.</summary>
-/// <remarks>
-/// Initializes a new instance of the <see cref="Notification" /> class.
-/// </remarks>
 /// <param name="updateRate">The update rate.</param>
 /// <param name="variable">The variable.</param>
 /// <param name="arraySize">Size of the array.</param>
+/// <remarks>
+/// Initializes a new instance of the <see cref="Notification" /> class.
+/// </remarks>
 [Serializable]
 internal sealed class Notification(int updateRate, string? variable, int arraySize = -1) : INotification
 {

@@ -26,12 +26,15 @@ internal sealed class RxTcAdsPlatform : IRxTcAdsPlatform
         RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IAdsClientRuntime CreateAdsClient() => new AdsClientRuntime();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ICodeGenerator CreateCodeGenerator() => new CodeGenerator();
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<long> Interval(TimeSpan period) => Observable.Interval(period);
 
     /// <inheritdoc/>
@@ -42,6 +45,7 @@ internal sealed class RxTcAdsPlatform : IRxTcAdsPlatform
 #if !NETFRAMEWORK
     [SupportedOSPlatform("windows")]
 #endif
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<IObservableServiceController> GetServices() =>
         ObservableServiceController.GetServices().Select(
             static service => (IObservableServiceController)service);

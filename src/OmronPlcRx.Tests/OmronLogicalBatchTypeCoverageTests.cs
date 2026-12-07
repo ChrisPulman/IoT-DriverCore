@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.Text;
 using IoT.Driver.Core;
 using IoT.Driver.OmronPlcRx.Core;
@@ -282,11 +281,13 @@ public sealed class OmronLogicalBatchTypeCoverageTests
         var supportedAliasesSucceeded = true;
         for (var index = 0; index < SupportedAliasItemCount; index++)
         {
-            if (!results[index].Succeeded)
+            if (results[index].Succeeded)
             {
-                supportedAliasesSucceeded = false;
-                break;
+                continue;
             }
+
+            supportedAliasesSucceeded = false;
+            break;
         }
 
         var unsupportedResult = results[results.Count - 1];
@@ -562,6 +563,7 @@ public sealed class OmronLogicalBatchTypeCoverageTests
     /// <typeparam name="TException">Expected exception type.</typeparam>
     /// <param name="action">Action to invoke.</param>
     /// <returns>A task representing the assertion.</returns>
+    /// <exception cref="InvalidOperationException">The expected operation did not throw InvalidOperationException.</exception>
     private static async Task AssertThrowsAsync<TException>(Func<Task> action)
         where TException : Exception
     {
@@ -650,30 +652,23 @@ public sealed class OmronLogicalBatchTypeCoverageTests
         return result;
     }
 
-    /// <summary>Invokes a private batch helper and returns its semantic exception.</summary>
+    /// <summary>Invokes an internal batch helper and returns its semantic exception.</summary>
     /// <param name="methodName">Helper method name.</param>
     /// <param name="tag">Unsupported logical tag.</param>
     /// <param name="value">Optional logical value.</param>
     /// <returns>The semantic helper exception.</returns>
-    private static Exception InvokeUnsupportedHelper(
-        string methodName,
-        LogicalTag tag,
-        object? value)
+    /// <exception cref="InvalidOperationException">The helper accepts the unsupported type.</exception>
+    private static NotSupportedException InvokeUnsupportedHelper(string methodName, LogicalTag tag, object? value)
     {
-        var method = typeof(OmronLogicalTagClient).GetMethod(
-            methodName,
-            BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException($"Method '{methodName}' was not found.");
-        var arguments = methodName == GetValueTypeMethodName
-            ? new object?[] { tag }
-            : [tag, value];
         try
         {
-            _ = method.Invoke(null, arguments);
+            _ = methodName == GetValueTypeMethodName
+                ? OmronLogicalTagClient.GetValueType(tag)
+                : OmronLogicalTagClient.ConvertBatchValue(tag, value);
         }
-        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        catch (NotSupportedException exception)
         {
-            return exception.InnerException;
+            return exception;
         }
 
         throw new InvalidOperationException($"Method '{methodName}' did not reject the type.");
@@ -684,19 +679,15 @@ public sealed class OmronLogicalBatchTypeCoverageTests
     /// <returns>The initialized connection.</returns>
     private static OmronPLCConnection CreateConnection(BatchTestChannel channel) =>
         new(
-            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1")
-            {
-                Timeout = TimeoutMilliseconds,
-                Retries = 0,
-            },
-            channel,
+            new OmronConnectionOptions(LocalNode, RemoteNode, ConnectionMethod.UDP, "127.0.0.1") { Timeout = TimeoutMilliseconds, Retries = 0, },
+            channel.Channel,
             PlcType.CJ2,
             "CJ2M",
             "1.0",
             true);
 
     /// <summary>Provides a deterministic channel for grouped-write protocol tests on every target framework.</summary>
-    private sealed class BatchTestChannel : BaseChannel
+    private sealed class BatchTestChannel
     {
         /// <summary>Gets the deterministic test channel port.</summary>
         private const int TestChannelPort = 9600;
@@ -714,26 +705,28 @@ public sealed class OmronLogicalBatchTypeCoverageTests
         private byte[] _lastSent = [];
 
         /// <summary>Initializes a new instance of the <see cref="BatchTestChannel"/> class.</summary>
-        internal BatchTestChannel()
-            : base("test", TestChannelPort)
-        {
-        }
+        internal BatchTestChannel() =>
+            Channel = new ComposedChannel(
+                "test",
+                TestChannelPort,
+                static (_, _) => Task.CompletedTask,
+                static (_, _) => Task.CompletedTask,
+                SendMessageAsync,
+                ReceiveMessageAsync,
+                static (_, _) => Task.CompletedTask);
+
+        /// <summary>Gets the composed request channel.</summary>
+        internal BaseChannel Channel { get; }
 
         /// <summary>Gets the number of requests sent through the channel.</summary>
         internal int SendCount { get; private set; }
 
-        /// <inheritdoc />
-        internal override Task InitializeAsync(int timeout, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
-        /// <inheritdoc />
-        protected override Task DestroyAndInitializeClientAsync(
-            int timeout,
-            CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
-        /// <inheritdoc />
-        protected override Task<SendMessageResult> SendMessageAsync(
+        /// <summary>Records an outgoing request.</summary>
+        /// <param name="message">The outgoing request bytes.</param>
+        /// <param name="timeout">The operation timeout.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The simulated send result.</returns>
+        private Task<SendMessageResult> SendMessageAsync(
             ReadOnlyMemory<byte> message,
             int timeout,
             CancellationToken cancellationToken)
@@ -741,15 +734,14 @@ public sealed class OmronLogicalBatchTypeCoverageTests
             SendCount++;
             _lastSent = message.ToArray();
             return Task.FromResult(
-                new SendMessageResult
-                {
-                    Bytes = _lastSent.Length,
-                    Packets = 1,
-                });
+                new SendMessageResult { Bytes = _lastSent.Length, Packets = 1, });
         }
 
-        /// <inheritdoc />
-        protected override Task<ReceiveMessageResult> ReceiveMessageAsync(
+        /// <summary>Returns a response matching the last request.</summary>
+        /// <param name="timeout">The operation timeout.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The simulated receive result.</returns>
+        private Task<ReceiveMessageResult> ReceiveMessageAsync(
             int timeout,
             CancellationToken cancellationToken)
         {
@@ -761,19 +753,8 @@ public sealed class OmronLogicalBatchTypeCoverageTests
             response[CommandCodeOffset] = _lastSent[CommandCodeOffset];
             response[CommandSubcodeOffset] = _lastSent[CommandSubcodeOffset];
             return Task.FromResult(
-                new ReceiveMessageResult
-                {
-                    Bytes = response.Length,
-                    Packets = 1,
-                    Message = response,
-                });
+                new ReceiveMessageResult { Bytes = response.Length, Packets = 1, Message = response, });
         }
-
-        /// <inheritdoc />
-        protected override Task PurgeReceiveBufferAsync(
-            int timeout,
-            CancellationToken cancellationToken) =>
-            Task.CompletedTask;
     }
 
     /// <summary>Describes one canonical logical type case.</summary>

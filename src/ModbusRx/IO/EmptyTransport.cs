@@ -24,15 +24,9 @@ public class EmptyTransport : ModbusTransport
     internal override Task<IModbusMessage> ReadResponseAsync<T>(Func<T> responseFactory) =>
         Task.FromException<IModbusMessage>(CreateUnsupportedReadException());
 
-    internal override byte[] BuildMessageFrame(IModbusMessage message)
-    {
-        return (message ?? throw new ArgumentNullException(nameof(message))).ToMessageFrame();
-    }
+    internal override byte[] BuildMessageFrame(IModbusMessage message) => (message ?? throw new ArgumentNullException(nameof(message))).ToMessageFrame();
 
-    internal override void Write(IModbusMessage message)
-    {
-        _ = message ?? throw new ArgumentNullException(nameof(message));
-    }
+    internal override void Write(IModbusMessage message) => _ = message ?? throw new ArgumentNullException(nameof(message));
 
     internal override void OnValidateResponse(IModbusMessage request, IModbusMessage response)
     {

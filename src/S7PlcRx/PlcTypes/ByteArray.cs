@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.PlcTypes;
@@ -11,9 +12,10 @@ namespace IoT.Driver.S7PlcRx.PlcTypes;
 #endif
 
 /// <summary>Provides a growable pooled byte buffer.</summary>
+/// <param name="size">The initial capacity of the internal buffer, in bytes. Must be greater than zero.</param>
 /// <remarks>The buffer automatically grows as data is added. The internal array is rented from the shared array
 /// pool and returned when disposed. This class is not thread-safe.</remarks>
-/// <param name="size">The initial capacity of the internal buffer, in bytes. Must be greater than zero.</param>
+[System.Diagnostics.DebuggerDisplay("ByteArray: {Span}")]
 public class ByteArray(int size) : IDisposable
 {
     /// <summary>The initial capacity used by the parameterless constructor.</summary>
@@ -29,7 +31,7 @@ public class ByteArray(int size) : IDisposable
     private int _position;
 
     /// <summary>Stores the d is po s e d used by this instance.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ByteArray"/> class.</summary>
     /// <remarks>This constructor is useful when the required initial capacity is not known in advance. The
@@ -51,8 +53,9 @@ public class ByteArray(int size) : IDisposable
     public int Length => _position;
 
     /// <summary>Copies the current data to a new array.</summary>
-    /// <remarks>Use <see cref="Span"/> or <see cref="Memory"/> when a non-copying read-only view is sufficient.</remarks>
     /// <returns>A new array containing the current data.</returns>
+    /// <remarks>Use <see cref="Span"/> or <see cref="Memory"/> when a non-copying read-only view is sufficient.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] ToArray() => Span.ToArray();
 
     /// <summary>Adds a byte value to the end of the buffer.</summary>
@@ -65,9 +68,9 @@ public class ByteArray(int size) : IDisposable
     }
 
     /// <summary>Adds the specified sequence of bytes to the buffer.</summary>
+    /// <param name="items">A read-only span containing the bytes to add. If empty, no action is taken.</param>
     /// <remarks>The buffer is automatically resized if necessary to accommodate the new items. The method
     /// does not throw an exception if the span is empty; in that case, the buffer remains unchanged.</remarks>
-    /// <param name="items">A read-only span containing the bytes to add. If empty, no action is taken.</param>
     public void Add(ReadOnlySpan<byte> items)
     {
         if (items.IsEmpty)
@@ -82,6 +85,7 @@ public class ByteArray(int size) : IDisposable
 
     /// <summary>Adds the specified array of bytes to the collection.</summary>
     /// <param name="items">An array of bytes to add. Cannot be null.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(byte[] items) => Add(items.AsSpan());
 
     /// <summary>Adds the contents of the specified <see cref="ByteArray"/> to the collection.</summary>
@@ -98,12 +102,12 @@ public class ByteArray(int size) : IDisposable
     public void Clear() => _position = 0;
 
     /// <summary>Attempts to copy the written bytes to the specified destination buffer.</summary>
-    /// <remarks>No data is copied if the destination buffer is too small. The method does not modify the
-    /// destination buffer if it returns false.</remarks>
     /// <param name="destination">The buffer to which the written bytes will be copied. Must have a length
     /// greater than or equal to the number of
     /// bytes written.</param>
     /// <returns>true if the copy operation succeeds; otherwise, false.</returns>
+    /// <remarks>No data is copied if the destination buffer is too small. The method does not modify the
+    /// destination buffer if it returns false.</remarks>
     public bool TryCopyTo(Span<byte> destination)
     {
         if (destination.Length < _position)
@@ -129,25 +133,25 @@ public class ByteArray(int size) : IDisposable
     /// </param>
     protected virtual void Dispose(bool disposing)
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        if (disposing && _buffer is not null)
+        if (!disposing || _buffer is null)
         {
-            ArrayPool<byte>.Shared.Return(_buffer);
-            _buffer = null!;
+            return;
         }
 
-        _disposed = true;
+        ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = null!;
     }
 
     /// <summary>Ensures the internal buffer has the requested capacity.</summary>
+    /// <param name="required">The minimum required capacity of the internal buffer. Must be greater than zero.</param>
     /// <remarks>If the current buffer is smaller than the required capacity, a larger buffer is allocated and
     /// existing data is copied to it. The previous buffer is returned to the shared array pool. This method is intended
     /// for internal use to optimize buffer management and reduce allocations.</remarks>
-    /// <param name="required">The minimum required capacity of the internal buffer. Must be greater than zero.</param>
     private void EnsureCapacity(int required)
     {
         if (required <= _buffer.Length)

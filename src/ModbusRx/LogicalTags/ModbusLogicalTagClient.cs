@@ -60,6 +60,8 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <param name="catalog">The optional existing logical-tag catalog.</param>
     /// <param name="defaultScanInterval">The fallback observation interval.</param>
     /// <param name="timeProvider">The time provider used for tag timestamps.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>master</c> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="defaultScanInterval"/> is outside the supported range.</exception>
     public ModbusLogicalTagClient(
         IModbusMaster master,
         ModbusTagCatalog? catalog,
@@ -105,12 +107,14 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <summary>Removes a logical tag definition.</summary>
     /// <param name="name">The logical name.</param>
     /// <returns>True when the definition existed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool RemoveTag(string name) => Catalog.TryRemove(name, out _);
 
     /// <summary>Imports and registers common RFC 4180 CSV definitions.</summary>
     /// <param name="reader">The CSV reader.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of imported definitions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<int> ImportCsvAsync(TextReader reader, CancellationToken cancellationToken) =>
         Catalog.ImportCsvAsync(reader, cancellationToken);
 
@@ -118,6 +122,7 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <param name="writer">The CSV writer.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ExportCsvAsync(TextWriter writer, CancellationToken cancellationToken) =>
         Catalog.ExportCsvAsync(writer, cancellationToken);
 
@@ -136,6 +141,7 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <summary>Replaces registered tags with the current SQLite snapshot.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of loaded definitions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<int> LoadTagsAsync(CancellationToken cancellationToken) =>
         Catalog.LoadFromSqliteAsync(GetStore().CoreStore, cancellationToken);
 
@@ -143,12 +149,14 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <param name="name">The logical name.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The stored definition, or null.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<ModbusLogicalTag?> GetStoredTagAsync(string name, CancellationToken cancellationToken) =>
         GetStore().GetAsync(name, cancellationToken);
 
     /// <summary>Lists persisted tags.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The stored definitions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<ModbusLogicalTag>> ListStoredTagsAsync(
         CancellationToken cancellationToken) =>
         GetStore().ListAsync(cancellationToken);
@@ -349,10 +357,12 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<LogicalTagValue> Observe(string tagName) =>
         new AsyncEnumerableObservable<LogicalTagValue>(token => ObserveAsync(tagName, token));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<LogicalTagValue> ObserveMany(IReadOnlyCollection<string> tagNames) =>
         new AsyncEnumerableObservable<LogicalTagValue>(token => ObserveManyAsync(tagNames, token));
 
@@ -408,6 +418,94 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
         Catalog.Dispose();
     }
 
+    /// <summary>Reads one raw Modbus range.</summary>
+    /// <param name="unitId">The Modbus unit identifier.</param>
+    /// <param name="area">The data area.</param>
+    /// <param name="address">The starting address.</param>
+    /// <param name="count">The point count.</param>
+    /// <returns>The raw response.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="area"/> is outside the supported range.</exception>
+    internal async Task<Array> ReadRawAsync(byte unitId, ModbusDataArea area, ushort address, ushort count) => area switch
+        {
+            ModbusDataArea.Coil => await Master.ReadCoilsAsync(unitId, address, count).ConfigureAwait(false),
+            ModbusDataArea.DiscreteInput => await Master.ReadInputsAsync(unitId, address, count).ConfigureAwait(false),
+            ModbusDataArea.HoldingRegister => await Master
+                .ReadHoldingRegistersAsync(unitId, address, count)
+                .ConfigureAwait(false),
+            ModbusDataArea.InputRegister => await Master
+                .ReadInputRegistersAsync(unitId, address, count)
+                .ConfigureAwait(false),
+            _ => throw new ArgumentOutOfRangeException(nameof(area)),
+        };
+
+    /// <summary>Writes one encoded raw Modbus value.</summary>
+    /// <param name="tag">The tag definition.</param>
+    /// <param name="data">The encoded raw points.</param>
+    /// <returns>A task representing the operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Task WriteRawAsync(ModbusLogicalTag tag, Array data) =>
+        WriteRawAsync(tag.UnitId, tag.DataArea, tag.Address, data, forceMultiple: false);
+
+    /// <summary>Writes one encoded raw Modbus range.</summary>
+    /// <param name="unitId">The Modbus unit identifier.</param>
+    /// <param name="dataArea">The writable data area.</param>
+    /// <param name="address">The starting address.</param>
+    /// <param name="data">The encoded raw points.</param>
+    /// <param name="forceMultiple">Whether to use the native multiple-write operation for one point.</param>
+    /// <returns>A task representing the operation.</returns>
+    /// <exception cref="InvalidOperationException">The current state does not permit the operation.</exception>
+    internal Task WriteRawAsync(
+        byte unitId,
+        ModbusDataArea dataArea,
+        ushort address,
+        Array data,
+        bool forceMultiple)
+    {
+        if (dataArea == ModbusDataArea.Coil)
+        {
+            var values = (bool[])data;
+            return values.Length == 1 && !forceMultiple
+                ? Master.WriteSingleCoilAsync(unitId, address, values[0])
+                : Master.WriteMultipleCoilsAsync(unitId, address, values);
+        }
+
+        if (dataArea == ModbusDataArea.HoldingRegister)
+        {
+            var values = (ushort[])data;
+            return values.Length == 1 && !forceMultiple
+                ? Master.WriteSingleRegisterAsync(unitId, address, values[0])
+                : Master.WriteMultipleRegistersAsync(unitId, address, values);
+        }
+
+        throw new InvalidOperationException("Modbus input areas cannot be written.");
+    }
+
+    /// <summary>Gets the current observation interval for one tag.</summary>
+    /// <param name="tagName">The logical name.</param>
+    /// <returns>The scan interval.</returns>
+    internal TimeSpan GetScanInterval(string tagName) =>
+        Catalog.TryGet(tagName, out var tag) && tag is not null
+            ? tag.ScanInterval ?? _defaultScanInterval
+            : _defaultScanInterval;
+
+    /// <summary>Gets the shortest current observation interval for a set of tags.</summary>
+    /// <param name="tagNames">The logical names.</param>
+    /// <returns>The shortest scan interval.</returns>
+    internal TimeSpan GetScanInterval(IEnumerable<string> tagNames)
+    {
+        var interval = _defaultScanInterval;
+        foreach (var name in tagNames)
+        {
+            var candidate = GetScanInterval(name);
+            if (candidate < interval)
+            {
+                interval = candidate;
+            }
+        }
+
+        return interval;
+    }
+
     /// <summary>Groups read requests by their unit and data area while retaining first-seen group order.</summary>
     /// <param name="requests">The requests to group.</param>
     /// <returns>The grouped requests.</returns>
@@ -420,11 +518,13 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
             foreach (var group in groups)
             {
                 var representative = group[0].Tag;
-                if (representative.UnitId == request.Tag.UnitId && representative.DataArea == request.Tag.DataArea)
+                if (representative.UnitId != request.Tag.UnitId || representative.DataArea != request.Tag.DataArea)
                 {
-                    matchingGroup = group;
-                    break;
+                    continue;
                 }
+
+                matchingGroup = group;
+                break;
             }
 
             if (matchingGroup is null)
@@ -452,11 +552,13 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
             foreach (var group in groups)
             {
                 var representative = group[0].Tag;
-                if (representative.UnitId == request.Tag.UnitId && representative.DataArea == request.Tag.DataArea)
+                if (representative.UnitId != request.Tag.UnitId || representative.DataArea != request.Tag.DataArea)
                 {
-                    matchingGroup = group;
-                    break;
+                    continue;
                 }
+
+                matchingGroup = group;
+                break;
             }
 
             if (matchingGroup is null)
@@ -513,6 +615,7 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <param name="tagNames">The copied logical tag names.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The asynchronous observation sequence.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!result.Succeeded || result.Value is null</c>.</exception>
     private async IAsyncEnumerable<LogicalTagValue> ObserveManyCoreAsync(
         string[] tagNames,
         [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -569,6 +672,7 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     /// <param name="values">The requested logical values.</param>
     /// <param name="results">The result destinations.</param>
     /// <returns>The encoded writable requests.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>values[index]</c> is <see langword="null"/>.</exception>
     private List<ModbusLogicalWritePlanner.Request> ResolveWriteRequests(
         LogicalTagValue[] values,
         TagOperationResult<LogicalTagValue>[] results)
@@ -809,96 +913,9 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
         }
     }
 
-    /// <summary>Reads one raw Modbus range.</summary>
-    /// <param name="unitId">The Modbus unit identifier.</param>
-    /// <param name="area">The data area.</param>
-    /// <param name="address">The starting address.</param>
-    /// <param name="count">The point count.</param>
-    /// <returns>The raw response.</returns>
-    private async Task<Array> ReadRawAsync(byte unitId, ModbusDataArea area, ushort address, ushort count)
-    {
-        return area switch
-        {
-            ModbusDataArea.Coil => await Master.ReadCoilsAsync(unitId, address, count).ConfigureAwait(false),
-            ModbusDataArea.DiscreteInput => await Master.ReadInputsAsync(unitId, address, count).ConfigureAwait(false),
-            ModbusDataArea.HoldingRegister => await Master
-                .ReadHoldingRegistersAsync(unitId, address, count)
-                .ConfigureAwait(false),
-            ModbusDataArea.InputRegister => await Master
-                .ReadInputRegistersAsync(unitId, address, count)
-                .ConfigureAwait(false),
-            _ => throw new ArgumentOutOfRangeException(nameof(area)),
-        };
-    }
-
-    /// <summary>Writes one encoded raw Modbus value.</summary>
-    /// <param name="tag">The tag definition.</param>
-    /// <param name="data">The encoded raw points.</param>
-    /// <returns>A task representing the operation.</returns>
-    private Task WriteRawAsync(ModbusLogicalTag tag, Array data)
-        => WriteRawAsync(tag.UnitId, tag.DataArea, tag.Address, data, forceMultiple: false);
-
-    /// <summary>Writes one encoded raw Modbus range.</summary>
-    /// <param name="unitId">The Modbus unit identifier.</param>
-    /// <param name="dataArea">The writable data area.</param>
-    /// <param name="address">The starting address.</param>
-    /// <param name="data">The encoded raw points.</param>
-    /// <param name="forceMultiple">Whether to use the native multiple-write operation for one point.</param>
-    /// <returns>A task representing the operation.</returns>
-    private Task WriteRawAsync(
-        byte unitId,
-        ModbusDataArea dataArea,
-        ushort address,
-        Array data,
-        bool forceMultiple)
-    {
-        if (dataArea == ModbusDataArea.Coil)
-        {
-            var values = (bool[])data;
-            return values.Length == 1 && !forceMultiple
-                ? Master.WriteSingleCoilAsync(unitId, address, values[0])
-                : Master.WriteMultipleCoilsAsync(unitId, address, values);
-        }
-
-        if (dataArea == ModbusDataArea.HoldingRegister)
-        {
-            var values = (ushort[])data;
-            return values.Length == 1 && !forceMultiple
-                ? Master.WriteSingleRegisterAsync(unitId, address, values[0])
-                : Master.WriteMultipleRegistersAsync(unitId, address, values);
-        }
-
-        throw new InvalidOperationException("Modbus input areas cannot be written.");
-    }
-
-    /// <summary>Gets the current observation interval for one tag.</summary>
-    /// <param name="tagName">The logical name.</param>
-    /// <returns>The scan interval.</returns>
-    private TimeSpan GetScanInterval(string tagName) =>
-        Catalog.TryGet(tagName, out var tag) && tag is not null
-            ? tag.ScanInterval ?? _defaultScanInterval
-            : _defaultScanInterval;
-
-    /// <summary>Gets the shortest current observation interval for a set of tags.</summary>
-    /// <param name="tagNames">The logical names.</param>
-    /// <returns>The shortest scan interval.</returns>
-    private TimeSpan GetScanInterval(IEnumerable<string> tagNames)
-    {
-        var interval = _defaultScanInterval;
-        foreach (var name in tagNames)
-        {
-            var candidate = GetScanInterval(name);
-            if (candidate < interval)
-            {
-                interval = candidate;
-            }
-        }
-
-        return interval;
-    }
-
     /// <summary>Gets the initialized persistence store.</summary>
     /// <returns>The initialized store.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_store</c> is <see langword="null"/>.</exception>
     private ModbusTagSqliteStore GetStore()
     {
         ThrowIfDisposed();
@@ -907,14 +924,12 @@ public sealed partial class ModbusLogicalTagClient : IManagedLogicalTagClient, I
     }
 
     /// <summary>Throws when this client has been disposed.</summary>
-    private void ThrowIfDisposed()
-    {
-        _ = Volatile.Read(ref _disposed) switch
+    /// <exception cref="ObjectDisposedException">The instance has already been disposed.</exception>
+    private void ThrowIfDisposed() => _ = Volatile.Read(ref _disposed) switch
         {
             0 => 0,
             _ => throw new ObjectDisposedException(nameof(ModbusLogicalTagClient)),
         };
-    }
 
     /// <summary>Associates a resolved tag with its requested result index.</summary>
     /// <param name="index">The requested result index.</param>

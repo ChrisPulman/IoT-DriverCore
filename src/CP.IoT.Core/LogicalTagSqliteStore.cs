@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Data.Sqlite;
 
 namespace IoT.Driver.Core;
 
 /// <summary>Persists logical tag definitions and groups in SQLite.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalTagSqliteStore: {_connectionString}")]
 public sealed class LogicalTagSqliteStore
 {
     /// <summary>DDL statements used to initialise the database schema.</summary>
@@ -82,6 +84,7 @@ public sealed class LogicalTagSqliteStore
 
     /// <summary>Creates the database schema when it is absent.</summary>
     /// <returns>A task that represents the asynchronous initialisation operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task InitializeAsync() => InitializeAsync(CancellationToken.None);
 
     /// <summary>Creates the database schema when it is absent.</summary>
@@ -100,6 +103,7 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Gets a tag by name, or <see langword="null"/> when it is absent.</summary>
     /// <param name="name">The tag name to look up.</param>
     /// <returns>The matching tag, or <see langword="null"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTag?> GetTagAsync(string name) => GetTagAsync(name, CancellationToken.None);
 
     /// <summary>Gets a tag by name, or <see langword="null"/> when it is absent.</summary>
@@ -122,6 +126,7 @@ public sealed class LogicalTagSqliteStore
 
     /// <summary>Lists all tags in a stable name order.</summary>
     /// <returns>A read-only list of all persisted tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTag>> ListTagsAsync() => ListTagsAsync(CancellationToken.None);
 
     /// <summary>Lists all tags in a stable name order.</summary>
@@ -149,12 +154,14 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Inserts or replaces a tag, retaining the original creation timestamp.</summary>
     /// <param name="tag">The tag to persist.</param>
     /// <returns>A task that represents the asynchronous upsert operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task UpsertTagAsync(LogicalTag tag) => UpsertTagAsync(tag, CancellationToken.None);
 
     /// <summary>Inserts or replaces a tag, retaining the original creation timestamp.</summary>
     /// <param name="tag">The tag to persist.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>A task that represents the asynchronous upsert operation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public async Task UpsertTagAsync(LogicalTag tag, CancellationToken cancellationToken)
     {
         if (tag is null)
@@ -181,12 +188,14 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Updates an existing tag and returns whether a row was changed.</summary>
     /// <param name="tag">The tag to update.</param>
     /// <returns><see langword="true"/> when the tag was found and updated.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> EditTagAsync(LogicalTag tag) => EditTagAsync(tag, CancellationToken.None);
 
     /// <summary>Updates an existing tag and returns whether a row was changed.</summary>
     /// <param name="tag">The tag to update.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns><see langword="true"/> when the tag was found and updated.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>tag is null</c>.</exception>
     public async Task<bool> EditTagAsync(LogicalTag tag, CancellationToken cancellationToken)
     {
         if (tag is null)
@@ -210,18 +219,21 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Alias for <see cref="EditTagAsync(LogicalTag)"/>.</summary>
     /// <param name="tag">The tag to update.</param>
     /// <returns><see langword="true"/> when the tag was found and updated.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> UpdateTagAsync(LogicalTag tag) => UpdateTagAsync(tag, CancellationToken.None);
 
     /// <summary>Alias for <see cref="EditTagAsync(LogicalTag, CancellationToken)"/>.</summary>
     /// <param name="tag">The tag to update.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns><see langword="true"/> when the tag was found and updated.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> UpdateTagAsync(LogicalTag tag, CancellationToken cancellationToken) =>
         EditTagAsync(tag, cancellationToken);
 
     /// <summary>Deletes a tag by name.</summary>
     /// <param name="name">The tag name to delete.</param>
     /// <returns><see langword="true"/> when the tag was found and deleted.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteTagAsync(string name) => DeleteTagAsync(name, CancellationToken.None);
 
     /// <summary>Deletes a tag by name.</summary>
@@ -242,6 +254,7 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Gets a group by name, or <see langword="null"/> when it is absent.</summary>
     /// <param name="name">The group name to look up.</param>
     /// <returns>The matching group, or <see langword="null"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagGroup?> GetGroupAsync(string name) => GetGroupAsync(name, CancellationToken.None);
 
     /// <summary>Gets a group by name, or <see langword="null"/> when it is absent.</summary>
@@ -264,6 +277,7 @@ public sealed class LogicalTagSqliteStore
 
     /// <summary>Lists groups in a stable name order.</summary>
     /// <returns>A read-only list of all persisted groups.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<IReadOnlyList<LogicalTagGroup>> ListGroupsAsync() => ListGroupsAsync(CancellationToken.None);
 
     /// <summary>Lists groups in a stable name order.</summary>
@@ -291,12 +305,14 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Inserts or replaces a group, retaining the original creation timestamp.</summary>
     /// <param name="group">The group to persist.</param>
     /// <returns>A task that represents the asynchronous upsert operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task UpsertGroupAsync(LogicalTagGroup group) => UpsertGroupAsync(group, CancellationToken.None);
 
     /// <summary>Inserts or replaces a group, retaining the original creation timestamp.</summary>
     /// <param name="group">The group to persist.</param>
     /// <param name="cancellationToken">A token that cancels the operation.</param>
     /// <returns>A task that represents the asynchronous upsert operation.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <c>group is null</c>.</exception>
     public async Task UpsertGroupAsync(LogicalTagGroup group, CancellationToken cancellationToken)
     {
         if (group is null)
@@ -323,6 +339,7 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Deletes a group by name.</summary>
     /// <param name="name">The group name to delete.</param>
     /// <returns><see langword="true"/> when the group was found and deleted.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<bool> DeleteGroupAsync(string name) => DeleteGroupAsync(name, CancellationToken.None);
 
     /// <summary>Deletes a group by name.</summary>
@@ -342,6 +359,7 @@ public sealed class LogicalTagSqliteStore
 
     /// <summary>Loads a fresh in-memory catalog from all persisted tags.</summary>
     /// <returns>An in-memory <see cref="LogicalTagCatalog"/> containing all persisted tags.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<LogicalTagCatalog> LoadCatalogAsync() => LoadCatalogAsync(CancellationToken.None);
 
     /// <summary>Loads a fresh in-memory catalog from all persisted tags.</summary>
@@ -381,6 +399,7 @@ public sealed class LogicalTagSqliteStore
     /// <summary>Reads a <see cref="LogicalTag"/> from the current row of <paramref name="reader"/>.</summary>
     /// <param name="reader">The data reader positioned on the row to read.</param>
     /// <returns>The logical tag read from the current row.</returns>
+    /// <exception cref="FormatException">The access mode is invalid.</exception>
     private static LogicalTag ReadTag(SqliteDataReader reader)
     {
         var accessModeText = reader.GetString(TagAccessModeColumn);

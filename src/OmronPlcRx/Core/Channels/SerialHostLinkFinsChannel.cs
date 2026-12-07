@@ -48,6 +48,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
     /// <summary>Initializes a new instance of the <see cref="SerialHostLinkFinsChannel"/> class.</summary>
     /// <param name="options">Serial connection options.</param>
     /// <param name="portFactory">Factory that composes the serial transport used by the channel.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>portFactory</c> is <see langword="null"/>.</exception>
     internal SerialHostLinkFinsChannel(
         OmronSerialOptions options,
         Func<int, IOmronSerialPort> portFactory)
@@ -118,6 +119,68 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
         }
     }
 
+    /// <summary>Exchanges synchronization frames with the Toolbus serial device.</summary>
+    /// <param name="timeout">The synchronization timeout in milliseconds.</param>
+    /// <param name="cancellationToken">The token that cancels the wait for a response.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">The serial port is uninitialized or synchronization times out.</exception>
+    internal async Task SynchronizeToolbusAsync(int timeout, CancellationToken cancellationToken)
+    {
+        if (_port is null)
+        {
+            throw new OmronPLCException($"The Toolbus serial channel for '{RemoteHost}' is not initialized.");
+        }
+
+        ClearReceiveQueue();
+        _port.DiscardInBuffer();
+        var sync = ToolbusFinsFrameCodec.SynchronizationFrame.ToArray();
+        var received = new List<byte>();
+        var startTimestamp = TimeProvider.GetUtcNow();
+        var nextSync = DateTimeOffset.MinValue;
+        while (TimeProvider.GetUtcNow().Subtract(startTimestamp).TotalMilliseconds < timeout)
+        {
+            WriteSynchronizationFrameIfDue(sync, ref nextSync);
+
+            if (TryReadSynchronizationFrame(received, sync))
+            {
+                ClearReceiveQueue();
+                return;
+            }
+
+            await WaitForSerialDataAsync(startTimestamp, timeout, cancellationToken).ConfigureAwait(false);
+        }
+
+        throw new OmronPLCException(
+            $"Failed to synchronize Toolbus serial port '{RemoteHost}' within the timeout period.");
+    }
+
+    /// <summary>Polls for serial input while the operation has time remaining.</summary>
+    /// <param name="startTimestamp">The time the serial operation began.</param>
+    /// <param name="timeout">The operation timeout in milliseconds.</param>
+    /// <param name="cancellationToken">The token that cancels the poll delay.</param>
+    /// <returns>A task whose result is <see langword="false"/> when the operation has timed out before the next poll.</returns>
+    internal async Task<bool> WaitForSerialDataAsync(
+        DateTimeOffset startTimestamp,
+        int timeout,
+        CancellationToken cancellationToken)
+    {
+        if (PumpReceiveBuffer() > 0)
+        {
+            return true;
+        }
+
+        var remaining = timeout - (int)TimeProvider.GetUtcNow().Subtract(startTimestamp).TotalMilliseconds;
+        if (remaining <= 0)
+        {
+            return false;
+        }
+
+        await Task.Delay(Math.Min(remaining, ProtocolConstants.Twenty), cancellationToken).ConfigureAwait(false);
+        _ = PumpReceiveBuffer();
+
+        return true;
+    }
+
     protected override async Task DestroyAndInitializeClientAsync(
         int timeout,
         CancellationToken cancellationToken)
@@ -148,11 +211,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
         }
 
         _port.Write(bytes, 0, bytes.Length);
-        return Task.FromResult(new SendMessageResult
-        {
-            Bytes = bytes.Length,
-            Packets = 1,
-        });
+        return Task.FromResult(new SendMessageResult { Bytes = bytes.Length, Packets = 1, });
     }
 
     protected override Task<ReceiveMessageResult> ReceiveMessageAsync(
@@ -175,6 +234,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>received.Count &gt; _options.MaximumFrameLength</c>.</exception>
     private async Task<ReceiveMessageResult> ReceiveHostLinkMessageAsync(
         int timeout,
         CancellationToken cancellationToken)
@@ -193,19 +253,13 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
                         _options.MaximumFrameLength));
                 }
 
-                if (
-                    received.Count >= ProtocolConstants.Two
-                    && received[received.Count - ProtocolConstants.Two] == (byte)'*'
-                    && received[received.Count - 1] == 0x0D)
+                if (received.Count < ProtocolConstants.Two || received[received.Count - ProtocolConstants.Two] != (byte)'*' || received[received.Count - 1] != 0x0D)
                 {
-                    var frame = Encoding.ASCII.GetString(received.ToArray());
-                    return new ReceiveMessageResult
-                    {
-                        Bytes = received.Count,
-                        Packets = 1,
-                        Message = GetHostLinkCodec().DecodeResponse(frame),
-                    };
+                    continue;
                 }
+
+                var frame = Encoding.ASCII.GetString(received.ToArray());
+                return new ReceiveMessageResult { Bytes = received.Count, Packets = 1, Message = GetHostLinkCodec().DecodeResponse(frame), };
             }
 
             if (!await WaitForSerialDataAsync(startTimestamp, timeout, cancellationToken).ConfigureAwait(false))
@@ -226,6 +280,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
     /// <param name="timeout">The t im eo ut value.</param>
     /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>received.Count == 0</c>.</exception>
     private async Task<ReceiveMessageResult> ReceiveToolbusMessageAsync(
         int timeout,
         CancellationToken cancellationToken)
@@ -280,67 +335,6 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
         await SynchronizeToolbusAsync(timeout, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Initializes a new instance of the <see cref="SynchronizeToolbusAsync"/> class.</summary>
-    /// <param name="timeout">The t im eo ut value.</param>
-    /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    private async Task SynchronizeToolbusAsync(int timeout, CancellationToken cancellationToken)
-    {
-        if (_port is null)
-        {
-            throw new OmronPLCException($"The Toolbus serial channel for '{RemoteHost}' is not initialized.");
-        }
-
-        ClearReceiveQueue();
-        _port.DiscardInBuffer();
-        var sync = ToolbusFinsFrameCodec.SynchronizationFrame.ToArray();
-        var received = new List<byte>();
-        var startTimestamp = TimeProvider.GetUtcNow();
-        var nextSync = DateTimeOffset.MinValue;
-        while (TimeProvider.GetUtcNow().Subtract(startTimestamp).TotalMilliseconds < timeout)
-        {
-            WriteSynchronizationFrameIfDue(sync, ref nextSync);
-
-            if (TryReadSynchronizationFrame(received, sync))
-            {
-                ClearReceiveQueue();
-                return;
-            }
-
-            await WaitForSerialDataAsync(startTimestamp, timeout, cancellationToken).ConfigureAwait(false);
-        }
-
-        throw new OmronPLCException(
-            $"Failed to synchronize Toolbus serial port '{RemoteHost}' within the timeout period.");
-    }
-
-    /// <summary>Initializes a new instance of the <see cref="WaitForSerialDataAsync"/> class.</summary>
-    /// <param name="startTimestamp">The s ta rt ti me st am p value.</param>
-    /// <param name="timeout">The t im eo ut value.</param>
-    /// <param name="cancellationToken">The c an ce ll at io nt ok en value.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    private async Task<bool> WaitForSerialDataAsync(
-        DateTimeOffset startTimestamp,
-        int timeout,
-        CancellationToken cancellationToken)
-    {
-        if (PumpReceiveBuffer() > 0)
-        {
-            return true;
-        }
-
-        var remaining = timeout - (int)TimeProvider.GetUtcNow().Subtract(startTimestamp).TotalMilliseconds;
-        if (remaining <= 0)
-        {
-            return false;
-        }
-
-        await Task.Delay(Math.Min(remaining, ProtocolConstants.Twenty), cancellationToken).ConfigureAwait(false);
-        _ = PumpReceiveBuffer();
-
-        return true;
-    }
-
     /// <summary>Initializes a new instance of the <see cref="PumpReceiveBuffer"/> class.</summary>
     /// <returns>The result produced by the operation.</returns>
     private int PumpReceiveBuffer()
@@ -388,6 +382,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
     /// <param name="received">The accumulated received bytes.</param>
     /// <param name="result">The decoded receive result.</param>
     /// <returns>A value indicating whether a complete frame is available.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>declaredLength &lt; ProtocolConstants.Two || totalLength &gt; _options.MaximumFrameLength</c>.</exception>
     private bool TryDecodeCompleteToolbusFrame(List<byte> received, out ReceiveMessageResult result)
     {
         if (received.Count < 3)
@@ -411,12 +406,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
         }
 
         var frame = received.GetRange(0, totalLength).ToArray();
-        result = new ReceiveMessageResult
-        {
-            Bytes = totalLength,
-            Packets = 1,
-            Message = ToolbusFinsFrameCodec.DecodeResponse(frame),
-        };
+        result = new ReceiveMessageResult { Bytes = totalLength, Packets = 1, Message = ToolbusFinsFrameCodec.DecodeResponse(frame), };
         return true;
     }
 
@@ -467,6 +457,7 @@ internal sealed class SerialHostLinkFinsChannel : BaseChannel
 
     /// <summary>Initializes a new instance of the <see cref="GetHostLinkCodec"/> class.</summary>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="OmronPLCException">Thrown when <c>_hostLinkCodec</c> is <see langword="null"/>.</exception>
     private HostLinkFinsFrameCodec GetHostLinkCodec() =>
         _hostLinkCodec
         ?? throw new OmronPLCException(

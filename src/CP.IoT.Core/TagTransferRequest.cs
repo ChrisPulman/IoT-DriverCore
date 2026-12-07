@@ -5,11 +5,13 @@
 namespace IoT.Driver.Core;
 
 /// <summary>Associates a logical tag name with an adapter-parsed transport address.</summary>
+[System.Diagnostics.DebuggerDisplay("TagTransferRequest: {TagName}")]
 public sealed class TagTransferRequest
 {
     /// <summary>Initializes a new instance of the <see cref="TagTransferRequest"/> class.</summary>
     /// <param name="tagName">The logical tag name.</param>
     /// <param name="address">The parser-provided transport address.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>address</c> is <see langword="null"/>.</exception>
     public TagTransferRequest(string tagName, TagTransportAddress address)
     {
         TagName = LogicalTag.Required(tagName, nameof(tagName));

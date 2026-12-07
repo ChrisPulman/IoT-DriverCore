@@ -16,6 +16,7 @@ namespace IoT.Driver.ModbusRx.Data;
 #endif
 
 /// <summary>Event args for read write actions performed on the DataStore.</summary>
+[System.Diagnostics.DebuggerDisplay("DataStoreEventArgs: {ModbusDataType}")]
 public sealed class DataStoreEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the Data Store Event Args class.</summary>
@@ -42,6 +43,7 @@ public sealed class DataStoreEventArgs : EventArgs
     /// <param name="modbusDataType">The modbus Data Type value.</param>
     /// <param name="data">The data value.</param>
     /// <returns>The result.</returns>
+    /// <exception cref="ArgumentException">The supplied value is invalid.</exception>
     internal static DataStoreEventArgs CreateDataStoreEventArgs<T>(
         ushort startAddress,
         ModbusDataType modbusDataType,

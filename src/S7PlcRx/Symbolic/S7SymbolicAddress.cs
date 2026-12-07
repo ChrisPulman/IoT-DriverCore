@@ -11,6 +11,7 @@ namespace IoT.Driver.S7PlcRx.Symbolic;
 #endif
 
 /// <summary>Identifies a symbolic value through its access area and local identifier path.</summary>
+[System.Diagnostics.DebuggerDisplay("S7SymbolicAddress: {AccessArea}")]
 public sealed class S7SymbolicAddress
 {
     /// <summary>Provides local ids.</summary>
@@ -30,6 +31,8 @@ public sealed class S7SymbolicAddress
     /// <param name="subArea">The sub area.</param>
     /// <param name="localIds">The local ids.</param>
     /// <param name="symbolCrc">The symbol crc.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>localIds.Length &gt; 1024</c>.</exception>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
     public S7SymbolicAddress(uint accessArea, uint subArea, uint[] localIds, uint symbolCrc)
     {
 #if NET6_0_OR_GREATER

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
@@ -185,12 +186,12 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     private static bool TryCreateClassTag(AttributeData attribute, out TagModel tag)
     {
         tag = default;
-        if (attribute.ConstructorArguments.Length != ClassTagConstructorArgumentCount ||
-            attribute.ConstructorArguments[ClassTagValueTypeArgumentIndex].Value is not ITypeSymbol valueType ||
-            attribute.ConstructorArguments[ClassTagPropertyNameArgumentIndex].Value is not string propertyName ||
-            attribute.ConstructorArguments[ClassTagNameArgumentIndex].Value is not string tagName ||
-            string.IsNullOrWhiteSpace(propertyName) ||
-            string.IsNullOrWhiteSpace(tagName))
+        if (attribute.ConstructorArguments.Length != ClassTagConstructorArgumentCount
+            || attribute.ConstructorArguments[ClassTagValueTypeArgumentIndex].Value is not ITypeSymbol valueType
+            || attribute.ConstructorArguments[ClassTagPropertyNameArgumentIndex].Value is not string propertyName
+            || attribute.ConstructorArguments[ClassTagNameArgumentIndex].Value is not string tagName
+            || string.IsNullOrWhiteSpace(propertyName)
+            || string.IsNullOrWhiteSpace(tagName))
         {
             return false;
         }
@@ -215,9 +216,9 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     private static bool TryCreatePropertyTag(IPropertySymbol property, AttributeData attribute, out TagModel tag)
     {
         tag = default;
-        if (attribute.ConstructorArguments.IsEmpty ||
-            attribute.ConstructorArguments[0].Value is not string tagName ||
-            string.IsNullOrWhiteSpace(tagName))
+        if (attribute.ConstructorArguments.IsEmpty
+            || attribute.ConstructorArguments[0].Value is not string tagName
+            || string.IsNullOrWhiteSpace(tagName))
         {
             return false;
         }
@@ -275,13 +276,13 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
         {
             group = groupValue;
         }
-        else if (string.Equals(namedArgument.Key, "Bit", StringComparison.Ordinal) &&
-            namedArgument.Value.Value is int bitValue)
+        else if (string.Equals(namedArgument.Key, "Bit", StringComparison.Ordinal)
+            && namedArgument.Value.Value is int bitValue)
         {
             bit = bitValue;
         }
-        else if (string.Equals(namedArgument.Key, "RegisterTag", StringComparison.Ordinal) &&
-            namedArgument.Value.Value is bool registerTagValue)
+        else if (string.Equals(namedArgument.Key, "RegisterTag", StringComparison.Ordinal)
+            && namedArgument.Value.Value is bool registerTagValue)
         {
             registerTag = registerTagValue;
         }
@@ -297,9 +298,9 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
         string key,
         out string value)
     {
-        if (string.Equals(namedArgument.Key, key, StringComparison.Ordinal) &&
-            namedArgument.Value.Value is string stringValue &&
-            !string.IsNullOrWhiteSpace(stringValue))
+        if (string.Equals(namedArgument.Key, key, StringComparison.Ordinal)
+            && namedArgument.Value.Value is string stringValue
+            && !string.IsNullOrWhiteSpace(stringValue))
         {
             value = stringValue;
             return true;
@@ -629,6 +630,7 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     /// <summary>Checks whether a type declaration is partial.</summary>
     /// <param name="declaration">The declaration.</param>
     /// <returns>True when the declaration is partial.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsPartial(TypeDeclarationSyntax declaration) =>
         declaration.Modifiers.Any(SyntaxKind.PartialKeyword);
 
@@ -636,6 +638,7 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     /// <param name="declaration">The declaration.</param>
     /// <param name="typeSymbol">The type symbol.</param>
     /// <returns>The diagnostic instance.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Diagnostic CreatePartialRequiredDiagnostic(
         TypeDeclarationSyntax declaration,
         INamedTypeSymbol typeSymbol) =>
@@ -645,8 +648,8 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     /// <param name="type">The type symbol.</param>
     /// <returns>The nullable underlying type, or null.</returns>
     private static ITypeSymbol? GetNullableUnderlyingType(ITypeSymbol type) =>
-        type is INamedTypeSymbol namedType &&
-        namedType.ConstructedFrom.SpecialType == SpecialType.System_Nullable_T
+        type is INamedTypeSymbol namedType
+        && namedType.ConstructedFrom.SpecialType == SpecialType.System_Nullable_T
             ? namedType.TypeArguments[0]
             : null;
 
@@ -666,6 +669,7 @@ public sealed partial class PlcModelGenerator : IIncrementalGenerator
     /// <summary>Gets the generated observable value type.</summary>
     /// <param name="type">The source type.</param>
     /// <returns>The generated type name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string GetObserveType(ITypeSymbol type) =>
         (GetNullableUnderlyingType(type) ?? type).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 

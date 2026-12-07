@@ -1,9 +1,12 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <ReactiveUIPrimitivesVersion>9.0.0</ReactiveUIPrimitivesVersion>
-    <CoreBCLVersion>10.0.14</CoreBCLVersion>
-    <RoslynAnalysersVersion>5.1.4</RoslynAnalysersVersion>
+    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
+    <CoreBCLVersion>11.0.0</CoreBCLVersion>
+    <!-- Microsoft.Data.Sqlite 11 drops netstandard2.0; EF Core 11 requires net11.0. -->
+    <SqliteVersion>10.0.15</SqliteVersion>
+    <TUnitVersion>1.90.6</TUnitVersion>
+    <RoslynAnalysersVersion>5.5.1</RoslynAnalysersVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,21 +16,28 @@
     <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="$(ReactiveUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Async" Version="$(ReactiveUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Async.Reactive" Version="$(ReactiveUIPrimitivesVersion)" />
-    <PackageVersion Include="ReactiveUI.WPF" Version="26.0.1" />
-    <PackageVersion Include="Splat" Version="21.0.0" />
-    <PackageVersion Include="ReactiveUI.SourceGenerators" Version="4.2.0" />
+    <PackageVersion Include="ReactiveUI.Primitives.Wpf" Version="$(ReactiveUIPrimitivesVersion)" />
+    <PackageVersion Include="ReactiveUI.WPF" Version="28.1.0" />
+    <PackageVersion Include="Splat" Version="22.1.1" />
+    <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.2.0" />
 
     <!--Microsoft-->
     <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="$(CoreBCLVersion)" />
     <PackageVersion Include="Microsoft.Bcl.TimeProvider" Version="$(CoreBCLVersion)" />
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="$(CoreBCLVersion)" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="$(SqliteVersion)" />
     <PackageVersion Include="System.Text.Json" Version="$(CoreBCLVersion)" />
+    <!-- Generator dependencies run inside the consuming SDK. -->
+    <PackageVersion Update="System.Text.Json" Version="10.0.15"
+                    Condition="$(MSBuildProjectName.EndsWith('.Generators'))" />
     <PackageVersion Include="System.IO.Ports" Version="$(CoreBCLVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(CoreBCLVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(CoreBCLVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(SqliteVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(SqliteVersion)" />
     <PackageVersion Include="System.CodeDom" Version="$(CoreBCLVersion)" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <!-- Shipped generators must load in the .NET 10 SDK's Roslyn 5.9 compiler. -->
+    <PackageVersion Update="Microsoft.CodeAnalysis.CSharp" Version="5.9.0"
+                    Condition="$(MSBuildProjectName.EndsWith('.Generators'))" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
 
     <!-- 3.x native assets reject AnyCPU .NET Framework builds consuming CP.IoT.Core. -->
     <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
@@ -36,18 +46,18 @@
     <PackageVersion Include="ConsoleMenu-simple" Version="2.7.0" />
 
     <!--PLC Base-->
-    <PackageVersion Include="libplctag.NativeImport" Version="2.0.0-alpha.9" />
-    <PackageVersion Include="Beckhoff.TwinCAT.Ads" Version="7.0.389" />
+    <PackageVersion Include="libplctag.NativeImport" Version="2.0.0-alpha.12" />
+    <PackageVersion Include="Beckhoff.TwinCAT.Ads" Version="7.0.453" />
     <PackageVersion Include="HashTableRx" Version="4.2.0" />
     <PackageVersion Include="HashTableRx.Reactive" Version="4.2.0" />
 
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
 
-    <PackageVersion Include="CrissCross.WPF.UI" Version="5.0.2" />
+    <PackageVersion Include="CrissCross.WPF.UI" Version="6.1.0" />
 
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="IndexRange" Version="1.1.1" />
-    <PackageVersion Include="Polyfill" Version="11.4.5" />
+    <PackageVersion Include="Polyfill" Version="12.0.0" />
 
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
@@ -62,11 +72,11 @@
     <PackageVersion Include="NuGet.Packaging" Version="8.0.0" />
 
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Microsoft.Reactive.Testing" Version="7.0.0" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
-    <PackageVersion Include="TUnit" Version="1.76.45" />
-    <PackageVersion Include="TUnit.Assertions" Version="1.76.45" />
+    <PackageVersion Include="TUnit" Version="$(TUnitVersion)" />
+    <PackageVersion Include="TUnit.Assertions" Version="$(TUnitVersion)" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
   </ItemGroup>

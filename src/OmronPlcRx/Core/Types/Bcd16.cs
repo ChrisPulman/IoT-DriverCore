@@ -9,6 +9,7 @@ namespace IoT.Driver.OmronPlcRx.Core.Types;
 #endif
 
 /// <summary>Signed 16-bit BCD numeric wrapper.</summary>
+[System.Diagnostics.DebuggerDisplay("Bcd16: {Value}")]
 public readonly record struct Bcd16
 {
     /// <summary>Initializes a new instance of the <see cref="Bcd16"/> struct.</summary>

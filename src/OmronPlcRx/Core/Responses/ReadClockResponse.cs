@@ -27,6 +27,7 @@ internal static class ReadClockResponse
     /// <summary>Initializes a new instance of the <see cref="ExtractClock"/> class.</summary>
     /// <param name="response">The r es po ns e value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="FINSException">Thrown when <c>data is null || data.Length &lt; expected</c>.</exception>
     internal static ClockResult ExtractClock(FINSResponse response)
     {
         const int expected = DateLength + DayOfWeekLength;
@@ -46,6 +47,7 @@ internal static class ReadClockResponse
     /// <summary>Initializes a new instance of the <see cref="GetClockDateTime"/> class.</summary>
     /// <param name="bytes">The b yt es value.</param>
     /// <returns>The result produced by the operation.</returns>
+    /// <exception cref="FINSException">The FINS response fails protocol validation.</exception>
     private static DateTime GetClockDateTime(byte[] bytes)
     {
         var year = BCDConverter.ToByte(bytes[0]);

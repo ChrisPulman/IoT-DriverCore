@@ -12,14 +12,14 @@ namespace IoT.Driver.ModbusRx.Data;
 public enum ModbusDataType
 {
     /// <summary>Read/write register.</summary>
-    HoldingRegister,
+    HoldingRegister = 0,
 
     /// <summary>Readonly register.</summary>
-    InputRegister,
+    InputRegister = 1,
 
     /// <summary>Read/write discrete.</summary>
-    Coil,
+    Coil = 2,
 
     /// <summary>Readonly discrete.</summary>
-    Input,
+    Input = 3,
 }

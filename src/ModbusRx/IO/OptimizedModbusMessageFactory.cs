@@ -216,12 +216,9 @@ public static class OptimizedModbusMessageFactory
             const int dataIndex = 7;
             for (var i = 0; i < values.Length; i++)
             {
-                var byteIndex = dataIndex + (i / Eight);
-                var bitIndex = i % Eight;
-
                 if (values[i])
                 {
-                    buffer[byteIndex] |= (byte)(1 << bitIndex);
+                    buffer[dataIndex + (i / Eight)] |= (byte)(1 << (i % Eight));
                 }
             }
 
@@ -254,9 +251,8 @@ public static class OptimizedModbusMessageFactory
         }
 
         var byteCount = responseData[2];
-        var expectedLength = Five + byteCount; // Slave + Function + ByteCount + Data + CRC
 
-        if (responseData.Length < expectedLength)
+        if (responseData.Length < (Five + byteCount))
         {
             throw new ArgumentException("Response data incomplete.", nameof(responseData));
         }
@@ -266,8 +262,7 @@ public static class OptimizedModbusMessageFactory
 
         for (var i = 0; i < valueCount; i++)
         {
-            var dataIndex = Three + (i * Two);
-            values[i] = BinaryPrimitives.ReadUInt16BigEndian(responseData.AsSpan(dataIndex, Two));
+            values[i] = BinaryPrimitives.ReadUInt16BigEndian(responseData.AsSpan(Three + (i * Two), Two));
         }
 
         return values;
@@ -288,9 +283,8 @@ public static class OptimizedModbusMessageFactory
         }
 
         var byteCount = responseData[2];
-        var expectedLength = Five + byteCount; // Slave + Function + ByteCount + Data + CRC
 
-        if (responseData.Length < expectedLength)
+        if (responseData.Length < (Five + byteCount))
         {
             throw new ArgumentException("Response data incomplete.", nameof(responseData));
         }
@@ -300,11 +294,10 @@ public static class OptimizedModbusMessageFactory
         for (var i = 0; i < numberOfCoils; i++)
         {
             var byteIndex = Three + (i / Eight);
-            var bitIndex = i % Eight;
 
             if (byteIndex < responseData.Length)
             {
-                values[i] = (responseData[byteIndex] & (1 << bitIndex)) != 0;
+                values[i] = (responseData[byteIndex] & (1 << (i % Eight))) != 0;
             }
         }
 

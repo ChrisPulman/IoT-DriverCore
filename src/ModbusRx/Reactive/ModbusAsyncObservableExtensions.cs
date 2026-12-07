@@ -33,568 +33,580 @@ public static class ModbusAsyncObservableExtensions
     /// <summary>Gets the UDP-slave writer.</summary>
     private static ModbusUdpSlaveExtensions UdpSlaveWriter { get; } = new();
 
-    /// <summary>Observes coil changes as an async observable.</summary>
-    /// <param name="server">The extension receiver.</param>
-    /// <param name="startAddress">The starting address to monitor.</param>
-    /// <param name="count">The number of coils to monitor.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of coils.</returns>
-    public static IObservableAsync<bool[]> ObserveCoilsObservable(
-        ModbusServer server,
-        ushort startAddress,
-        ushort count,
-        double interval) =>
-        ToAsyncObservable(ModbusServerExtensions.ObserveCoils(server, startAddress, count, interval));
-
-    /// <summary>Observes server data changes as an async observable.</summary>
-    /// <param name="server">The extension receiver.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of data snapshots.</returns>
-    public static IObservableAsync<(
-        ushort[] HoldingRegisters,
-        ushort[] InputRegisters,
-        bool[] Coils,
-        bool[] Inputs)> ObserveDataChangesObservable(
-            ModbusServer server,
+    /// <summary>Extension members for <c>IObservable&lt;(bool Connected, Exception? Error, IModbusSerialMaster? Master)&gt;</c>.</summary>
+    /// <param name="source">The source to observe or convert.</param>
+    extension(IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source)
+    {
+        /// <summary>Reads coils from a serial master and exposes the polling result as an async observable.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of coil data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoilsObservable(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
             double interval) =>
-        ToAsyncObservable(ModbusServerExtensions.ObserveDataChanges(server, interval));
+            ToAsyncObservable(CreateExtensions.ReadCoils(source, slaveAddress, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes data-store reads as an async observable.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <returns>An async observable of data-store events.</returns>
-    public static IObservableAsync<DataStoreEventArgs> ObserveDataStoreReadFromObservable(ModbusSlave slave) =>
-        ToAsyncObservable(CreateExtensions.ObserveDataStoreReadFrom(slave));
+        /// <summary>Reads serial holding registers as an async observable.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of holding-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegistersObservable(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadHoldingRegisters(source, slaveAddress, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes data-store writes as an async observable.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <returns>An async observable of data-store events.</returns>
-    public static IObservableAsync<DataStoreEventArgs> ObserveDataStoreWrittenToObservable(ModbusSlave slave) =>
-        ToAsyncObservable(CreateExtensions.ObserveDataStoreWrittenTo(slave));
+        /// <summary>Reads serial input registers as an async observable.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegistersObservable(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadInputRegisters(source, slaveAddress, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes discrete input changes as an async observable.</summary>
-    /// <param name="server">The extension receiver.</param>
-    /// <param name="startAddress">The starting address to monitor.</param>
-    /// <param name="count">The number of inputs to monitor.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of discrete inputs.</returns>
-    public static IObservableAsync<bool[]> ObserveDiscreteInputsObservable(
-        ModbusServer server,
-        ushort startAddress,
-        ushort count,
-        double interval) =>
-        ToAsyncObservable(ModbusServerExtensions.ObserveDiscreteInputs(server, startAddress, count, interval));
+        /// <summary>Reads serial discrete inputs as an async observable.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputsObservable(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadInputs(source, slaveAddress, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes holding-register changes as an async observable.</summary>
-    /// <param name="server">The extension receiver.</param>
-    /// <param name="startAddress">The starting address to monitor.</param>
-    /// <param name="count">The number of registers to monitor.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of holding registers.</returns>
-    public static IObservableAsync<ushort[]> ObserveHoldingRegistersObservable(
-        ModbusServer server,
-        ushort startAddress,
-        ushort count,
-        double interval) =>
-        ToAsyncObservable(ModbusServerExtensions.ObserveHoldingRegisters(server, startAddress, count, interval));
+        /// <summary>Converts a serial master connection stream to an async observable.</summary>
+        /// <returns>The async observable connection stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(
+            bool Connected,
+            Exception? Error,
+            IModbusSerialMaster? Master)> ToModbusObservable() =>
+            ToAsyncObservable(source);
+    }
 
-    /// <summary>Observes input-register changes as an async observable.</summary>
-    /// <param name="server">The extension receiver.</param>
-    /// <param name="startAddress">The starting address to monitor.</param>
-    /// <param name="count">The number of registers to monitor.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input registers.</returns>
-    public static IObservableAsync<ushort[]> ObserveInputRegistersObservable(
-        ModbusServer server,
-        ushort startAddress,
-        ushort count,
-        double interval) =>
-        ToAsyncObservable(ModbusServerExtensions.ObserveInputRegisters(server, startAddress, count, interval));
+    /// <summary>Extension members for <c>IObservable&lt;(bool Connected, Exception? Error, ModbusIpMaster? Master)&gt;</c>.</summary>
+    /// <param name="source">The source to observe or convert.</param>
+    extension(IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source)
+    {
+        /// <summary>Reads coils and exposes the polling result as an async observable.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of coil data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoilsObservable(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadCoils(source, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes slave requests as an async observable.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <returns>An async observable of request events.</returns>
-    public static IObservableAsync<ModbusSlaveRequestEventArgs> ObserveRequestObservable(ModbusSlave slave) =>
-        ToAsyncObservable(CreateExtensions.ObserveRequest(slave));
+        /// <summary>Reads holding registers and exposes the polling result as an async observable.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of holding-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegistersObservable(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadHoldingRegisters(source, startAddress, numberOfPoints, interval));
 
-    /// <summary>Observes write completion as an async observable.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <returns>An async observable of request events.</returns>
-    public static IObservableAsync<ModbusSlaveRequestEventArgs> ObserveWriteCompleteObservable(ModbusSlave slave) =>
-        ToAsyncObservable(CreateExtensions.ObserveWriteComplete(slave));
+        /// <summary>Reads input registers and exposes the polling result as an async observable.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegistersObservable(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadInputRegisters(source, startAddress, numberOfPoints, interval));
 
-    /// <summary>Reads coils from an async serial master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of coil data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoils(
-        IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadCoils(
-                ToObservable(source),
-                slaveAddress,
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Reads discrete inputs and exposes the polling result as an async observable.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputsObservable(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadInputs(source, startAddress, numberOfPoints, interval));
 
-    /// <summary>Reads coils from an async IP master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of coil data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoils(
-        IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadCoils(ToObservable(source), startAddress, numberOfPoints, interval));
+        /// <summary>Converts an IP master connection stream to an async observable.</summary>
+        /// <returns>The async observable connection stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(
+            bool Connected,
+            Exception? Error,
+            ModbusIpMaster? Master)> ToModbusObservable() =>
+            new ObservableAsyncAdapter<(bool Connected, Exception? Error, ModbusIpMaster? Master)>(source);
+    }
 
-    /// <summary>Reads coils from a serial master and exposes the polling result as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of coil data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoilsObservable(
-        IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadCoils(source, slaveAddress, startAddress, numberOfPoints, interval));
+    /// <summary>Extension members for <c>IObservableAsync&lt;(bool Connected, Exception? Error, IModbusSerialMaster? Master)&gt;</c>.</summary>
+    /// <param name="source">The source to observe or convert.</param>
+    extension(IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source)
+    {
+        /// <summary>Reads coils from an async serial master stream.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of coil data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoils(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadCoils(
+                    ToObservable(source),
+                    slaveAddress,
+                    startAddress,
+                    numberOfPoints,
+                    interval));
 
-    /// <summary>Reads coils and exposes the polling result as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of coil data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoilsObservable(
-        IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadCoils(source, startAddress, numberOfPoints, interval));
+        /// <summary>Reads holding registers from an async serial master stream.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of holding-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadHoldingRegisters(
+                    ToObservable(source),
+                    slaveAddress,
+                    startAddress,
+                    numberOfPoints,
+                    interval));
 
-    /// <summary>Reads holding registers from an async serial master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of holding-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
-        IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadHoldingRegisters(
-                ToObservable(source),
-                slaveAddress,
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Reads input registers from an async serial master stream.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadInputRegisters(
+                    ToObservable(source),
+                    slaveAddress,
+                    startAddress,
+                    numberOfPoints,
+                    interval));
 
-    /// <summary>Reads holding registers from an async IP master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of holding-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
-        IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadHoldingRegisters(
-                ToObservable(source),
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Reads discrete inputs from an async serial master stream.</summary>
+        /// <param name="slaveAddress">The Modbus slave address.</param>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputs(
+            byte slaveAddress,
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadInputs(
+                    ToObservable(source),
+                    slaveAddress,
+                    startAddress,
+                    numberOfPoints,
+                    interval));
+    }
 
-    /// <summary>Reads serial holding registers as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of holding-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegistersObservable(
-        IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadHoldingRegisters(source, slaveAddress, startAddress, numberOfPoints, interval));
+    /// <summary>Extension members for <c>IObservableAsync&lt;(bool Connected, Exception? Error, ModbusIpMaster? Master)&gt;</c>.</summary>
+    /// <param name="source">The source to observe or convert.</param>
+    extension(IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source)
+    {
+        /// <summary>Reads coils from an async IP master stream.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of coil data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadCoils(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadCoils(ToObservable(source), startAddress, numberOfPoints, interval));
 
-    /// <summary>Reads holding registers and exposes the polling result as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of holding-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegistersObservable(
-        IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadHoldingRegisters(source, startAddress, numberOfPoints, interval));
+        /// <summary>Reads holding registers from an async IP master stream.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of holding-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadHoldingRegisters(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadHoldingRegisters(
+                    ToObservable(source),
+                    startAddress,
+                    numberOfPoints,
+                    interval));
 
-    /// <summary>Reads input registers from an async serial master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
-        IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadInputRegisters(
-                ToObservable(source),
-                slaveAddress,
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Reads input registers from an async IP master stream.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input-register data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(
+                CreateExtensions.ReadInputRegisters(
+                    ToObservable(source),
+                    startAddress,
+                    numberOfPoints,
+                    interval));
 
-    /// <summary>Reads input registers from an async IP master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegisters(
-        IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadInputRegisters(
-                ToObservable(source),
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Reads discrete inputs from an async IP master stream.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="numberOfPoints">The number of points.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input data and errors.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputs(
+            ushort startAddress,
+            ushort numberOfPoints,
+            double interval) =>
+            ToAsyncObservable(CreateExtensions.ReadInputs(ToObservable(source), startAddress, numberOfPoints, interval));
+    }
 
-    /// <summary>Reads serial input registers as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegistersObservable(
-        IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadInputRegisters(source, slaveAddress, startAddress, numberOfPoints, interval));
+    /// <summary>Extension members for <c>IObservableAsync&lt;ModbusSerialSlave&gt;</c>.</summary>
+    /// <param name="slave">The Modbus slave to observe.</param>
+    extension(IObservableAsync<ModbusSerialSlave> slave)
+    {
+        /// <summary>Writes coils to serial slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSerialSlave> WriteCoilDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                SerialSlaveWriter.WriteCoilDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
 
-    /// <summary>Reads input registers and exposes the polling result as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input-register data and errors.</returns>
-    public static IObservableAsync<(ushort[]? Data, Exception? Error)> ReadInputRegistersObservable(
-        IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadInputRegisters(source, startAddress, numberOfPoints, interval));
+        /// <summary>Writes holding registers to serial slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSerialSlave> WriteHoldingRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                SerialSlaveWriter.WriteHoldingRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
 
-    /// <summary>Reads discrete inputs from an async serial master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputs(
-        IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(
-            CreateExtensions.ReadInputs(
-                ToObservable(source),
-                slaveAddress,
-                startAddress,
-                numberOfPoints,
-                interval));
+        /// <summary>Writes discrete inputs to serial slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSerialSlave> WriteInputDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                SerialSlaveWriter.WriteInputDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
 
-    /// <summary>Reads discrete inputs from an async IP master stream.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputs(
-        IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadInputs(ToObservable(source), startAddress, numberOfPoints, interval));
+        /// <summary>Writes input registers to serial slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSerialSlave> WriteInputRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                SerialSlaveWriter.WriteInputRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+    }
 
-    /// <summary>Reads serial discrete inputs as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="slaveAddress">The Modbus slave address.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputsObservable(
-        IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source,
-        byte slaveAddress,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadInputs(source, slaveAddress, startAddress, numberOfPoints, interval));
+    /// <summary>Extension members for <c>IObservableAsync&lt;ModbusTcpSlave&gt;</c>.</summary>
+    /// <param name="slave">The Modbus slave to observe.</param>
+    extension(IObservableAsync<ModbusTcpSlave> slave)
+    {
+        /// <summary>Writes coils to TCP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusTcpSlave> WriteCoilDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                TcpSlaveWriter.WriteCoilDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
 
-    /// <summary>Reads discrete inputs and exposes the polling result as an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="numberOfPoints">The number of points.</param>
-    /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <returns>An async observable of input data and errors.</returns>
-    public static IObservableAsync<(bool[]? Data, Exception? Error)> ReadInputsObservable(
-        IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source,
-        ushort startAddress,
-        ushort numberOfPoints,
-        double interval) =>
-        ToAsyncObservable(CreateExtensions.ReadInputs(source, startAddress, numberOfPoints, interval));
+        /// <summary>Writes holding registers to TCP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusTcpSlave> WriteHoldingRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                TcpSlaveWriter.WriteHoldingRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+
+        /// <summary>Writes discrete inputs to TCP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusTcpSlave> WriteInputDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                TcpSlaveWriter.WriteInputDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+
+        /// <summary>Writes input registers to TCP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusTcpSlave> WriteInputRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                TcpSlaveWriter.WriteInputRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+    }
+
+    /// <summary>Extension members for <c>IObservableAsync&lt;ModbusUdpSlave&gt;</c>.</summary>
+    /// <param name="slave">The Modbus slave to observe.</param>
+    extension(IObservableAsync<ModbusUdpSlave> slave)
+    {
+        /// <summary>Writes coils to UDP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusUdpSlave> WriteCoilDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                UdpSlaveWriter.WriteCoilDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+
+        /// <summary>Writes holding registers to UDP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusUdpSlave> WriteHoldingRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                UdpSlaveWriter.WriteHoldingRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+
+        /// <summary>Writes discrete inputs to UDP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusUdpSlave> WriteInputDiscretes(
+            ushort startAddress,
+            IObservableAsync<bool[]> valuesToWrite) =>
+            ToAsyncObservable(
+                UdpSlaveWriter.WriteInputDiscretes(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+
+        /// <summary>Writes input registers to UDP slave streams from async observable values.</summary>
+        /// <param name="startAddress">The starting address.</param>
+        /// <param name="valuesToWrite">The values to write.</param>
+        /// <returns>The async slave stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusUdpSlave> WriteInputRegisters(
+            ushort startAddress,
+            IObservableAsync<ushort[]> valuesToWrite) =>
+            ToAsyncObservable(
+                UdpSlaveWriter.WriteInputRegisters(
+                    ToObservable(slave),
+                    startAddress,
+                    ToObservable(valuesToWrite)));
+    }
+
+    /// <summary>Extension members for <c>ModbusServer</c>.</summary>
+    /// <param name="server">The Modbus server to observe.</param>
+    extension(ModbusServer server)
+    {
+        /// <summary>Observes coil changes as an async observable.</summary>
+        /// <param name="startAddress">The starting address to monitor.</param>
+        /// <param name="count">The number of coils to monitor.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of coils.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<bool[]> ObserveCoilsObservable(
+            ushort startAddress,
+            ushort count,
+            double interval) =>
+            ToAsyncObservable(ModbusServerExtensions.ObserveCoils(server, startAddress, count, interval));
+
+        /// <summary>Observes server data changes as an async observable.</summary>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of data snapshots.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(
+            ushort[] HoldingRegisters,
+            ushort[] InputRegisters,
+            bool[] Coils,
+            bool[] Inputs)> ObserveDataChangesObservable(
+                double interval) =>
+            ToAsyncObservable(ModbusServerExtensions.ObserveDataChanges(server, interval));
+
+        /// <summary>Observes discrete input changes as an async observable.</summary>
+        /// <param name="startAddress">The starting address to monitor.</param>
+        /// <param name="count">The number of inputs to monitor.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of discrete inputs.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<bool[]> ObserveDiscreteInputsObservable(
+            ushort startAddress,
+            ushort count,
+            double interval) =>
+            ToAsyncObservable(ModbusServerExtensions.ObserveDiscreteInputs(server, startAddress, count, interval));
+
+        /// <summary>Observes holding-register changes as an async observable.</summary>
+        /// <param name="startAddress">The starting address to monitor.</param>
+        /// <param name="count">The number of registers to monitor.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of holding registers.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ushort[]> ObserveHoldingRegistersObservable(
+            ushort startAddress,
+            ushort count,
+            double interval) =>
+            ToAsyncObservable(ModbusServerExtensions.ObserveHoldingRegisters(server, startAddress, count, interval));
+
+        /// <summary>Observes input-register changes as an async observable.</summary>
+        /// <param name="startAddress">The starting address to monitor.</param>
+        /// <param name="count">The number of registers to monitor.</param>
+        /// <param name="interval">The polling interval in milliseconds.</param>
+        /// <returns>An async observable of input registers.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ushort[]> ObserveInputRegistersObservable(
+            ushort startAddress,
+            ushort count,
+            double interval) =>
+            ToAsyncObservable(ModbusServerExtensions.ObserveInputRegisters(server, startAddress, count, interval));
+    }
+
+    /// <summary>Extension members for <c>ModbusSlave</c>.</summary>
+    /// <param name="slave">The Modbus slave to observe.</param>
+    extension(ModbusSlave slave)
+    {
+        /// <summary>Observes data-store reads as an async observable.</summary>
+        /// <returns>An async observable of data-store events.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<DataStoreEventArgs> ObserveDataStoreReadFromObservable() =>
+            ToAsyncObservable(CreateExtensions.ObserveDataStoreReadFrom(slave));
+
+        /// <summary>Observes data-store writes as an async observable.</summary>
+        /// <returns>An async observable of data-store events.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<DataStoreEventArgs> ObserveDataStoreWrittenToObservable() =>
+            ToAsyncObservable(CreateExtensions.ObserveDataStoreWrittenTo(slave));
+
+        /// <summary>Observes slave requests as an async observable.</summary>
+        /// <returns>An async observable of request events.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSlaveRequestEventArgs> ObserveRequestObservable() =>
+            ToAsyncObservable(CreateExtensions.ObserveRequest(slave));
+
+        /// <summary>Observes write completion as an async observable.</summary>
+        /// <returns>An async observable of request events.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ModbusSlaveRequestEventArgs> ObserveWriteCompleteObservable() =>
+            ToAsyncObservable(CreateExtensions.ObserveWriteComplete(slave));
+    }
 
     /// <summary>Converts a synchronous observable to an async observable.</summary>
     /// <typeparam name="T">The extension receiver item type.</typeparam>
     /// <param name="source">The extension receiver.</param>
     /// <returns>The async observable adapter.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<T> ToAsyncObservable<T>(IObservable<T> source) =>
         new ObservableAsyncAdapter<T>(source);
-
-    /// <summary>Converts a serial master connection stream to an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <returns>The async observable connection stream.</returns>
-    public static IObservableAsync<(
-        bool Connected,
-        Exception? Error,
-        IModbusSerialMaster? Master)> ToModbusObservable(
-            IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> source) =>
-        ToAsyncObservable(source);
-
-    /// <summary>Converts an IP master connection stream to an async observable.</summary>
-    /// <param name="source">The extension receiver.</param>
-    /// <returns>The async observable connection stream.</returns>
-    public static IObservableAsync<(
-        bool Connected,
-        Exception? Error,
-        ModbusIpMaster? Master)> ToModbusObservable(
-            IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> source) =>
-        new ObservableAsyncAdapter<(bool Connected, Exception? Error, ModbusIpMaster? Master)>(source);
 
     /// <summary>Converts an async observable to a synchronous observable.</summary>
     /// <typeparam name="T">The extension receiver item type.</typeparam>
     /// <param name="source">The extension receiver.</param>
     /// <returns>The synchronous observable adapter.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<T> ToObservable<T>(IObservableAsync<T> source) =>
         new ObservableAdapter<T>(source);
-
-    /// <summary>Writes coils to serial slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusSerialSlave> WriteCoilDiscretes(
-        IObservableAsync<ModbusSerialSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            SerialSlaveWriter.WriteCoilDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes coils to TCP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusTcpSlave> WriteCoilDiscretes(
-        IObservableAsync<ModbusTcpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            TcpSlaveWriter.WriteCoilDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes coils to UDP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusUdpSlave> WriteCoilDiscretes(
-        IObservableAsync<ModbusUdpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            UdpSlaveWriter.WriteCoilDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes holding registers to serial slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusSerialSlave> WriteHoldingRegisters(
-        IObservableAsync<ModbusSerialSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            SerialSlaveWriter.WriteHoldingRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes holding registers to TCP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusTcpSlave> WriteHoldingRegisters(
-        IObservableAsync<ModbusTcpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            TcpSlaveWriter.WriteHoldingRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes holding registers to UDP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusUdpSlave> WriteHoldingRegisters(
-        IObservableAsync<ModbusUdpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            UdpSlaveWriter.WriteHoldingRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes discrete inputs to serial slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusSerialSlave> WriteInputDiscretes(
-        IObservableAsync<ModbusSerialSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            SerialSlaveWriter.WriteInputDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes discrete inputs to TCP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusTcpSlave> WriteInputDiscretes(
-        IObservableAsync<ModbusTcpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            TcpSlaveWriter.WriteInputDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes discrete inputs to UDP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusUdpSlave> WriteInputDiscretes(
-        IObservableAsync<ModbusUdpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<bool[]> valuesToWrite) =>
-        ToAsyncObservable(
-            UdpSlaveWriter.WriteInputDiscretes(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes input registers to serial slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusSerialSlave> WriteInputRegisters(
-        IObservableAsync<ModbusSerialSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            SerialSlaveWriter.WriteInputRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes input registers to TCP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusTcpSlave> WriteInputRegisters(
-        IObservableAsync<ModbusTcpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            TcpSlaveWriter.WriteInputRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
-
-    /// <summary>Writes input registers to UDP slave streams from async observable values.</summary>
-    /// <param name="slave">The extension receiver.</param>
-    /// <param name="startAddress">The starting address.</param>
-    /// <param name="valuesToWrite">The values to write.</param>
-    /// <returns>The async slave stream.</returns>
-    public static IObservableAsync<ModbusUdpSlave> WriteInputRegisters(
-        IObservableAsync<ModbusUdpSlave> slave,
-        ushort startAddress,
-        IObservableAsync<ushort[]> valuesToWrite) =>
-        ToAsyncObservable(
-            UdpSlaveWriter.WriteInputRegisters(
-                ToObservable(slave),
-                startAddress,
-                ToObservable(valuesToWrite)));
 
     /// <summary>Provides Observable Adapter functionality.</summary>
     /// <typeparam name="T">The T type.</typeparam>
@@ -627,13 +639,10 @@ public static class ModbusAsyncObservableExtensions
         private IAsyncDisposable? _subscription;
 
         /// <summary>Stores the disposed value.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Executes the Connect operation.</summary>
-        public void Connect()
-        {
-            _ = ConnectAsync();
-        }
+        public void Connect() => _ = ConnectAsync();
 
         /// <summary>Executes the On Next Async operation.</summary>
         /// <param name="value">The value.</param>
@@ -641,7 +650,7 @@ public static class ModbusAsyncObservableExtensions
         /// <returns>The result.</returns>
         public ValueTask OnNextAsync(T value, CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested || _disposed)
+            if (cancellationToken.IsCancellationRequested || Volatile.Read(ref _disposed) != 0)
             {
                 return default;
             }
@@ -657,7 +666,7 @@ public static class ModbusAsyncObservableExtensions
         /// <returns>The result.</returns>
         public ValueTask OnErrorResumeAsync(Exception error, CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested || _disposed)
+            if (cancellationToken.IsCancellationRequested || Volatile.Read(ref _disposed) != 0)
             {
                 return default;
             }
@@ -672,7 +681,7 @@ public static class ModbusAsyncObservableExtensions
         /// <returns>The result.</returns>
         public ValueTask OnCompletedAsync(Result result)
         {
-            if (_disposed)
+            if (Volatile.Read(ref _disposed) != 0)
             {
                 return default;
             }
@@ -685,20 +694,24 @@ public static class ModbusAsyncObservableExtensions
         /// <summary>Executes the Dispose operation.</summary>
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
-            _disposed = true;
-            _cancellationTokenSource.Cancel();
-            var subscription = Interlocked.Exchange(ref _subscription, null);
-            if (subscription is not null)
+            try
             {
-                subscription.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                _cancellationTokenSource.Cancel();
+                var subscription = Interlocked.Exchange(ref _subscription, null);
+                if (subscription is not null)
+                {
+                    subscription.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
             }
-
-            _cancellationTokenSource.Dispose();
+            finally
+            {
+                _cancellationTokenSource.Dispose();
+            }
         }
 
         /// <summary>Executes the Dispose Async operation.</summary>
@@ -716,12 +729,14 @@ public static class ModbusAsyncObservableExtensions
             try
             {
                 var subscription = await source.SubscribeAsync(this, _cancellationTokenSource.Token);
-                if (Interlocked.CompareExchange(ref _subscription, subscription, null) is not null || _disposed)
+                if (Interlocked.CompareExchange(ref _subscription, subscription, null) is not null
+                    || (Volatile.Read(ref _disposed) != 0
+                        && ReferenceEquals(Interlocked.CompareExchange(ref _subscription, null, subscription), subscription)))
                 {
                     await subscription.DisposeAsync();
                 }
             }
-            catch (Exception ex) when (!_disposed)
+            catch (Exception ex) when (Volatile.Read(ref _disposed) == 0)
             {
                 observer.OnError(ex);
             }
@@ -756,17 +771,13 @@ public static class ModbusAsyncObservableExtensions
         CancellationToken cancellationToken) : IObserver<T>
     {
         /// <summary>Executes the On Completed operation.</summary>
-        public void OnCompleted()
-        {
-            CompleteValueTask(observer.OnCompletedAsync(Result.Success));
-        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void OnCompleted() => CompleteValueTask(observer.OnCompletedAsync(Result.Success));
 
         /// <summary>Executes the On Error operation.</summary>
         /// <param name="error">The error value.</param>
-        public void OnError(Exception error)
-        {
-            CompleteValueTask(observer.OnErrorResumeAsync(error, cancellationToken));
-        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void OnError(Exception error) => CompleteValueTask(observer.OnErrorResumeAsync(error, cancellationToken));
 
         /// <summary>Executes the On Next operation.</summary>
         /// <param name="value">The value.</param>

@@ -12,11 +12,11 @@ namespace IoT.Driver.ModbusRx;
 public enum ModbusReactiveMasterKind
 {
     /// <summary>Infer the master kind from the configured connection member.</summary>
-    Auto,
+    Auto = 0,
 
     /// <summary>Use an IP Modbus master.</summary>
-    Ip,
+    Ip = 1,
 
     /// <summary>Use a serial Modbus master.</summary>
-    Serial,
+    Serial = 2,
 }

@@ -15,6 +15,7 @@ internal static class SerialPortBufferGuard
     /// <param name="length">The array length.</param>
     /// <param name="offset">The requested offset.</param>
     /// <param name="count">The requested count.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>offset &lt; 0 || offset &gt; length</c>.</exception>
     internal static void Validate(int length, int offset, int count)
     {
         if (offset < 0 || offset > length)

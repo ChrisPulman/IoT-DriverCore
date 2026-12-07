@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace IoT.Driver.S7PlcRx.Reactive.PlcTypes;
@@ -36,13 +37,14 @@ public static class TimeSpan
     private const int ArrayPoolThresholdInBytes = 1024;
 
     /// <summary>Creates a TimeSpan structure from its binary representation in a byte array.</summary>
-    /// <remarks>The byte array must contain a valid binary representation of a TimeSpan as produced by the
-    /// corresponding serialization method. Supplying an array that is too short or incorrectly formatted may result in
-    /// an exception.</remarks>
     /// <param name="bytes">A byte array containing the binary representation of a TimeSpan. The array must be
     /// at least 8 bytes in length
     /// and encoded in the expected format.</param>
     /// <returns>A TimeSpan value represented by the specified byte array.</returns>
+    /// <remarks>The byte array must contain a valid binary representation of a TimeSpan as produced by the
+    /// corresponding serialization method. Supplying an array that is too short or incorrectly formatted may result in
+    /// an exception.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static System.TimeSpan FromByteArray(byte[] bytes) => FromSpan(bytes.AsSpan());
 
     /// <summary>Creates a TimeSpan from S7 milliseconds in a byte span.</summary>
@@ -68,22 +70,20 @@ public static class TimeSpan
     }
 
     /// <summary>Converts a byte array to an array of <see cref="System.TimeSpan"/> values.</summary>
-    /// <remarks>The method interprets the input byte array as a sequence of <see cref="System.TimeSpan"/>
-    /// values in their binary format. The caller is responsible for ensuring that the byte array was created using a
-    /// compatible serialization method and that its length is valid.</remarks>
     /// <param name="bytes">The byte array containing the binary representation of one or more <see
     /// cref="System.TimeSpan"/> values. The
     /// array length must be a multiple of the size of a <see cref="System.TimeSpan"/> structure.</param>
     /// <returns>An array of <see cref="System.TimeSpan"/> values deserialized from the specified byte array.</returns>
+    /// <remarks>The method interprets the input byte array as a sequence of <see cref="System.TimeSpan"/>
+    /// values in their binary format. The caller is responsible for ensuring that the byte array was created using a
+    /// compatible serialization method and that its length is valid.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static System.TimeSpan[] ToArray(byte[] bytes) => ToArray(bytes.AsSpan());
 
     /// <summary>
     /// Converts a read-only span of bytes into an array of TimeSpan values, interpreting each group of bytes as a
     /// duration in milliseconds.
     /// </summary>
-    /// <remarks>Each consecutive group of 8 bytes in the input is interpreted as a 64-bit signed integer in
-    /// the platform's endianness, representing a duration in milliseconds. The method does not perform validation on
-    /// the range of the resulting TimeSpan values.</remarks>
     /// <param name="bytes">A read-only span of bytes representing one or more 64-bit signed integer values,
     /// each corresponding to a
     /// duration in milliseconds.</param>
@@ -92,6 +92,9 @@ public static class TimeSpan
     /// one 64-bit integer value in the input.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the length of bytes is not a multiple of the
     /// size of a 64-bit signed integer.</exception>
+    /// <remarks>Each consecutive group of 8 bytes in the input is interpreted as a 64-bit signed integer in
+    /// the platform's endianness, representing a duration in milliseconds. The method does not perform validation on
+    /// the range of the resulting TimeSpan values.</remarks>
     public static System.TimeSpan[] ToArray(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length % TypeLengthInBytes != 0)
@@ -161,8 +164,6 @@ public static class TimeSpan
     }
 
     /// <summary>Writes a TimeSpan in its S7 time representation.</summary>
-    /// <remarks>The S7 time representation encodes a time interval as a 4-byte value in milliseconds. Only
-    /// time spans within the supported S7 range can be encoded.</remarks>
     /// <param name="timeSpan">The time interval to encode. Must be within the supported S7 time range.</param>
     /// <param name="destination">The span of bytes to which the encoded S7 time value will be written. Must
     /// be at least 4 bytes in length.</param>
@@ -171,6 +172,8 @@ public static class TimeSpan
     /// <exception cref="ArgumentOutOfRangeException">Thrown if <paramref name="timeSpan"/> is less than the
     /// minimum or greater than the maximum value supported by
     /// the S7 time representation.</exception>
+    /// <remarks>The S7 time representation encodes a time interval as a 4-byte value in milliseconds. Only
+    /// time spans within the supported S7 range can be encoded.</remarks>
     public static void ToSpan(System.TimeSpan timeSpan, Span<byte> destination)
     {
         if (destination.Length < TypeLengthInBytes)
@@ -194,8 +197,7 @@ public static class TimeSpan
                 $"Time span '{timeSpan}' is after the maximum '{SpecMaximumTimeSpan}' supported in S7 time representation.");
         }
 
-        var milliseconds = (int)timeSpan.TotalMilliseconds;
-        DInt.ToSpan(milliseconds, destination);
+        DInt.ToSpan((int)timeSpan.TotalMilliseconds, destination);
     }
 
     /// <summary>Writes TimeSpan values in their S7 byte representation.</summary>

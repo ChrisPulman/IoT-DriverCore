@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.CodeAnalysis;
 
@@ -51,8 +52,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
         AppendLegacyProperties(sb, properties);
 
         _ = sb.AppendLine(Net5OrGreaterDirective)
-            .AppendLine("    [RequiresUnreferencedCode(\"Logical TwinCAT tags may route through " +
-                "HashTableRx structure materialization.\")]")
+            .AppendLine("    [RequiresUnreferencedCode(\"Logical TwinCAT tags may route through "
+                + "HashTableRx structure materialization.\")]")
             .AppendLine(EndIfDirective)
             .AppendLine("    public IDisposable BindTwinCatRx(TwinCatRxClientContract client)")
             .AppendLine(ClassOpenBrace)
@@ -79,8 +80,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine(ClassCloseBrace)
             .AppendLine()
             .AppendLine("    private TwinCatRxLogicalTags RequireTwinCatRxLogicalTags() =>")
-            .AppendLine("        _twinCatRxLogicalTags ?? throw new InvalidOperationException(" +
-                "\"The generated TwinCATRx class is not bound to a PLC client.\");")
+            .AppendLine("        _twinCatRxLogicalTags ?? throw new InvalidOperationException("
+                + "\"The generated TwinCATRx class is not bound to a PLC client.\");")
             .AppendLine("}");
 
         return sb.ToString();
@@ -216,8 +217,8 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine("{")
             .AppendLine("    private TwinCatRxClientContract? _twinCatRxClient;")
             .AppendLine("    private TwinCatRxLogicalTags? _twinCatRxLogicalTags;")
-            .AppendLine("    private readonly System.Collections.Generic.Dictionary<string, TwinCatRxHashTable> " +
-                "_twinCatRxStructures = new(StringComparer.OrdinalIgnoreCase);")
+            .AppendLine("    private readonly System.Collections.Generic.Dictionary<string, TwinCatRxHashTable> "
+                + "_twinCatRxStructures = new(StringComparer.OrdinalIgnoreCase);")
             .AppendLine();
 
         AppendConnectionFields(sb, spec.Properties);
@@ -340,11 +341,11 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
             .AppendLine("        {");
 
         var writeAddress = GetWriteAddress(property);
-        if (structuredTarget is not null ||
-            !string.Equals(writeAddress, property.Address, StringComparison.OrdinalIgnoreCase))
+        if (structuredTarget is not null
+            || !string.Equals(writeAddress, property.Address, StringComparison.OrdinalIgnoreCase))
         {
-            _ = sb.AppendLine("            Metadata = new System.Collections.Generic.Dictionary<string, string>(" +
-                    "StringComparer.Ordinal)")
+            _ = sb.AppendLine("            Metadata = new System.Collections.Generic.Dictionary<string, string>("
+                    + "StringComparer.Ordinal)")
                 .AppendLine("            {");
             if (structuredTarget is not null)
             {
@@ -372,6 +373,7 @@ public sealed partial class TwinCatReactiveStreamGenerator : IIncrementalGenerat
     /// <param name="typeName">The generated property type.</param>
     /// <param name="propertyName">The generated property name.</param>
     /// <returns>The supplied <paramref name="sb"/> for continued emission.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static StringBuilder AppendTypedLogicalTagOperation(
         StringBuilder sb,
         string operation,

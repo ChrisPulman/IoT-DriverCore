@@ -10,20 +10,20 @@ using IoT.Driver.ModbusRx.Message;
 namespace IoT.Driver.ModbusRx.IntegrationTests.CustomMessages;
 
 /// <summary>Custom read holding registers request.</summary>
-/// <seealso cref="IModbusMessage" />
-/// <remarks>
-/// Initializes a new instance of the <see cref="CustomReadHoldingRegistersRequest"/> class.
-/// </remarks>
 /// <param name="functionCode">The function code.</param>
 /// <param name="slaveAddress">The slave address.</param>
 /// <param name="startAddress">The start address.</param>
 /// <param name="numberOfPoints">The number of points.</param>
+/// <remarks>
+/// Initializes a new instance of the <see cref="CustomReadHoldingRegistersRequest"/> class.
+/// </remarks>
+/// <seealso cref="IModbusMessage" />
+[System.Diagnostics.DebuggerDisplay("CustomReadHoldingRegistersRequest: {TransactionId}")]
 public class CustomReadHoldingRegistersRequest(
     byte functionCode,
     byte slaveAddress,
     ushort startAddress,
-    ushort numberOfPoints)
-    : IModbusMessage
+    ushort numberOfPoints) : IModbusMessage
 {
     /// <summary>The expected length of the request frame.</summary>
     private const int FrameLength = 6;
@@ -64,10 +64,7 @@ public class CustomReadHoldingRegistersRequest(
     /// <inheritdoc/>
     public byte[] ToMessageFrame()
     {
-        var frame = new List<byte>
-        {
-            SlaveAddress,
-        };
+        var frame = new List<byte> { SlaveAddress, };
         frame.AddRange(ToProtocolDataUnit());
 
         return frame.ToArray();
@@ -76,10 +73,7 @@ public class CustomReadHoldingRegistersRequest(
     /// <inheritdoc/>
     public byte[] ToProtocolDataUnit()
     {
-        var pdu = new List<byte>
-        {
-            FunctionCode,
-        };
+        var pdu = new List<byte> { FunctionCode, };
         pdu.AddRange(BitConverter.GetBytes(IPAddress.HostToNetworkOrder((short)StartAddress)));
         pdu.AddRange(BitConverter.GetBytes(IPAddress.HostToNetworkOrder((short)NumberOfPoints)));
 

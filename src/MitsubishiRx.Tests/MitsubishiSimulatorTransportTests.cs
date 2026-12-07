@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.IO.Ports;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 
@@ -302,7 +303,7 @@ internal sealed class MitsubishiSimulatorTransportTests
                 cancelled.Token));
 
         await simulator.DisposeAsync();
-        simulator.Dispose();
+        await Task.Run(simulator.Dispose);
 
         await Assert.That(simulator.IsConnected).IsFalse();
         _ = await Assert.ThrowsAsync<ObjectDisposedException>(
@@ -609,11 +610,7 @@ internal sealed class MitsubishiSimulatorTransportTests
         CommunicationDataCode dataCode)
     {
         var options = CreateMcOptions(MitsubishiFrameType.FourE, dataCode);
-        await using var simulator = new MitsubishiSimulatorTransport
-        {
-            ModelName = "SIM-Q",
-            ModelCode = 0x4321,
-        };
+        await using var simulator = new MitsubishiSimulatorTransport { ModelName = "SIM-Q", ModelCode = 0x4321, };
         simulator.Memory.WriteWords("D100", [(ushort)0x1001, (ushort)0x1002]);
         simulator.SetControllerError(0xC051);
         await using var client = new MitsubishiRx(options, simulator, Scheduler.Immediate);
@@ -666,6 +663,7 @@ internal sealed class MitsubishiSimulatorTransportTests
 
     /// <summary>Creates the ASCII payload for two representative words.</summary>
     /// <returns>The ASCII response bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] CreateAsciiWordResponse() => "12345678"u8.ToArray();
 
     /// <summary>Creates the advanced block-write request.</summary>

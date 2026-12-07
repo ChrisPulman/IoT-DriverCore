@@ -103,40 +103,20 @@ public static class TagHelper
     /// <summary>Gets an array value and verifies it has a fixed size.</summary>
     /// <param name="value">The array candidate.</param>
     /// <returns>The array instance.</returns>
+    /// <exception cref="InvalidOperationException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static Array? GetArray(object? value)
     {
         var array = (Array?)value;
         return array?.Length <= 0
-            ? throw new InvalidOperationException("Cannot determine size of class, " +
-                                                  "because an array is defined which has no fixed size " +
-                                                  "greater than zero.")
+            ? throw new InvalidOperationException("Cannot determine size of class, "
+                                                  + "because an array is defined which has no fixed size "
+                                                  + "greater than zero.")
             : array;
-    }
-
-    /// <summary>Creates a typed instance for a PLC tag value.</summary>
-    /// <typeparam name="TType">The value type.</typeparam>
-    /// <param name="type">The runtime type to create.</param>
-    /// <param name="length">The array length when creating arrays.</param>
-    /// <returns>The created value.</returns>
-    private static TType CreateInstance<TType>(Type type, int length)
-    {
-        if (type == typeof(string))
-        {
-            return (TType)(object)string.Empty;
-        }
-
-        var instance = type.IsArray
-            ? Activator.CreateInstance(type, length)
-            : Activator.CreateInstance(type);
-
-        return instance is TType typedValue
-            ? typedValue
-            : throw new InvalidOperationException($"Could not create an instance of {type.FullName}.");
     }
 
     /// <summary>Fix string null to empty.</summary>
     /// <param name="obj">The object.</param>
-    private static void FixStringNullToEmpty(object? obj)
+    internal static void FixStringNullToEmpty(object? obj)
     {
         if (obj is null)
         {
@@ -156,6 +136,28 @@ public static class TagHelper
         }
 
         FixClassStringNullToEmpty(obj, type);
+    }
+
+    /// <summary>Creates a typed instance for a PLC tag value.</summary>
+    /// <typeparam name="TType">The value type.</typeparam>
+    /// <param name="type">The runtime type to create.</param>
+    /// <param name="length">The array length when creating arrays.</param>
+    /// <returns>The created value.</returns>
+    /// <exception cref="InvalidOperationException">The operation cannot complete because its input or current state is invalid.</exception>
+    private static TType CreateInstance<TType>(Type type, int length)
+    {
+        if (type == typeof(string))
+        {
+            return (TType)(object)string.Empty;
+        }
+
+        var instance = type.IsArray
+            ? Activator.CreateInstance(type, length)
+            : Activator.CreateInstance(type);
+
+        return instance is TType typedValue
+            ? typedValue
+            : throw new InvalidOperationException($"Could not create an instance of {type.FullName}.");
     }
 
     /// <summary>Replaces null string array entries with empty strings.</summary>

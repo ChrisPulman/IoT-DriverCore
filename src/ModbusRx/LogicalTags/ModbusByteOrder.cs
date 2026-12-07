@@ -12,14 +12,14 @@ namespace IoT.Driver.ModbusRx.LogicalTags;
 public enum ModbusByteOrder
 {
     /// <summary>Bytes and words are stored most-significant first (ABCD).</summary>
-    BigEndian,
+    BigEndian = 0,
 
     /// <summary>Bytes and words are stored least-significant first (DCBA).</summary>
-    LittleEndian,
+    LittleEndian = 1,
 
     /// <summary>Big-endian bytes with least-significant word first (CDAB).</summary>
-    BigEndianWordSwap,
+    BigEndianWordSwap = 2,
 
     /// <summary>Little-endian bytes with most-significant word first (BADC).</summary>
-    LittleEndianWordSwap,
+    LittleEndianWordSwap = 3,
 }

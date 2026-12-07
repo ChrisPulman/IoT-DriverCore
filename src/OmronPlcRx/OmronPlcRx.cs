@@ -63,10 +63,10 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     private readonly Task _pollLoop;
 
     /// <summary>Stores the d is po se d value.</summary>
-    private bool _disposed;
+    private int _disposeState;
 
     /// <summary>Stores the p lc in it ia li ze d value.</summary>
-    private volatile bool _plcInitialized;
+    private int _plcInitializationStarted;
 
     /// <summary>Initializes a new instance of the <see cref="OmronPlcRx" /> class.</summary>
     /// <param name="options">Transport and request options.</param>
@@ -87,6 +87,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <param name="timeout">The timeout.</param>
     /// <param name="retries">The retries.</param>
     /// <param name="pollInterval">Polling interval (default 100 ms).</param>
+    /// <exception cref="ArgumentNullException">The serial options are null.</exception>
     public OmronPlcRx(
         byte localNodeId,
         byte remoteNodeId,
@@ -109,13 +110,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
                 localNodeId,
                 remoteNodeId,
                 ConnectionMethod.Serial,
-                serialOptions.PortName)
-            {
-                Port = 0,
-                Timeout = timeout,
-                Retries = retries,
-                SerialOptions = serialOptions,
-            });
+                serialOptions.PortName) { Port = 0, Timeout = timeout, Retries = retries, SerialOptions = serialOptions, });
         _pollInterval = pollInterval ?? TimeSpan.FromMilliseconds(ProtocolConstants.OneHundred);
         _pollLoop = Task.Run(PollLoopAsync);
     }
@@ -132,16 +127,19 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <param name="plc">Injected FINS connection used by deterministic transports and tests.</param>
     /// <param name="pollInterval">Polling interval.</param>
     /// <param name="startPolling">Whether to run the background polling loop.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The polling interval is not positive.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <c>plc</c> is <see langword="null"/>.</exception>
     internal OmronPlcRx(
         OmronPLCConnection plc,
         TimeSpan pollInterval,
         bool startPolling)
     {
         _plc = plc ?? throw new ArgumentNullException(nameof(plc));
-        if (pollInterval <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(pollInterval));
-        }
+#if NET8_0_OR_GREATER
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(pollInterval, TimeSpan.Zero);
+#else
+        _ = pollInterval > TimeSpan.Zero ? pollInterval : throw new ArgumentOutOfRangeException(nameof(pollInterval));
+#endif
 
         _pollInterval = pollInterval;
         _pollLoop = startPolling ? Task.Run(PollLoopAsync) : Task.CompletedTask;
@@ -154,7 +152,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     public IObservable<OmronPLCException?> Errors => _errors;
 
     /// <inheritdoc />
-    public bool IsDisposed => _disposed;
+    public bool IsDisposed => (Volatile.Read(ref _disposeState) != 0);
 
     /// <summary>Gets the plc type value.</summary>
     /// <value>
@@ -171,6 +169,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <summary>Reads the PLC real-time clock via the underlying connection.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Clock read result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<ReadClockResult> ReadClockAsync(CancellationToken cancellationToken) =>
         _plc.ReadClockAsync(cancellationToken);
 
@@ -178,6 +177,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <param name="newDateTime">New date/time.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Clock write result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         CancellationToken cancellationToken) => _plc.WriteClockAsync(newDateTime, cancellationToken);
@@ -187,6 +187,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <param name="newDayOfWeek">Day of week (0-6).</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Clock write result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<WriteClockResult> WriteClockAsync(
         DateTimeOffset newDateTime,
         int newDayOfWeek,
@@ -195,6 +196,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <summary>Reads PLC scan cycle time statistics via the underlying connection.</summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Cycle time statistics.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<ReadCycleTimeResult> ReadCycleTimeAsync(
         CancellationToken cancellationToken) => _plc.ReadCycleTimeAsync(cancellationToken);
 
@@ -366,12 +368,11 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <summary>Dispose pattern.</summary>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeState, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _cts.Cancel();
         try
         {
@@ -417,7 +418,7 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
     /// <returns>A task that represents the asynchronous operation.</returns>
     private async Task InitializePlcForPollingAsync()
     {
-        if (_plcInitialized)
+        if (Interlocked.CompareExchange(ref _plcInitializationStarted, 1, 0) != 0)
         {
             return;
         }
@@ -425,10 +426,10 @@ public sealed partial class OmronPlcRx : IOmronPlcRx
         try
         {
             await _plc.InitializeAsync(_cts.Token).ConfigureAwait(false);
-            _plcInitialized = true;
         }
         catch (Exception ex)
         {
+            Volatile.Write(ref _plcInitializationStarted, 0);
             _errors.OnNext(new("PLC initialization failed", ex));
         }
     }

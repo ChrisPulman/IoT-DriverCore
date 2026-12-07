@@ -17,6 +17,7 @@ namespace IoT.Driver.MitsubishiRx;
 /// <summary>Provides the MitsubishiTagGroupSnapshot record.</summary>
 /// <param name="GroupName">The GroupName parameter.</param>
 /// <param name="Values">The Values parameter.</param>
+[System.Diagnostics.DebuggerDisplay("MitsubishiTagGroupSnapshot: {TagNames}")]
 public sealed record MitsubishiTagGroupSnapshot(
     string GroupName,
     IReadOnlyDictionary<string, object?> Values)
@@ -55,6 +56,7 @@ public sealed record MitsubishiTagGroupSnapshot(
     /// <typeparam name="T">The T type parameter.</typeparam>
     /// <param name="tag">The typed logical tag key.</param>
     /// <returns>The GetRequired operation result.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when <c>!Values.TryGetValue(tagName, out var value)</c>.</exception>
     public T GetRequired<T>(LogicalTagKey<T> tag)
     {
         ArgumentNullException.ThrowIfNull(tag);

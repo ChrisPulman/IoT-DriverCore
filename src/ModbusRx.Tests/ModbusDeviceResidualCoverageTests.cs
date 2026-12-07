@@ -13,7 +13,7 @@ namespace IoT.Driver.ModbusRx.UnitTests;
 
 /// <summary>Exercises residual Modbus TCP device lifecycles and nullable request validation paths.</summary>
 [TUnit.Core.NotInParallel]
-public sealed class ModbusDeviceResidualCoverageTests
+    public sealed class ModbusDeviceResidualCoverageTests
 {
     /// <summary>The Modbus unit identifier used by the loopback devices.</summary>
     private const byte UnitId = 1;
@@ -64,7 +64,7 @@ public sealed class ModbusDeviceResidualCoverageTests
     {
         using var listener = new TestTcpListener(IPAddress.Loopback, 0);
         using var dataStore = DataStoreFactory.CreateDefaultDataStore(StoreSize, StoreSize, StoreSize, StoreSize);
-        using var slave = ModbusTcpSlave.CreateTcp(UnitId, listener);
+        var slave = ModbusTcpSlave.CreateTcp(UnitId, listener);
         slave.DataStore = dataStore;
         var listenTask = slave.ListenAsync();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -109,6 +109,7 @@ public sealed class ModbusDeviceResidualCoverageTests
     /// <summary>Waits for a bounded connection-state transition.</summary>
     /// <param name="predicate">The condition to observe.</param>
     /// <returns>A task representing the asynchronous wait.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>await Task.WhenAny(Task.Delay(PollDelay), timeout) == timeout</c>.</exception>
     private static async Task WaitForAsync(Func<bool> predicate)
     {
         var timeout = Task.Delay(IoTimeout);

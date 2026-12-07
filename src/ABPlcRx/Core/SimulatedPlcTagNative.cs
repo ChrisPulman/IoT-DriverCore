@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 #if REACTIVELIST_REACTIVE
 namespace IoT.Driver.ABPlcRx.Reactive;
@@ -116,6 +117,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <param name="url">The libplctag attribute string.</param>
     /// <param name="name">The attribute name.</param>
     /// <returns>The parsed positive value.</returns>
+    /// <exception cref="ArgumentException">The operation cannot complete because its input or current state is invalid.</exception>
     internal static int ParsePositiveAttribute(string url, string name)
     {
         var value = GetAttribute(url, name);
@@ -123,14 +125,15 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
                    value,
                    System.Globalization.NumberStyles.Integer,
                    System.Globalization.CultureInfo.InvariantCulture,
-                   out var result) &&
-               result > 0
+                   out var result)
+               && result > 0
             ? result
             : throw new ArgumentException($"The tag URL contains an invalid {name}.", nameof(url));
     }
 
     /// <summary>Validates a physical tag name.</summary>
     /// <param name="tagName">The physical tag name.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ValidateTagName(string tagName) =>
         ArgumentExceptionHelper.ThrowIfNullOrWhiteSpace(tagName, nameof(tagName));
 
@@ -248,6 +251,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <summary>Disconnects communications.</summary>
     /// <param name="statusCode">The status returned by IO while disconnected.</param>
     /// <returns>True when the state changed.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>!PlcTagStatus.IsError(statusCode)</c>.</exception>
     internal bool Disconnect(int statusCode)
     {
         if (!PlcTagStatus.IsError(statusCode))
@@ -291,6 +295,8 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <param name="statusCode">The status to return.</param>
     /// <param name="repeatCount">The number of results to return.</param>
     /// <param name="tagName">The optional physical tag filter.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>operation is &lt; ABPlcSimulatorOperation.Create or &gt; ABPlcSimulatorOperation.Write</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>tagName is not null &amp;&amp; string.IsNullOrWhiteSpace(tagName)</c>.</exception>
     internal void QueueFault(
         ABPlcSimulatorOperation operation,
         int statusCode,
@@ -362,6 +368,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <summary>Gets physical device bytes.</summary>
     /// <param name="tagName">The physical tag name.</param>
     /// <returns>A copy of the device bytes.</returns>
+    /// <exception cref="KeyNotFoundException">The operation cannot complete because its input or current state is invalid.</exception>
     internal byte[] GetTagBytes(string tagName)
     {
         ValidateTagName(tagName);
@@ -423,6 +430,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     int IPlcTagNative.Abort(int handle) => RunHandleOperation(handle, ABPlcSimulatorOperation.Abort);
 
     /// <inheritdoc/>
@@ -436,9 +444,11 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     int IPlcTagNative.GetStatus(int handle) => RunHandleOperation(handle, ABPlcSimulatorOperation.GetStatus);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     int IPlcTagNative.Lock(int handle) => RunHandleOperation(handle, ABPlcSimulatorOperation.Lock);
 
     /// <inheritdoc/>
@@ -467,6 +477,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     int IPlcTagNative.Unlock(int handle) => RunHandleOperation(handle, ABPlcSimulatorOperation.Unlock);
 
     /// <inheritdoc/>
@@ -494,82 +505,102 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     float IPlcTagNative.GetFloat32(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<float>(ReadBuffer(handle, offset, sizeof(float)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     double IPlcTagNative.GetFloat64(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<double>(ReadBuffer(handle, offset, sizeof(double)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     short IPlcTagNative.GetInt16(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<short>(ReadBuffer(handle, offset, sizeof(short)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     int IPlcTagNative.GetInt32(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<int>(ReadBuffer(handle, offset, sizeof(int)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     long IPlcTagNative.GetInt64(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<long>(ReadBuffer(handle, offset, sizeof(long)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     sbyte IPlcTagNative.GetInt8(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<sbyte>(ReadBuffer(handle, offset, sizeof(byte)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     ushort IPlcTagNative.GetUInt16(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<ushort>(ReadBuffer(handle, offset, sizeof(ushort)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     uint IPlcTagNative.GetUInt32(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<uint>(ReadBuffer(handle, offset, sizeof(uint)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     ulong IPlcTagNative.GetUInt64(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<ulong>(ReadBuffer(handle, offset, sizeof(ulong)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     byte IPlcTagNative.GetUInt8(int handle, int offset) =>
         ABPlcSimulatorValueCodec.Decode<byte>(ReadBuffer(handle, offset, sizeof(byte)));
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetFloat32(int handle, int offset, float value) =>
         WriteBuffer(handle, offset, EncodeFloat32(value), TypeCode.Single);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetFloat64(int handle, int offset, double value) =>
         WriteBuffer(handle, offset, EncodeFloat64(value), TypeCode.Double);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetInt16(int handle, int offset, short value) =>
         WriteBuffer(handle, offset, EncodeInt16(value), TypeCode.Int16);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetInt32(int handle, int offset, int value) =>
         WriteBuffer(handle, offset, EncodeInt32(value), TypeCode.Int32);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetInt64(int handle, int offset, long value) =>
         WriteBuffer(handle, offset, EncodeInt64(value), TypeCode.Int64);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetInt8(int handle, int offset, sbyte value) =>
         WriteBuffer(handle, offset, EncodeInt8(value), TypeCode.SByte);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetUInt16(int handle, int offset, ushort value) =>
         WriteBuffer(handle, offset, EncodeUInt16(value), TypeCode.UInt16);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetUInt32(int handle, int offset, uint value) =>
         WriteBuffer(handle, offset, EncodeUInt32(value), TypeCode.UInt32);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetUInt64(int handle, int offset, ulong value) =>
         WriteBuffer(handle, offset, EncodeUInt64(value), TypeCode.UInt64);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void IPlcTagNative.SetUInt8(int handle, int offset, byte value) =>
         WriteBuffer(handle, offset, EncodeUInt8(value), TypeCode.Byte);
 
@@ -658,6 +689,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <param name="offset">The byte offset.</param>
     /// <param name="value">The source bytes.</param>
     /// <param name="valueType">The scalar type represented by the bytes.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>valueType is TypeCode.Empty or TypeCode.Object or TypeCode.DBNull</c>.</exception>
     private void WriteBuffer(int handle, int offset, byte[] value, TypeCode valueType)
     {
         if (valueType is TypeCode.Empty or TypeCode.Object or TypeCode.DBNull)
@@ -697,6 +729,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     /// <summary>Gets a handle or throws for invalid direct-buffer access.</summary>
     /// <param name="handle">The simulated handle.</param>
     /// <returns>The handle state.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The operation cannot complete because its input or current state is invalid.</exception>
     private HandleState GetHandle(int handle) =>
         _handles.TryGetValue(handle, out var state)
             ? state
@@ -721,8 +754,8 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
         for (var index = 0; index < _scriptedResults.Count; index++)
         {
             var scripted = _scriptedResults[index];
-            if (scripted.Operation != operation ||
-                (scripted.TagName is not null && !TagNamesMatch(scripted.TagName, tagName)))
+            if (scripted.Operation != operation
+                || (scripted.TagName is not null && !TagNamesMatch(scripted.TagName, tagName)))
             {
                 continue;
             }
@@ -771,6 +804,7 @@ internal sealed class SimulatedPlcTagNative : IPlcTagNative, IDisposable
     }
 
     /// <summary>Throws when the native simulator is disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The operation cannot complete because its input or current state is invalid.</exception>
     private void ThrowIfDisposed() =>
         _ = _disposed switch
         {

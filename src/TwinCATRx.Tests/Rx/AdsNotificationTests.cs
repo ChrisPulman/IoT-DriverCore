@@ -83,7 +83,7 @@ public sealed partial class RxTcAdsClientCompositionTests
         platform.AddSymbol(ValueSymbolName, "DINT", DataTypeCategory.Primitive);
         var settings = new Settings { Port = TwinCat3Port };
         CoreExtensions.AddAdsNotification(settings, ValueVariable, cycleTime: AdsCycleTime);
-        using var client = new RxTcAdsClient(TimeProvider.System, platform);
+        var client = new RxTcAdsClient(TimeProvider.System, platform);
         var initialized = CreatePublicationSource();
         var received = new TaskCompletionSource<(string Variable, object? Data, string? Id)>(TaskCreationOptions.RunContinuationsAsynchronously);
         var errorReceived = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -106,6 +106,9 @@ public sealed partial class RxTcAdsClientCompositionTests
         await TUnitAssert.That(await WaitForAdsPublicationAsync(errorReceived.Task)).IsTrue();
         await TUnitAssert.That(await errorReceived.Task).IsSameReferenceAs(failure);
         client.Dispose();
+
+        // The connection retains its resources until the error publication callback returns.
+        await TUnitAssert.That(await WaitForAdsPublicationAsync(ads.Disposed.Task)).IsTrue();
         await TUnitAssert.That(ads.ValueChanges.ObserverCount).IsEqualTo(0);
     }
 

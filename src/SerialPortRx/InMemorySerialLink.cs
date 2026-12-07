@@ -63,6 +63,7 @@ internal sealed class InMemorySerialLink
     /// <summary>Registers an opened endpoint.</summary>
     /// <param name="side">The endpoint side.</param>
     /// <param name="connection">The connection to register.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_endpoints[side]?.IsOpen == true</c>.</exception>
     internal void Register(int side, InMemorySerialPortConnection connection)
     {
         lock (_sync)

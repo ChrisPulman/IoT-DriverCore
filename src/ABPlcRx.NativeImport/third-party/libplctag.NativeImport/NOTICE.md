@@ -2,12 +2,12 @@
 
 `IoT-Driver.ABPlcRx.NativeImport` redistributes the unmodified managed assemblies,
 native libraries, and MSBuild files from upstream `libplctag.NativeImport`
-version `2.0.0-alpha.8`.
+version `2.0.0-alpha.12`.
 
 - Upstream repository: <https://github.com/libplctag/libplctag.NET>
-- Exact source commit: [`ee026b8911508006e6cb493e231a6aa07d4088dc`](https://github.com/libplctag/libplctag.NET/tree/ee026b8911508006e6cb493e231a6aa07d4088dc)
-- Upstream package: <https://www.nuget.org/packages/libplctag.NativeImport/2.0.0-alpha.8>
-- Upstream nupkg SHA-256: `505110C23B82CE6E779AD198E3A345E8DD1721A6D260868DCE9E9AB6574EC8A2`
+- Exact source commit: [`d77dd54f51f06cef1880de84cc07604c5a1bc141`](https://github.com/libplctag/libplctag.NET/tree/d77dd54f51f06cef1880de84cc07604c5a1bc141)
+- Upstream package: <https://www.nuget.org/packages/libplctag.NativeImport/2.0.0-alpha.12>
+- Upstream nupkg SHA-256: `C984B5B223D78E7E82ABD15A7D1037F9F963AEBA6A42A0E5D3EE50276D75E1AA`
 - License: Mozilla Public License 2.0 (MPL-2.0)
 
 The package’s `lib`, `runtimes`, `build`, and `buildTransitive` contents are copied

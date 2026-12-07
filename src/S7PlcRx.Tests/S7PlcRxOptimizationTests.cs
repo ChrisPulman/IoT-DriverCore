@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using IoT.Driver.S7PlcRx.Advanced;
 using IoT.Driver.S7PlcRx.Core;
 using IoT.Driver.S7PlcRx.Enterprise;
@@ -52,6 +53,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
 
     /// <summary>Verifies that the in-process PLC server started successfully.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous setup operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Before(Test)]
     public Task VerifyServerStartedAsync() =>
         Assert.That(_serverStartResult, Is.EqualTo(0));
@@ -99,12 +101,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         _ = TagOperations.AddUpdateTagItem(_plc, typeof(float), testTag2, Db1Dbd4);
         _ = TagOperations.AddUpdateTagItem(_plc, typeof(float), testTag3, db2Dbd0);
 
-        var config = new ReadOptimizationConfig
-        {
-            EnableParallelReads = true,
-            InterGroupDelayMs = interGroupDelayMilliseconds,
-            MaxConcurrentReads = maxConcurrentReads,
-        };
+        var config = new ReadOptimizationConfig { EnableParallelReads = true, InterGroupDelayMs = interGroupDelayMilliseconds, MaxConcurrentReads = maxConcurrentReads, };
 
         // Act
         var results = await PerformanceExtensions.ReadOptimizedAsync(_plc, tagNames, 0F, config);
@@ -129,11 +126,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         _ = TagOperations.AddUpdateTagItem(_plc, typeof(float), writeTag1, Db1Dbd0);
         _ = TagOperations.AddUpdateTagItem(_plc, typeof(float), writeTag2, Db1Dbd4);
 
-        var writeValues = new Dictionary<string, float>
-        {
-            [writeTag1] = writeTag1Value,
-            [writeTag2] = writeTag2Value,
-        };
+        var writeValues = new Dictionary<string, float> { [writeTag1] = writeTag1Value, [writeTag2] = writeTag2Value, };
 
         var config = new WriteOptimizationConfig
         {
@@ -206,13 +199,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         // Arrange
         const int expectedTagCount = 4;
         const int readTimeoutMilliseconds = 5000;
-        var tagMapping = new Dictionary<string, string>
-        {
-            ["Temperature1"] = Db1Dbd0,
-            ["Temperature2"] = Db1Dbd4,
-            ["Pressure1"] = "DB2.DBD0",
-            ["Flow1"] = "DB2.DBD4",
-        };
+        var tagMapping = new Dictionary<string, string> { ["Temperature1"] = Db1Dbd0, ["Temperature2"] = Db1Dbd4, ["Pressure1"] = "DB2.DBD0", ["Flow1"] = "DB2.DBD4", };
 
         // Add tags to PLC
         foreach (var mapping in tagMapping)
@@ -245,11 +232,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         const float setPoint2 = 30.0F;
         const int addressOffsetSize = 4;
         const int expectedSuccessCount = 2;
-        var writeValues = new Dictionary<string, float>
-        {
-            ["SetPoint1"] = setPoint1,
-            ["SetPoint2"] = setPoint2,
-        };
+        var writeValues = new Dictionary<string, float> { ["SetPoint1"] = setPoint1, ["SetPoint2"] = setPoint2, };
 
         // Add tags
         var tagIndex = 0;
@@ -541,9 +524,9 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         const int timestampToleranceSeconds = 5;
         var timestampTolerance = TimeSpan.FromSeconds(timestampToleranceSeconds);
         const string csvData =
-            "Name,Address,DataType,Length,Description\n" +
-            "Temperature1,DB1.DBD0,REAL,1,Process Temperature\n" +
-            "Pressure1,DB1.DBD4,REAL,1,System Pressure";
+            "Name,Address,DataType,Length,Description\n"
+            + "Temperature1,DB1.DBD0,REAL,1,Process Temperature\n"
+            + "Pressure1,DB1.DBD4,REAL,1,System Pressure";
 
         // Act
         var symbolTable = await EnterpriseExtensions.LoadSymbolTableAsync(
@@ -571,11 +554,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         const int slot = 1;
         const int failoverTimeoutSeconds = 10;
         var primaryPlc = new RxS7(new(new(CpuType.S71500, "192.168.1.100", rack, slot)));
-        var backupPlcs = new List<IRxS7>
-        {
-            new RxS7(new(new(CpuType.S71500, "192.168.1.101", rack, slot))),
-            new RxS7(new(new(CpuType.S71500, "192.168.1.102", rack, slot))),
-        };
+        var backupPlcs = new List<IRxS7> { new RxS7(new(new(CpuType.S71500, "192.168.1.101", rack, slot))), new RxS7(new(new(CpuType.S71500, "192.168.1.102", rack, slot))), };
 
         // Act
         using var highAvailabilityManager = EnterpriseExtensions.CreateHighAvailabilityConnection(
@@ -634,12 +613,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         // Arrange
         const int maximumConnections = 5;
         const int connectionTimeoutSeconds = 30;
-        var config = new ConnectionPoolConfig
-        {
-            MaxConnections = maximumConnections,
-            ConnectionTimeout = TimeSpan.FromSeconds(connectionTimeoutSeconds),
-            EnableConnectionReuse = true,
-        };
+        var config = new ConnectionPoolConfig { MaxConnections = maximumConnections, ConnectionTimeout = TimeSpan.FromSeconds(connectionTimeoutSeconds), EnableConnectionReuse = true, };
 
         // Act
         using var connectionPool = new ConnectionPool(config);
@@ -681,12 +655,7 @@ public sealed class S7PlcRxOptimizationTests : IDisposable
         await Assert.That(_plc, Is.Not.Null);
 
         // Arrange
-        var securityContext = new SecurityContext
-        {
-            EnableEncryption = true,
-            CertificatePath = "test.pfx",
-            CertificatePassword = "test123",
-        };
+        var securityContext = new SecurityContext { EnableEncryption = true, CertificatePath = "test.pfx", CertificatePassword = "test123", };
 
         // Act & Assert
         await Assert.That(securityContext, Is.Not.Null);
