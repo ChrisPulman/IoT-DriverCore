@@ -28,7 +28,7 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="$(SqliteVersion)" />
     <PackageVersion Include="System.Text.Json" Version="$(CoreBCLVersion)" />
     <!-- Generator dependencies run inside the consuming SDK. -->
-    <PackageVersion Update="System.Text.Json" Version="10.0.15"
+    <PackageVersion Update="System.Text.Json" Version="10.0.16"
                     Condition="$(MSBuildProjectName.EndsWith('.Generators'))" />
     <PackageVersion Include="System.IO.Ports" Version="$(CoreBCLVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(SqliteVersion)" />
