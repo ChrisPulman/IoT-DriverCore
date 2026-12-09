@@ -1,0 +1,339 @@
+<ui:Window
+    x:Class="IoT.Driver.MockS7Plc.Desktop.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="https://github.com/reactivemarbles/CrissCross.ui"
+    Title="S7 PLC Simulator"
+    Width="1180"
+    Height="850"
+    MinWidth="900"
+    MinHeight="650"
+    Background="#101820"
+    Foreground="#ECF2F8"
+    WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="24">
+        <ui:StackPanel DockPanel.Dock="Top">
+            <ui:TextBlock
+                FontSize="28"
+                FontWeight="SemiBold"
+                Text="S7 PLC Simulator" />
+            <ui:Grid Margin="0,10,0,0">
+                <ui:Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </ui:Grid.ColumnDefinitions>
+                <ui:StackPanel>
+                    <ui:Label Content="Service URL" Target="{Binding ElementName=ServiceUrl}" />
+                    <ui:TextBox x:Name="ServiceUrl" Text="http://127.0.0.1:8102" />
+                </ui:StackPanel>
+                <ui:Button
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Click="Load_Click"
+                    Content="Load from host" />
+                <ui:CheckBox
+                    x:Name="AutoRefresh"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Content="Refresh status every 2s"
+                    IsChecked="True" />
+            </ui:Grid>
+            <ui:TextBlock
+                x:Name="Statistics"
+                Margin="0,0,0,8"
+                Text="Service disconnected"
+                TextWrapping="Wrap" />
+            <ui:TextBlock
+                x:Name="Feedback"
+                Margin="0,0,0,16"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="#80D8FF"
+                Text="Open a simulation, edit the local draft, or load the running host settings."
+                TextWrapping="Wrap" />
+            <ui:TextBlock x:Name="HostDetails" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" />
+            <ui:TextBlock x:Name="StartupError" Foreground="#FFB080" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed" />
+        </ui:StackPanel>
+        <TabControl x:Name="MainTabs" Background="#182633" Foreground="#ECF2F8" SelectionChanged="MainTabs_SelectionChanged">
+            <TabItem Header="Configuration">
+                <DockPanel Margin="18">
+                    <WrapPanel
+                        Margin="0,8,0,0"
+                        DockPanel.Dock="Bottom"
+                        Orientation="Horizontal">
+                        <ui:Button Click="OpenSimulation_Click" Content="Open simulation…" />
+                        <ui:Button Click="SaveSimulationAs_Click" Content="Save simulation as…" />
+                        <ui:Button Click="StartLocalSimulator_Click" Content="Start local simulator…" />
+                        <ui:Button Click="ValidateSimulation_Click" Content="Validate settings" />
+                        <ui:Button
+                            x:Name="SaveButton"
+                            Click="Save_Click"
+                            Content="Apply to host"
+                            IsEnabled="False" />
+                        <ui:Button
+                            x:Name="ImportButton"
+                            Click="ImportWinCc_Click"
+                            Content="Import WinCC Excel…"
+                            IsEnabled="False" />
+                    </WrapPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ui:StackPanel>
+                            <ui:TextBlock FontSize="20" Text="Listener settings" />
+                            <ui:TextBlock Margin="0,5,0,10" Text="Applying a change disconnects PLC clients." />
+                            <ui:Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:StackPanel>
+                                    <ui:Label Content="PLC family" Target="{Binding ElementName=PlcFamily}" />
+                                    <ui:ComboBox
+                                        x:Name="PlcFamily"
+                                        Margin="0,4,12,8"
+                                        Padding="8"
+                                        DisplayMemberPath="Name"
+                                        Foreground="#ECF2F8"
+                                        SelectionChanged="PlcFamily_SelectionChanged" />
+                                </ui:StackPanel>
+                                <ui:Button
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Click="ApplyDefaults_Click"
+                                    Content="Apply family defaults" />
+                            </ui:Grid>
+                            <ui:TextBlock
+                                x:Name="FamilyCapability"
+                                Margin="0,0,0,10"
+                                TextWrapping="Wrap" />
+                            <ui:TextBlock FontSize="18" Text="Symbolic data source" />
+                            <ui:TextBlock Text="In Beckhoff ADS mode, mapped symbolic reads and writes use the live PLC. Classic memory remains local." TextWrapping="Wrap" />
+                            <UniformGrid Columns="4">
+                                <ui:StackPanel>
+                                    <ui:Label Content="Source" Target="{Binding ElementName=DataSourceMode}" />
+                                    <ComboBox x:Name="DataSourceMode" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="AMS Net ID" Target="{Binding ElementName=AmsNetId}" />
+                                    <ui:TextBox x:Name="AmsNetId" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="ADS port" Target="{Binding ElementName=AdsPort}" />
+                                    <ui:TextBox x:Name="AdsPort" Text="851" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="ADS subscription structure" Target="{Binding ElementName=AdsSubscriptionRoot}" />
+                                    <ui:TextBox x:Name="AdsSubscriptionRoot" ToolTip="Enter a parent such as GlobalVariables.Rig to subscribe to its mapped members." />
+                                </ui:StackPanel>
+                            </UniformGrid>
+                            <ui:StackPanel Margin="0,0,0,12" Orientation="Horizontal">
+                                <ui:CheckBoxModern
+                                    x:Name="EnableClassic"
+                                    Margin="0,0,24,0"
+                                    Text="Enable classic S7"
+                                    Checked="True" />
+                                <ui:CheckBoxModern
+                                    x:Name="EnableSymbolic"
+                                    Text="Enable symbolic S7CommPlus"
+                                    Checked="True" />
+                            </ui:StackPanel>
+                            <UniformGrid Columns="4">
+                                <ui:StackPanel>
+                                    <ui:Label Content="Listen address" Target="{Binding ElementName=Address}" />
+                                    <ComboBox x:Name="Address" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  Text="127.0.0.1" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="Classic port" Target="{Binding ElementName=ClassicPort}" />
+                                    <ComboBox x:Name="ClassicPort" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  Text="102" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="Symbolic port" Target="{Binding ElementName=SymbolicPort}" />
+                                    <ComboBox x:Name="SymbolicPort" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  Text="1103" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="PDU length" Target="{Binding ElementName=Pdu}" />
+                                    <ComboBox x:Name="Pdu" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  Text="0" />
+                                </ui:StackPanel>
+                            </UniformGrid>
+                            <UniformGrid Columns="3">
+                                <ui:StackPanel>
+                                    <ui:Label Content="Rack override (optional)" Target="{Binding ElementName=Rack}" />
+                                    <ComboBox x:Name="Rack" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="Slot override (optional)" Target="{Binding ElementName=Slot}" />
+                                    <ComboBox x:Name="Slot" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="Destination TSAP (4 hex digits)" Target="{Binding ElementName=ClassicTsap}" />
+                                    <ui:TextBox x:Name="ClassicTsap" />
+                                </ui:StackPanel>
+                            </UniformGrid>
+                            <TextBlock
+                                Margin="0,0,0,10"
+                                Text="Blank rack and slot accept any destination. An exact TSAP overrides rack and slot."
+                                TextWrapping="Wrap" />
+                            <UniformGrid Columns="2">
+                                <ui:StackPanel>
+                                    <ui:Label Content="CPU module name (optional)" Target="{Binding ElementName=CpuName}" />
+                                    <ui:TextBox x:Name="CpuName" />
+                                </ui:StackPanel>
+                                <ui:StackPanel>
+                                    <ui:Label Content="Order code (optional)" Target="{Binding ElementName=OrderCode}" />
+                                    <ui:TextBox x:Name="OrderCode" />
+                                </ui:StackPanel>
+                            </UniformGrid>
+                            <ui:TextBlock FontSize="18" Text="Classic memory areas" />
+                            <ui:TextBlock Text="Area: Input, Output, Memory, DataBlock, Timer or Counter. Select a row and press Delete to remove." TextWrapping="Wrap" />
+                            <DataGrid
+                                x:Name="Areas"
+                                MaxHeight="210"
+                                AutomationProperties.Name="Memory areas">
+                                <DataGrid.Columns>
+                                    <DataGridComboBoxColumn x:Name="AreaColumn"
+                                        Width="*" SelectedItemBinding="{Binding Area}"
+                                        Header="Area" />
+                                    <DataGridTextColumn
+                                        Width="*"
+                                        Binding="{Binding DbNumber}"
+                                        Header="DB number" />
+                                    <DataGridTextColumn
+                                        Width="*"
+                                        Binding="{Binding Size}"
+                                        Header="Size (bytes)" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <ui:TextBlock FontSize="18" Text="Symbol definitions and initial values" />
+                            <ui:TextBlock Text="Bool, SInt, USInt, Byte, Int, UInt, Word, DInt, UDInt, DWord, LInt, ULInt, LWord, Real, LReal, String and WString" TextWrapping="Wrap" />
+                            <DataGrid
+                                x:Name="Tags"
+                                MaxHeight="310"
+                                AutomationProperties.Name="Symbol definitions"
+                                EnableRowVirtualization="True"
+                                VirtualizingPanel.VirtualizationMode="Recycling">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn
+                                        Width="3*"
+                                        Binding="{Binding Path}"
+                                        Header="Symbol path" />
+                                    <DataGridTextColumn
+                                        Width="3*"
+                                        Binding="{Binding AdsSymbol}"
+                                        Header="ADS symbol (optional)" />
+                                    <DataGridComboBoxColumn x:Name="TypeColumn"
+                                        Width="*" SelectedItemBinding="{Binding DataType}"
+                                        Header="Data type" />
+                                    <DataGridTextColumn
+                                        Width="2*"
+                                        Binding="{Binding Value}"
+                                        Header="Initial value" />
+                                    <DataGridTextColumn
+                                        Width="*"
+                                        Binding="{Binding StringLength}"
+                                        Header="String capacity" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Expander
+                                x:Name="ImportWarnings"
+                                Margin="0,4,0,0"
+                                Header="WinCC import issues"
+                                Visibility="Collapsed">
+                                <ui:TextBox
+                                    x:Name="ImportIssueDetails"
+                                    MaxHeight="180"
+                                    AutomationProperties.Name="WinCC import issues"
+                                    IsReadOnly="True"
+                                    TextWrapping="Wrap"
+                                    VerticalScrollBarVisibility="Auto" />
+                            </Expander>
+                        </ui:StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+            <TabItem x:Name="WindowsServiceTab" Header="Windows service">
+                <ui:StackPanel Margin="18">
+                    <ui:TextBlock FontSize="20" Text="Windows service" />
+                    <ui:TextBlock Margin="0,6,0,12" Text="Install the simulator as a Windows service, then start or stop it here. Windows may ask for administrator permission." TextWrapping="Wrap" />
+                    <ui:TextBlock x:Name="WindowsServiceStatus" AutomationProperties.LiveSetting="Polite" Text="Checking service status…" TextWrapping="Wrap" />
+                    <ui:StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                        <ui:Button x:Name="InstallServiceButton" Click="InstallService_Click" Content="Install service" IsEnabled="False" />
+                        <ui:Button x:Name="StartServiceButton" Click="StartService_Click" Content="Start service" IsEnabled="False" />
+                        <ui:Button x:Name="StopServiceButton" Click="StopService_Click" Content="Stop service" IsEnabled="False" />
+                        <ui:Button x:Name="UninstallServiceButton" Click="UninstallService_Click" Content="Uninstall service" IsEnabled="False" />
+                        <ui:Button Click="RefreshService_Click" Content="Refresh status" />
+                    </ui:StackPanel>
+                    <ui:TextBlock x:Name="WindowsServiceDescription" Margin="0,12,0,0" TextWrapping="Wrap" />
+                </ui:StackPanel>
+            </TabItem>
+            <TabItem Header="Classic memory">
+                <ui:StackPanel Margin="18">
+                    <ui:TextBlock FontSize="20" Text="Read and write raw bytes" />
+                    <ui:TextBlock Margin="0,6,0,18" Text="Enter hexadecimal bytes, such as 0001FF. Classic memory remains local; writes take effect immediately." TextWrapping="Wrap" />
+                    <UniformGrid Columns="4">
+                        <ui:StackPanel>
+                            <ui:Label Content="Area" Target="{Binding ElementName=MemoryArea}" />
+                            <ComboBox x:Name="MemoryArea" IsEditable="True" Foreground="#ECF2F8" Margin="0,4,12,8" Padding="8"  Text="DataBlock" />
+                        </ui:StackPanel>
+                        <ui:StackPanel>
+                            <ui:Label Content="DB number" Target="{Binding ElementName=MemoryDb}" />
+                            <ui:TextBox x:Name="MemoryDb" Text="1" />
+                        </ui:StackPanel>
+                        <ui:StackPanel>
+                            <ui:Label Content="Byte offset" Target="{Binding ElementName=MemoryOffset}" />
+                            <ui:TextBox x:Name="MemoryOffset" Text="0" />
+                        </ui:StackPanel>
+                        <ui:StackPanel>
+                            <ui:Label Content="Read length" Target="{Binding ElementName=MemoryLength}" />
+                            <ui:TextBox x:Name="MemoryLength" Text="16" />
+                        </ui:StackPanel>
+                    </UniformGrid>
+                    <ui:Label Content="Hex bytes" Target="{Binding ElementName=MemoryHex}" />
+                    <ui:TextBox
+                        x:Name="MemoryHex"
+                        Height="150"
+                        AcceptsReturn="True"
+                        FontFamily="Consolas"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto" />
+                    <ui:StackPanel Orientation="Horizontal">
+                        <ui:Button Click="ReadMemory_Click" Content="Read bytes" />
+                        <ui:Button Click="WriteMemory_Click" Content="Write bytes" />
+                    </ui:StackPanel>
+                </ui:StackPanel>
+            </TabItem>
+            <TabItem Header="Symbolic values">
+                <ui:StackPanel Margin="18">
+                    <ui:TextBlock FontSize="20" Text="Read and write a symbolic value" />
+                    <ui:TextBlock Text="In Beckhoff ADS mode, mapped symbols read and write the live PLC." TextWrapping="Wrap" />
+                    <ui:Label Content="Symbol path" Target="{Binding ElementName=TagPath}" />
+                    <ComboBox
+                        x:Name="TagPath"
+                        Margin="0,4,12,12"
+                        Padding="8"
+                        Foreground="#ECF2F8"
+                        IsEditable="True"
+                        IsTextSearchEnabled="True"
+                        MaxDropDownHeight="300"
+                        Text="Simulator.Count"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling" />
+                    <ui:TextBlock x:Name="TagType" Text="Data type: read a symbol to inspect" />
+                    <ui:Label Content="Value" Target="{Binding ElementName=TagValue}" />
+                    <ui:TextBox x:Name="TagValue" />
+                    <ui:StackPanel Orientation="Horizontal">
+                        <ui:Button Click="ReadTag_Click" Content="Read value" />
+                        <ui:Button Click="WriteTag_Click" Content="Write value" />
+                    </ui:StackPanel>
+                    <ui:Label
+                        Margin="0,16,0,0"
+                        Content="TLS certificate SHA-256"
+                        Target="{Binding ElementName=CertificatePin}" />
+                    <ui:TextBox
+                        x:Name="CertificatePin"
+                        FontFamily="Consolas"
+                        IsReadOnly="True" />
+                </ui:StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</ui:Window>
+

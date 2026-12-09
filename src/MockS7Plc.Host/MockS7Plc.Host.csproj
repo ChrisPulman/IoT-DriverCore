@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MockS7Plc.Tests" />
+    <PackageReference Include="Beckhoff.TwinCAT.Ads" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+    <ProjectReference Include="../MockS7Plc.Contracts/MockS7Plc.Contracts.csproj" />
+    <ProjectReference Include="../MockS7Plc.Symbolic/MockS7Plc.Symbolic.csproj" />
+    <ProjectReference Include="../MockS7Plc/MockS7Plc.csproj" />
+  </ItemGroup>
+</Project>

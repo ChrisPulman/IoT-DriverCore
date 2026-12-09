@@ -8,6 +8,9 @@ namespace IoT.Driver.S7PlcRx.Mock;
 [System.Diagnostics.DebuggerDisplay("ManagedS7Memory: {_syncRoot}")]
 public sealed class ManagedS7Memory
 {
+    /// <summary>The number of bits in a byte.</summary>
+    private const int BitsPerByte = 8;
+
     /// <summary>Synchronizes memory access and registration.</summary>
 #if NET9_0_OR_GREATER
     private readonly Lock _syncRoot = new();
@@ -127,16 +130,86 @@ public sealed class ManagedS7Memory
         }
 #endif
 
-        byte[] snapshot;
+        var changed = Changed;
+        byte[]? snapshot = null;
         lock (_syncRoot)
         {
             var buffer = GetBufferCore(area, dbNumber);
             ValidateRange(buffer, offset, data.Length);
             Buffer.BlockCopy(data, 0, buffer, offset, data.Length);
-            snapshot = (byte[])data.Clone();
+            if (changed is not null)
+            {
+                snapshot = (byte[])data.Clone();
+            }
         }
 
-        Changed?.Invoke(this, new(area, NormalizeDbNumber(area, dbNumber), offset, snapshot));
+        if (changed is not null && snapshot is not null)
+        {
+            changed(this, new(area, NormalizeDbNumber(area, dbNumber), offset, snapshot));
+        }
+    }
+
+    /// <summary>Reads packed bits under the memory lock.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="dbNumber">The DB number.</param>
+    /// <param name="bitOffset">The bit address.</param>
+    /// <param name="count">The bit count.</param>
+    /// <returns>The packed bit values.</returns>
+    internal byte[] ReadBits(S7MemoryArea area, ushort dbNumber, int bitOffset, int count)
+    {
+        lock (_syncRoot)
+        {
+            var buffer = GetBufferCore(area, dbNumber);
+            ValidateRange(buffer, bitOffset / BitsPerByte, ((bitOffset % BitsPerByte) + count + (BitsPerByte - 1)) / BitsPerByte);
+            var result = new byte[(count + (BitsPerByte - 1)) / BitsPerByte];
+            for (var index = 0; index < count; index++)
+            {
+                if ((buffer[(bitOffset + index) / BitsPerByte] & (1 << ((bitOffset + index) % BitsPerByte))) != 0)
+                {
+                    result[index / BitsPerByte] |= (byte)(1 << (index % BitsPerByte));
+                }
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Writes packed bits atomically while preserving neighboring bits.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="dbNumber">The DB number.</param>
+    /// <param name="bitOffset">The bit address.</param>
+    /// <param name="count">The bit count.</param>
+    /// <param name="data">The packed bit values.</param>
+    internal void WriteBits(S7MemoryArea area, ushort dbNumber, int bitOffset, int count, byte[] data)
+    {
+        var changed = Changed;
+        byte[]? snapshot = null;
+        var offset = bitOffset / BitsPerByte;
+        lock (_syncRoot)
+        {
+            var buffer = GetBufferCore(area, dbNumber);
+            var length = ((bitOffset % BitsPerByte) + count + (BitsPerByte - 1)) / BitsPerByte;
+            ValidateRange(buffer, offset, length);
+            for (var index = 0; index < count; index++)
+            {
+                var mask = (byte)(1 << ((bitOffset + index) % BitsPerByte));
+                var target = (bitOffset + index) / BitsPerByte;
+                buffer[target] = (data[index / BitsPerByte] & (1 << (index % BitsPerByte))) != 0
+                    ? (byte)(buffer[target] | mask)
+                    : (byte)(buffer[target] & ~mask);
+            }
+
+            if (changed is not null)
+            {
+                snapshot = new byte[length];
+                Buffer.BlockCopy(buffer, offset, snapshot, 0, length);
+            }
+        }
+
+        if (changed is not null && snapshot is not null)
+        {
+            changed(this, new(area, NormalizeDbNumber(area, dbNumber), offset, snapshot));
+        }
     }
 
     /// <summary>Normalizes non-DB area numbers to zero.</summary>

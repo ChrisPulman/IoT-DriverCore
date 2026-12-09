@@ -50,6 +50,12 @@
     <Project Path="SerialPortRx/SerialPortRx.csproj" />
   </Folder>
   <Folder Name="/Siemens/">
+    <Project Path="MockS7Plc.Contracts/MockS7Plc.Contracts.csproj" />
+    <Project Path="MockS7Plc.Desktop/MockS7Plc.Desktop.csproj" />
+    <Project Path="MockS7Plc.Host/MockS7Plc.Host.csproj" />
+    <Project Path="MockS7Plc.Import/MockS7Plc.Import.csproj" />
+    <Project Path="MockS7Plc.Symbolic/MockS7Plc.Symbolic.csproj" />
+    <Project Path="MockS7Plc/MockS7Plc.csproj" />
     <Project Path="S7PlcRx.Benchmarks/S7PlcRx.Benchmarks.csproj" />
     <Project Path="S7PlcRx.Generators/S7PlcRx.Generators.csproj" />
     <Project Path="S7PlcRx.Reactive/S7PlcRx.Reactive.csproj" />
@@ -61,6 +67,7 @@
     <Project Path="CP.IoT.Core.Tests/CP.IoT.Core.Tests.csproj" />
     <Project Path="MitsubishiRx.Reactive.Tests/MitsubishiRx.Reactive.Tests.csproj" />
     <Project Path="MitsubishiRx.Tests/MitsubishiRx.Tests.csproj" />
+    <Project Path="MockS7Plc.Tests/MockS7Plc.Tests.csproj" />
     <Project Path="ModbusRx.Generators.Tests/ModbusRx.Generators.Tests.csproj" />
     <Project Path="ModbusRx.IntegrationTests/ModbusRx.IntegrationTests.csproj" />
     <Project Path="ModbusRx.Tests/ModbusRx.UnitTests.csproj" />

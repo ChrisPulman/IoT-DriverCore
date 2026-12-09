@@ -131,6 +131,15 @@ public sealed class ManagedS7Server : IDisposable
     /// <summary>The S7ANY syntax identifier offset.</summary>
     private const int S7AnySyntaxOffset = 2;
 
+    /// <summary>The S7ANY element-type offset.</summary>
+    private const int S7AnyTypeOffset = 3;
+
+    /// <summary>The size of a word.</summary>
+    private const int WordSize = 2;
+
+    /// <summary>The size of a double word.</summary>
+    private const int DoubleWordSize = 4;
+
     /// <summary>The S7ANY element-count offset.</summary>
     private const int S7AnyCountOffset = 4;
 
@@ -217,8 +226,29 @@ public sealed class ManagedS7Server : IDisposable
     /// <summary>Gets or sets the virtual CPU status.</summary>
     public int CpuStatus { get; set; } = 8;
 
+    /// <summary>Gets or sets the optional CPU identification reported by SZL requests.</summary>
+    public S7CpuIdentity? Identity { get; set; }
+
+    /// <summary>Gets or sets the exact destination TSAP accepted during connection setup.</summary>
+    public ushort? DestinationTsap { get; set; }
+
+    /// <summary>Gets or sets the accepted rack/slot byte when no exact destination TSAP is configured.</summary>
+    public byte? RackSlot { get; set; }
+
     /// <summary>Gets whether the listener is running.</summary>
     public bool IsRunning { get; private set; }
+
+    /// <summary>Gets the bound TCP port, or zero when stopped.</summary>
+    public int Port
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return IsRunning && _listener?.LocalEndpoint is IPEndPoint endpoint ? endpoint.Port : 0;
+            }
+        }
+    }
 
     /// <summary>Gets the number of connected clients.</summary>
     public int ClientsCount
@@ -306,11 +336,21 @@ public sealed class ManagedS7Server : IDisposable
                 return;
             }
 
+            var listener = new TcpListener(IPAddress.Parse(address), port);
+            try
+            {
+                listener.Start();
+            }
+            catch
+            {
+                listener.Stop();
+                throw;
+            }
+
             _cancellation = new();
-            _listener = new(IPAddress.Parse(address), port);
-            _listener.Start();
+            _listener = listener;
             IsRunning = true;
-            _acceptLoop = AcceptLoopAsync(_listener, _cancellation.Token);
+            _acceptLoop = AcceptLoopAsync(listener, _cancellation.Token);
         }
     }
 
@@ -408,16 +448,17 @@ public sealed class ManagedS7Server : IDisposable
     /// <summary>Builds a one-packet SZL response.</summary>
     /// <param name="request">The SZL request.</param>
     /// <param name="returnCode">The scripted return code.</param>
+    /// <param name="identity">The optional CPU identification.</param>
     /// <returns>The SZL response.</returns>
-    internal static byte[] BuildSzlResponse(byte[] request, byte returnCode)
+    internal static byte[] BuildSzlResponse(byte[] request, byte returnCode, S7CpuIdentity? identity = null)
     {
         var szlId = request.Length > SzlIdentifierOffset + 1
             ? ReadUInt16(request, SzlIdentifierOffset)
             : (ushort)0;
         var payload = szlId switch
         {
-            0x001c => CreateCpuInformation(),
-            0x0011 => CreateOrderCode(),
+            0x001c => CreateCpuInformation(identity),
+            0x0011 => CreateOrderCode(identity),
             _ => Array.Empty<byte>(),
         };
         var response = new byte[SzlPayloadOffset + payload.Length];
@@ -518,12 +559,16 @@ public sealed class ManagedS7Server : IDisposable
         {
             var returnCode = scriptedReturnCode;
             byte[] value = [];
+            var transportSize = (byte)0x04;
+            var responseLength = 0;
             if (returnCode == SuccessReturnCode)
             {
                 try
                 {
                     var spec = ParseVariableSpecification(request, specOffset);
-                    value = Memory.Read(spec.Area, spec.DbNumber, spec.Offset, spec.Count);
+                    value = ReadValue(Memory, spec);
+                    transportSize = spec.TransportSize;
+                    responseLength = spec.ResponseLength;
                 }
                 catch (Exception ex) when (
                     ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
@@ -533,8 +578,8 @@ public sealed class ManagedS7Server : IDisposable
             }
 
             data.Add(returnCode);
-            data.Add(0x04);
-            AddUInt16(data, (ushort)(value.Length * BitsPerByte));
+            data.Add(transportSize);
+            AddUInt16(data, (ushort)responseLength);
             data.AddRange(value);
             if ((value.Length & 1) == 1 && i < itemCount - 1)
             {
@@ -585,7 +630,7 @@ public sealed class ManagedS7Server : IDisposable
                         VariableSpecificationOffset + (i * VariableSpecificationLength));
                     var value = new byte[byteLength];
                     Buffer.BlockCopy(request, valueOffset, value, 0, byteLength);
-                    Memory.Write(spec.Area, spec.DbNumber, spec.Offset, value);
+                    WriteValue(Memory, spec, value);
                 }
                 catch (Exception ex) when (
                     ex is ArgumentOutOfRangeException or KeyNotFoundException or InvalidDataException)
@@ -691,23 +736,70 @@ public sealed class ManagedS7Server : IDisposable
 
     /// <summary>Builds a COTP connection-confirm packet.</summary>
     /// <param name="request">The COTP connection request.</param>
+    /// <param name="destinationTsap">The exact destination filter.</param>
+    /// <param name="rackSlot">The rack/slot filter.</param>
     /// <returns>The COTP connection-confirm frame.</returns>
-    private static byte[] BuildCotpConnectionResponse(byte[] request)
+    private static byte[] BuildCotpConnectionResponse(byte[] request, ushort? destinationTsap, byte? rackSlot)
     {
-        byte[] response =
-        [
-            0x03, 0x00, 0x00, 0x16, 0x11, 0xd0, 0x00, 0x00, 0x00, 0x01, 0x00,
-            0xc1, 0x02, 0x01, 0x00, 0xc2, 0x02, 0x01, 0x02, 0xc0, 0x01, 0x09,
-        ];
-        if (request.Length > 18)
+        const int minimumLength = 11;
+        const int minimumHeaderLength = 6;
+        const int headerPrefixLength = 5;
+        if (request.Length < minimumLength || request[4] < minimumHeaderLength
+            || request[4] + headerPrefixLength != request.Length
+            || !TryReadDestinationTsap(request, out var destination))
         {
-            response[13] = request[13];
-            response[14] = request[14];
-            response[17] = request[17];
-            response[18] = request[18];
+            return [];
         }
 
+        var matches = destinationTsap.HasValue
+            ? destination == destinationTsap
+            : !rackSlot.HasValue || (destination.HasValue && (byte)destination.Value == rackSlot.Value);
+        if (!matches)
+        {
+            return [];
+        }
+
+        var response = (byte[])request.Clone();
+        response[5] = 0xd0;
+        response[6] = request[8];
+        response[7] = request[9];
+        response[8] = 0;
+        response[9] = 1;
         return response;
+    }
+
+    /// <summary>Parses a bounded COTP parameter list.</summary>
+    /// <param name="request">The connection request.</param>
+    /// <param name="destination">The optional destination TSAP.</param>
+    /// <returns>Whether the parameter list is valid.</returns>
+    private static bool TryReadDestinationTsap(byte[] request, out ushort? destination)
+    {
+        const int parameterStart = 11;
+        const int parameterHeaderLength = 2;
+        destination = null;
+        for (var offset = parameterStart; offset < request.Length;)
+        {
+            if (offset + parameterHeaderLength > request.Length
+                || request[offset + 1] > request.Length - offset - parameterHeaderLength)
+            {
+                return false;
+            }
+
+            var parameterLength = request[offset + 1];
+            if (request[offset] == 0xc2)
+            {
+                if (parameterLength != WordSize || destination.HasValue)
+                {
+                    return false;
+                }
+
+                destination = ReadUInt16(request, offset + parameterHeaderLength);
+            }
+
+            offset += parameterLength + parameterHeaderLength;
+        }
+
+        return true;
     }
 
     /// <summary>Builds a standard S7 AckData response.</summary>
@@ -777,7 +869,52 @@ public sealed class ManagedS7Server : IDisposable
         var byteOffset = area is S7MemoryArea.Timer or S7MemoryArea.Counter
             ? address
             : address / BitsPerByte;
-        return new(area, dbNumber, byteOffset, count);
+        var type = request[offset + S7AnyTypeOffset];
+        var size = GetElementSize(type);
+        return new(area, dbNumber, type == 0x01 ? address : byteOffset, count * size, type == 0x01);
+    }
+
+    /// <summary>Gets the byte width of an S7ANY element.</summary>
+    /// <param name="type">The element type.</param>
+    /// <returns>The element width.</returns>
+    /// <exception cref="InvalidDataException">The element type is unsupported.</exception>
+    private static int GetElementSize(byte type) => type switch
+    {
+        0x01 or 0x02 or 0x03 or 0x1c or 0x1d => 1,
+        0x04 or 0x05 => WordSize,
+        0x06 or 0x07 or 0x08 => DoubleWordSize,
+        _ => throw new InvalidDataException("Unsupported S7ANY element type."),
+    };
+
+    /// <summary>Reads a variable from memory.</summary>
+    /// <param name="memory">The memory store.</param>
+    /// <param name="spec">The variable specification.</param>
+    /// <returns>The encoded value.</returns>
+    private static byte[] ReadValue(ManagedS7Memory memory, VariableSpecification spec) => spec.IsBit
+        ? memory.ReadBits(spec.Area, spec.DbNumber, spec.Offset, spec.Count)
+        : memory.Read(spec.Area, spec.DbNumber, spec.Offset, spec.Count);
+
+    /// <summary>Writes a variable to memory.</summary>
+    /// <param name="memory">The memory store.</param>
+    /// <param name="spec">The variable specification.</param>
+    /// <param name="value">The encoded value.</param>
+    /// <exception cref="InvalidDataException">The value length is invalid.</exception>
+    private static void WriteValue(ManagedS7Memory memory, VariableSpecification spec, byte[] value)
+    {
+        var expectedLength = spec.IsBit ? (spec.Count + (BitsPerByte - 1)) / BitsPerByte : spec.Count;
+        if (value.Length != expectedLength)
+        {
+            throw new InvalidDataException("Write payload does not match its S7ANY specification.");
+        }
+
+        if (spec.IsBit)
+        {
+            memory.WriteBits(spec.Area, spec.DbNumber, spec.Offset, spec.Count, value);
+        }
+        else
+        {
+            memory.Write(spec.Area, spec.DbNumber, spec.Offset, value);
+        }
     }
 
     /// <summary>Reads a complete TPKT frame.</summary>
@@ -845,24 +982,26 @@ public sealed class ManagedS7Server : IDisposable
     }
 
     /// <summary>Creates deterministic CPU information.</summary>
+    /// <param name="identity">The optional CPU identity.</param>
     /// <returns>The CPU information payload.</returns>
-    private static byte[] CreateCpuInformation()
+    private static byte[] CreateCpuInformation(S7CpuIdentity? identity)
     {
         var data = new byte[CpuInformationLength];
         WriteAscii(data, CpuAsNameOffset, CpuTextLength, "SIMULATOR");
         WriteAscii(data, CpuModuleNameOffset, CpuTextLength, "Managed S7 PLC");
         WriteAscii(data, CpuCopyrightOffset, CpuCopyrightLength, "Copyright CP");
         WriteAscii(data, CpuSerialNumberOffset, CpuTextLength, "SIM0000001");
-        WriteAscii(data, CpuModuleTypeOffset, CpuModuleTypeLength, "CPU 1516-3 PN/DP");
+        WriteAscii(data, CpuModuleTypeOffset, CpuModuleTypeLength, identity?.ModuleType ?? "CPU 1516-3 PN/DP");
         return data;
     }
 
     /// <summary>Creates deterministic order-code information.</summary>
+    /// <param name="identity">The optional CPU identity.</param>
     /// <returns>The order-code payload.</returns>
-    private static byte[] CreateOrderCode()
+    private static byte[] CreateOrderCode(S7CpuIdentity? identity)
     {
         var data = new byte[OrderCodeLength];
-        WriteAscii(data, OrderCodeOffset, OrderCodeTextLength, "6ES7 516-3AN02-0AB0");
+        WriteAscii(data, OrderCodeOffset, OrderCodeTextLength, identity?.OrderCode ?? "6ES7 516-3AN02-0AB0");
         data[22] = 1;
         data[23] = 0;
         data[24] = 0;
@@ -994,11 +1133,11 @@ public sealed class ManagedS7Server : IDisposable
 
         return operation switch
         {
-            S7ServerOperation.Connect => BuildCotpConnectionResponse(request),
+            S7ServerOperation.Connect => BuildCotpConnectionResponse(request, DestinationTsap, RackSlot),
             S7ServerOperation.Setup => BuildSetupResponse(request),
             S7ServerOperation.Read => BuildReadResponse(request, returnCode),
             S7ServerOperation.Write => BuildWriteResponse(request, returnCode),
-            S7ServerOperation.Szl => BuildSzlResponse(request, returnCode),
+            S7ServerOperation.Szl => BuildSzlResponse(request, returnCode, Identity),
             _ => [],
         };
     }
@@ -1045,13 +1184,15 @@ public sealed class ManagedS7Server : IDisposable
         /// <param name="area">The S7 memory area.</param>
         /// <param name="dbNumber">The DB number.</param>
         /// <param name="offset">The byte offset.</param>
-        /// <param name="count">The requested byte count.</param>
-        public VariableSpecification(S7MemoryArea area, ushort dbNumber, int offset, int count)
+        /// <param name="count">The requested byte or bit count.</param>
+        /// <param name="isBit">Whether the specification addresses bits.</param>
+        public VariableSpecification(S7MemoryArea area, ushort dbNumber, int offset, int count, bool isBit)
         {
             Area = area;
             DbNumber = dbNumber;
             Offset = offset;
             Count = count;
+            IsBit = isBit;
         }
 
         /// <summary>Gets the S7 memory area.</summary>
@@ -1062,6 +1203,15 @@ public sealed class ManagedS7Server : IDisposable
 
         /// <summary>Gets the byte offset.</summary>
         public int Offset { get; }
+
+        /// <summary>Gets whether the address and count are measured in bits.</summary>
+        public bool IsBit { get; }
+
+        /// <summary>Gets the response transport size.</summary>
+        public byte TransportSize => IsBit ? (byte)0x03 : (byte)0x04;
+
+        /// <summary>Gets the response length in bits.</summary>
+        public int ResponseLength => IsBit ? Count : Count * BitsPerByte;
 
         /// <summary>Gets the requested byte count.</summary>
         public int Count { get; }

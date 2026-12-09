@@ -649,6 +649,126 @@ public sealed class ManagedS7ServerTests
         await TUnitAssert.That(server.ClientsCount).IsEqualTo(0);
     }
 
+    /// <summary>Checks packed BIT addressing across bytes and preserves adjacent bits.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ManagedServer_ShouldReadWritePackedBitsAsync()
+    {
+        const int typeOffset = 22;
+        const int countOffset = 24;
+        const int addressOffset = 30;
+        const int transportOffset = 32;
+        const int dataLengthOffset = 34;
+        const int valueOffset = 35;
+        const int responseTransportOffset = 22;
+        const int responseLengthOffset = 24;
+        const int responseValueOffset = 25;
+        const byte bitCount = 3;
+        const byte bitAddress = 7;
+        using var server = new ManagedS7Server();
+        server.Memory.Register(S7MemoryArea.DataBlock, DefaultDbNumber, (byte[])[0x55, 0xaa]);
+        var request = (byte[])WriteDb1ByteRequest.Clone();
+        request[typeOffset] = 0x01;
+        request[countOffset] = bitCount;
+        request[addressOffset] = bitAddress;
+        request[transportOffset] = 0x03;
+        request[dataLengthOffset] = bitCount;
+        request[valueOffset] = 0x03;
+        var written = server.BuildWriteResponse(request, 0xff);
+        await TUnitAssert.That(written[WriteReturnCodeOffset]).IsEqualTo((byte)0xff);
+        await TUnitAssert.That(server.Memory.Read(S7MemoryArea.DataBlock, DefaultDbNumber, 0, ExpectedConcurrentClientCount))
+            .IsEquivalentTo((byte[])[0xd5, 0xa9]);
+        request = (byte[])ReadDb1ByteRequest.Clone();
+        request[typeOffset] = 0x01;
+        request[countOffset] = bitCount;
+        request[addressOffset] = bitAddress;
+        var read = server.BuildReadResponse(request, 0xff);
+        await TUnitAssert.That(read[responseTransportOffset]).IsEqualTo((byte)0x03);
+        await TUnitAssert.That(read[responseLengthOffset]).IsEqualTo(bitCount);
+        await TUnitAssert.That(read[responseValueOffset]).IsEqualTo((byte)0x03);
+        await TUnitAssert.That(server.ReadCount).IsEqualTo(1L);
+        await TUnitAssert.That(server.WriteCount).IsEqualTo(1L);
+    }
+
+    /// <summary>Checks S7ANY word counts and rejects mismatched write payloads.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ManagedServer_ShouldHonorTypedElementLengthsAsync()
+    {
+        const int typeOffset = 22;
+        const int responseLengthOffset = 24;
+        const byte wordBitLength = 16;
+        using var server = new ManagedS7Server();
+        server.Memory.Register(S7MemoryArea.DataBlock, DefaultDbNumber, (byte[])[0x12, 0x34]);
+        var request = (byte[])ReadDb1ByteRequest.Clone();
+        request[typeOffset] = 0x04;
+        var response = server.BuildReadResponse(request, 0xff);
+        await TUnitAssert.That(response[responseLengthOffset]).IsEqualTo(wordBitLength);
+        request = (byte[])WriteDb1ByteRequest.Clone();
+        request[typeOffset] = 0x04;
+        response = server.BuildWriteResponse(request, 0xff);
+        await TUnitAssert.That(response[WriteReturnCodeOffset]).IsEqualTo(ScriptedErrorCode);
+        await TUnitAssert.That(server.Memory.Read(S7MemoryArea.DataBlock, DefaultDbNumber, 0, ExpectedConcurrentClientCount))
+            .IsEquivalentTo((byte[])[0x12, 0x34]);
+    }
+
+    /// <summary>Verifies that configured identity fields are visible on the wire.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ManagedServer_CustomIdentity_ShouldPopulateSzlsAsync()
+    {
+        using var server = new ManagedS7Server { Identity = new("CPU 315-2 PN/DP", "6ES7 315-2EH14-0AB0") };
+        server.Start();
+        using var client = await ConnectAndHandshakeAsync();
+        var cpu = await SendAndReceiveAsync(client.GetStream(), CreateSzlRequest(CpuInformationSzl));
+        var order = await SendAndReceiveAsync(client.GetStream(), CreateSzlRequest(OrderCodeSzl));
+        await TUnitAssert.That(System.Text.Encoding.ASCII.GetString(cpu)).Contains("CPU 315-2 PN/DP");
+        await TUnitAssert.That(System.Text.Encoding.ASCII.GetString(order)).Contains("6ES7 315-2EH14-0AB0");
+    }
+
+    /// <summary>Verifies exact TSAP filtering, precedence and COTP reference copying.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ManagedServer_DestinationTsap_ShouldFilterConnectionsAsync()
+    {
+        using var server = new ManagedS7Server { DestinationTsap = 0x0102, RackSlot = 0 };
+        server.Start();
+        using var accepted = new TcpClient();
+        await accepted.ConnectAsync(MockServer.Localhost, ManagedS7Server.DefaultPort);
+        var request = (byte[])CotpConnectionRequest.Clone();
+        request[8] = 0x12;
+        request[9] = 0x34;
+        var response = await SendAndReceiveAsync(accepted.GetStream(), request);
+        await TUnitAssert.That(response[6]).IsEqualTo((byte)0x12);
+        await TUnitAssert.That(response[7]).IsEqualTo((byte)0x34);
+        using var rejected = new TcpClient();
+        await rejected.ConnectAsync(MockServer.Localhost, ManagedS7Server.DefaultPort);
+        request[17] = 0x03;
+        await NetworkCompatibility.WriteAsync(rejected.GetStream(), request);
+        await TUnitAssert.That(await ReadClosedStreamAsync(rejected.GetStream())).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies resource-independent rack/slot matching and malformed parameter rejection.</summary>
+    /// <returns>A task representing the test.</returns>
+    [Test]
+    public async Task ManagedServer_RackSlot_ShouldAcceptResourceCodeAndRejectMalformedTlvAsync()
+    {
+        const byte testRackSlot = 2;
+        using var server = new ManagedS7Server { RackSlot = testRackSlot };
+        server.Start();
+        using var accepted = new TcpClient();
+        await accepted.ConnectAsync(MockServer.Localhost, ManagedS7Server.DefaultPort);
+        var request = (byte[])CotpConnectionRequest.Clone();
+        request[17] = 0x03;
+        var response = await SendAndReceiveAsync(accepted.GetStream(), request);
+        await TUnitAssert.That(response[5]).IsEqualTo((byte)0xd0);
+        using var malformed = new TcpClient();
+        await malformed.ConnectAsync(MockServer.Localhost, ManagedS7Server.DefaultPort);
+        request[16] = 0xff;
+        await NetworkCompatibility.WriteAsync(malformed.GetStream(), request);
+        await TUnitAssert.That(await ReadClosedStreamAsync(malformed.GetStream())).IsEqualTo(0);
+    }
+
     /// <summary>Connects a raw TCP client and completes COTP and S7 setup.</summary>
     /// <returns>The connected and negotiated client.</returns>
     private static async Task<TcpClient> ConnectAndHandshakeAsync()

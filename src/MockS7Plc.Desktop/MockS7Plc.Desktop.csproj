@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CrissCross.WPF.UI" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+    <ProjectReference Include="..\MockS7Plc.Contracts\MockS7Plc.Contracts.csproj" />
+    <ProjectReference Include="..\MockS7Plc.Host\MockS7Plc.Host.csproj"
+                      ReferenceOutputAssembly="false"
+                      OutputItemType="_SimulatorHostBuildOutput" />
+    <ProjectReference Include="..\MockS7Plc.Import\MockS7Plc.Import.csproj" />
+  </ItemGroup>
+  <Target Name="CollectSimulatorHostFiles" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <_SimulatorHostDirectory>@(_SimulatorHostBuildOutput->'%(RootDir)%(Directory)')</_SimulatorHostDirectory>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_SimulatorHostDirectory)' != ''">
+      <_SimulatorHostFile Include="$(_SimulatorHostDirectory)**\*" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopySimulatorHostFiles" AfterTargets="Build" DependsOnTargets="CollectSimulatorHostFiles">
+    <Copy SourceFiles="@(_SimulatorHostFile)"
+          DestinationFiles="@(_SimulatorHostFile->'$(OutDir)Host\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishSimulatorHostFiles" AfterTargets="ComputeFilesToPublish" DependsOnTargets="CollectSimulatorHostFiles">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_SimulatorHostFile)">
+        <RelativePath>Host\%(_SimulatorHostFile.RecursiveDir)%(_SimulatorHostFile.Filename)%(_SimulatorHostFile.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

@@ -55,6 +55,8 @@
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
 
     <PackageVersion Include="CrissCross.WPF.UI" Version="6.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.14" />
+    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="10.0.15" />
 
     <PackageVersion Include="System.Memory" Version="4.6.3" />
     <PackageVersion Include="IndexRange" Version="1.1.1" />

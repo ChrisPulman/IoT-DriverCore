@@ -55,6 +55,8 @@ The repository is intentionally modular. Install only the protocol family requir
 | Serial and sockets | Serial ports, TCP streams, UDP datagrams | Serial instruments, barcode readers, scales, gateways, protocol adapters, network devices | Reactive bytes/text/lines/batches, manual async reads, framing helpers, discovery, connection/error streams, TCP and UDP clients, deterministic in-memory links | [SerialPortRx README](packagereadme/SerialPortRx/README.md) |
 | Beckhoff TwinCAT | ADS for TwinCAT 2 and TwinCAT 3 | Beckhoff PLC runtimes and ADS routes | Configuration-driven notifications, correlated reads/writes, typed observables, structured values, logical tags, dynamic and generated bindings, Windows service monitoring, in-memory ADS simulation | [TwinCATRx README](packagereadme/TwinCATRx/README.md) |
 
+The Siemens solution folder includes [MockS7Plc](src/MockS7Plc/README.md), a configurable S7 communication simulator with a console or Windows Service host and a separate desktop monitor.
+
 ### Shared logical-tag core
 
 `IoT-Driver.Core` (project and assembly `CP.IoT.Core`) provides the protocol-neutral composition layer used by the drivers:
