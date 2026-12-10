@@ -6,7 +6,7 @@
     <!-- Microsoft.Data.Sqlite 11 drops netstandard2.0; EF Core 11 requires net11.0. -->
     <SqliteVersion>10.0.15</SqliteVersion>
     <TUnitVersion>1.90.6</TUnitVersion>
-    <RoslynAnalysersVersion>5.5.4</RoslynAnalysersVersion>
+    <RoslynAnalysersVersion>5.6.1</RoslynAnalysersVersion>
     <HashTableRxVersion>5.0.0</HashTableRxVersion>
   </PropertyGroup>
 
