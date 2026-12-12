@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
-    <CoreBCLVersion>11.0.0</CoreBCLVersion>
+    <CoreBCLVersion>11.0.1</CoreBCLVersion>
     <!-- Microsoft.Data.Sqlite 11 drops netstandard2.0; EF Core 11 requires net11.0. -->
     <SqliteVersion>10.0.15</SqliteVersion>
     <TUnitVersion>1.90.6</TUnitVersion>
