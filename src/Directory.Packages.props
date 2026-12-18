@@ -19,7 +19,7 @@
     <PackageVersion Include="ReactiveUI.Primitives.Async.Reactive" Version="$(ReactiveUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Wpf" Version="$(ReactiveUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.WPF" Version="28.1.0" />
-    <PackageVersion Include="Splat" Version="22.1.1" />
+    <PackageVersion Include="Splat" Version="23.1.0" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.2.0" />
 
     <!--Microsoft-->
