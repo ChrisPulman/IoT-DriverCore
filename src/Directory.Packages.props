@@ -61,7 +61,7 @@
     <PackageVersion Include="Polyfill" Version="12.0.0" />
 
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.0" />
     <PackageVersion Include="StyleSharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
     <PackageVersion Include="PerformanceSharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
     <PackageVersion Include="SecuritySharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
