@@ -52,7 +52,7 @@
     <PackageVersion Include="HashTableRx" Version="$(HashTableRxVersion)" />
     <PackageVersion Include="HashTableRx.Reactive" Version="$(HashTableRxVersion)" />
 
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <PackageVersion Include="CrissCross.WPF.UI" Version="6.1.0" />
 
