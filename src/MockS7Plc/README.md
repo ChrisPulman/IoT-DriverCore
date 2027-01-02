@@ -30,6 +30,37 @@ Select a PLC family in the configuration editor. The S7-200, S7-300, S7-400, and
 
 Each profile supplies a representative CPU identity and suggested connection settings. Use **Apply family defaults** to fill the listener, protocol, and CPU fields while keeping the configured memory and tags. Common settings are available from the drop-down lists, including **Auto** for a free port and **Family default** for the PDU size. Blank rack and slot accept any classic destination. Entering a rack or slot enables matching on the classic destination, and entering a four-digit TSAP such as `0102` enables an exact match.
 
+## Remote S7 Tag Viewer
+
+Run the separate CrissCross WPF viewer on the Windows client.
+
+```powershell
+dotnet run --project src/MockS7Plc.Viewer
+```
+
+In the viewer, give each PLC a profile name and enter its IP address or DNS name and symbolic TCP port (1103 by default). **Discover** looks for simulators on connected IPv4 subnets. Copy the current **Symbolic TLS certificate pin** from **Load from host** in the management desktop on the simulator PC. Hosts generate a new pin when the process restarts. Paste it in the profile and select **Connect**.
+
+Use **Add profile** to configure another simulator. Each profile keeps its own connection, search, and tag page. Switching between profiles keeps their sessions open. **Save profiles** stores connection details locally so you can reopen them later. Profiles reconnect when you select **Connect**.
+
+Use **Search tags** on the selected profile to filter its paths. Each connection refreshes its current page and shows per-tag read errors. Select a writable tag, enter a new value, and choose **Write to tag**. The viewer sends one typed write to the selected PLC and verifies it with a readback. In Beckhoff ADS mode, a write to a mapped tag reaches the Beckhoff PLC. If a write could not be verified, check the refreshed value before writing again.
+
+To enable the remote endpoint, use a numeric address assigned to the intended host interface and list the source IP addresses permitted to read and write. The following example shows the relevant fields to merge into an existing simulation JSON.
+
+```json
+{
+  "address": "192.168.20.10",
+  "symbolicPort": 1103,
+  "connection": {
+    "enableClassic": false,
+    "enableSymbolic": true,
+    "symbolicAllowedRemoteAddresses": ["192.168.20.25"],
+    "enableSymbolicDiscovery": true
+  }
+}
+```
+
+Allow inbound TCP on the symbolic port from the listed clients in the simulator PC's firewall. For discovery, allow inbound UDP 1104 from the selected interface's local subnet. Discovery returns the address and port only. Across VLANs, routed networks, or VPNs, use the reachable IP address or DNS name directly and allow the client source address visible to the simulator. The management API remains on loopback.
+
 ## Import WinCC tags
 
 1. Open a saved simulation, load the host settings, or work from the desktop's default draft.

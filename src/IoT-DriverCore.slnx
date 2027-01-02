@@ -50,17 +50,20 @@
     <Project Path="SerialPortRx/SerialPortRx.csproj" />
   </Folder>
   <Folder Name="/Siemens/">
-    <Project Path="MockS7Plc.Contracts/MockS7Plc.Contracts.csproj" />
-    <Project Path="MockS7Plc.Desktop/MockS7Plc.Desktop.csproj" />
-    <Project Path="MockS7Plc.Host/MockS7Plc.Host.csproj" />
-    <Project Path="MockS7Plc.Import/MockS7Plc.Import.csproj" />
-    <Project Path="MockS7Plc.Symbolic/MockS7Plc.Symbolic.csproj" />
-    <Project Path="MockS7Plc/MockS7Plc.csproj" />
     <Project Path="S7PlcRx.Benchmarks/S7PlcRx.Benchmarks.csproj" />
     <Project Path="S7PlcRx.Generators/S7PlcRx.Generators.csproj" />
     <Project Path="S7PlcRx.Reactive/S7PlcRx.Reactive.csproj" />
     <Project Path="S7PlcRx.TestApp/S7PlcRx.TestApp.csproj" />
     <Project Path="S7PlcRx/S7PlcRx.csproj" />
+  </Folder>
+  <Folder Name="/Siemens/Mock/">
+    <Project Path="MockS7Plc.Contracts/MockS7Plc.Contracts.csproj" />
+    <Project Path="MockS7Plc.Desktop/MockS7Plc.Desktop.csproj" />
+    <Project Path="MockS7Plc.Host/MockS7Plc.Host.csproj" />
+    <Project Path="MockS7Plc.Import/MockS7Plc.Import.csproj" />
+    <Project Path="MockS7Plc.Symbolic/MockS7Plc.Symbolic.csproj" />
+    <Project Path="MockS7Plc.Viewer/MockS7Plc.Viewer.csproj" />
+    <Project Path="MockS7Plc/MockS7Plc.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="ABPlcRx.Tests/ABPlcRx.Tests.csproj" />

@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MockS7Plc.Tests" />
+    <InternalsVisibleTo Include="MockS7Plc.Host" />
     <ProjectReference Include="..\S7PlcRx\S7PlcRx.csproj" />
   </ItemGroup>
 </Project>

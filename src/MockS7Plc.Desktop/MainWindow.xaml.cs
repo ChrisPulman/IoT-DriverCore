@@ -40,6 +40,9 @@ public partial class MainWindow : IDisposable
     /// <summary>Atomic operation latch.</summary>
     private int _busy;
 
+    /// <summary>The connection settings loaded before editing the visible fields.</summary>
+    private SimulatorConnectionSettings _loadedConnection = new();
+
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
     public MainWindow()
     {
@@ -55,6 +58,7 @@ public partial class MainWindow : IDisposable
         ClassicPort.ItemsSource = new[] { "102", "1102", "10102", AutomaticPort };
         SymbolicPort.ItemsSource = new[] { "1103", "102", "11103", AutomaticPort };
         DataSourceMode.ItemsSource = new[] { "Simulation", "Beckhoff ADS" };
+        AdsPort.ItemsSource = new[] { "801", "802", "803", "804", "851", "852", "853", "854" };
         Pdu.ItemsSource = new[] { FamilyDefault, "240", "480", "960" };
         Rack.ItemsSource = new[] { string.Empty, "0", "1" };
         Slot.ItemsSource = new[] { string.Empty, "0", "1", "2", "3" };
@@ -362,6 +366,7 @@ public partial class MainWindow : IDisposable
         SymbolicPort.Text = FormatPort(configuration.SymbolicPort);
         Pdu.Text = configuration.PduLength == 0 ? FamilyDefault : configuration.PduLength.ToString(CultureInfo.InvariantCulture);
         var connection = configuration.Connection;
+        _loadedConnection = connection;
         var profile = SimulatorPlcProfiles.Get(connection.PlcType);
         PlcFamily.SelectedItem = profile;
         EnableClassic.Checked = connection.EnableClassic;
@@ -396,7 +401,7 @@ public partial class MainWindow : IDisposable
     {
         DataSourceMode.SelectedIndex = source.Mode == SimulatorDataSourceMode.BeckhoffAds ? 1 : 0;
         AmsNetId.Text = source.AmsNetId;
-        AdsPort.Text = source.Port.ToString(CultureInfo.InvariantCulture);
+        AdsPort.SelectedValue = source.Port.ToString(CultureInfo.InvariantCulture);
         AdsSubscriptionRoot.Text = source.SubscriptionRoot;
     }
 
@@ -481,7 +486,7 @@ public partial class MainWindow : IDisposable
                 Port = ParseNumber(AdsPort.Text, "ADS port", 1, ushort.MaxValue),
                 SubscriptionRoot = ReadSubscriptionRoot(),
             },
-            Connection = new SimulatorConnectionSettings
+            Connection = _loadedConnection with
             {
                 PlcType = ((SimulatorPlcProfile)PlcFamily.SelectedItem).PlcType,
                 EnableClassic = EnableClassic.Checked,

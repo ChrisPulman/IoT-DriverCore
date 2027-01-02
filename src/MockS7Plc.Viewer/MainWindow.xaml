@@ -1,0 +1,199 @@
+<ui:Window
+    x:Class="IoT.Driver.MockS7Plc.Viewer.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="https://github.com/reactivemarbles/CrissCross.ui"
+    Title="S7 Tag Viewer" Width="1400" Height="850" MinWidth="1000" MinHeight="680"
+    Background="#0D151D" Foreground="#EAF1F7" WindowStartupLocation="CenterScreen">
+    <ui:Window.Resources>
+        <Style x:Key="FieldLabel" TargetType="ui:Label">
+            <Setter Property="Foreground" Value="#BAC9D5" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Padding" Value="0,0,0,5" />
+        </Style>
+        <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#1C2C39" />
+            <Setter Property="Foreground" Value="#CAD7E1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="BorderBrush" Value="#304251" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="GridRow" TargetType="DataGridRow">
+            <Setter Property="Background" Value="#14212B" />
+            <Setter Property="Foreground" Value="#EAF1F7" />
+            <Setter Property="MinHeight" Value="38" />
+            <Style.Triggers>
+                <Trigger Property="AlternationIndex" Value="1"><Setter Property="Background" Value="#182731" /></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#264252" /></Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#24566D" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GridCell" TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="GridText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="10,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
+    </ui:Window.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <ui:TextBlock Text="S7 Tag Viewer" FontSize="27" FontWeight="SemiBold" />
+            <ui:TextBlock Grid.Column="1" Text="{Binding ProfileStatus}" Foreground="#A9DFF1" VerticalAlignment="Center"
+                          TextWrapping="Wrap" AutomationProperties.Name="Profile status" AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Background="#15232E" BorderBrush="#2A3D4A" BorderThickness="1" CornerRadius="6" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <ui:TextBlock Text="PLC profiles" FontSize="19" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Connections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}"
+                             Background="#14212B" Foreground="#EAF1F7" BorderBrush="#304251"
+                             HorizontalContentAlignment="Stretch" AutomationProperties.Name="PLC profiles">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,5">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ConnectionStatus}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                        <ui:Button Content="Add profile" Command="{Binding AddConnection}" AutomationProperties.Name="Add profile" HorizontalAlignment="Stretch" />
+                        <ui:Button Content="Remove profile" Command="{Binding RemoveConnection}" AutomationProperties.Name="Remove selected profile" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                        <ui:Button Content="Save profiles" Command="{Binding SaveProfiles}" AutomationProperties.Name="Save profiles" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Grid Grid.Column="2" DataContext="{Binding SelectedConnection}">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                <Border Background="#15232E" BorderBrush="#2A3D4A" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <ui:TextBlock Text="Connection" FontSize="17" FontWeight="SemiBold" />
+                            <ui:TextBlock Grid.Column="1" Text="{Binding ConnectionStatus}" Foreground="#A9DFF1" AutomationProperties.Name="Connection status" AutomationProperties.LiveSetting="Polite" />
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="1.1*" /><ColumnDefinition Width="80" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,10,0">
+                                <ui:Label Content="Profile name" Target="{Binding ElementName=NameInput}" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox x:Name="NameInput" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Profile name" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                <ui:Label Content="Host" Target="{Binding ElementName=HostInput}" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox x:Name="HostInput" Text="{Binding Host, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditEndpoint}" AutomationProperties.Name="Host" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                                <ui:Label Content="Port" Target="{Binding ElementName=PortInput}" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox x:Name="PortInput" Text="{Binding Port, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditEndpoint}" AutomationProperties.Name="Port" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="3">
+                                <ui:Label Content="Certificate fingerprint" Target="{Binding ElementName=FingerprintInput}" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox x:Name="FingerprintInput" Text="{Binding Fingerprint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditEndpoint}" AutomationProperties.Name="Certificate fingerprint" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Grid.Row="2" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding DiscoveredEndpoints}" SelectedItem="{Binding SelectedEndpoint, Mode=TwoWay}" IsEnabled="{Binding HasDiscoveredEndpoints}" MinWidth="200" Margin="0,0,12,0" AutomationProperties.Name="Discovered S7CommPlus endpoints" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <ui:Button Content="Discover" Command="{Binding Discover}" AutomationProperties.Name="Discover endpoints" Margin="0,0,8,0" />
+                                <ui:Button Content="Connect" Command="{Binding Connect}" AutomationProperties.Name="Connect selected profile" Margin="0,0,8,0" />
+                                <ui:Button Content="Disconnect" Command="{Binding Disconnect}" AutomationProperties.Name="Disconnect selected profile" />
+                            </StackPanel>
+                        </Grid>
+                        <ui:TextBlock Grid.Row="3" Text="Discover endpoints or enter an S7CommPlus endpoint and its certificate fingerprint." Foreground="#AEBFCC" Margin="0,9,0,0" TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="240" /></Grid.ColumnDefinitions>
+                    <Border Background="#15232E" BorderBrush="#2A3D4A" BorderThickness="1" CornerRadius="6" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="180" /></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <ui:TextBlock Text="Tags" FontSize="19" FontWeight="SemiBold" />
+                                    <ui:TextBlock Text="{Binding Summary}" Foreground="#AEBFCC" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <ui:Label Content="Search tags" Target="{Binding ElementName=SearchInput}" Style="{StaticResource FieldLabel}" />
+                                    <ui:TextBox x:Name="SearchInput" Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search tags" />
+                                </StackPanel>
+                            </Grid>
+                            <ui:TextBlock Grid.Row="1" Text="The visible page refreshes continuously while connected." Foreground="#AEBFCC" Margin="0,0,0,10" TextWrapping="Wrap" />
+                            <DataGrid Grid.Row="2" ItemsSource="{Binding VisibleTags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow"
+                                      AlternationCount="2" HeadersVisibility="Column" GridLinesVisibility="None" Background="#14212B" BorderBrush="#304251" BorderThickness="1"
+                                      ColumnHeaderStyle="{StaticResource GridHeader}" RowStyle="{StaticResource GridRow}" CellStyle="{StaticResource GridCell}" AutomationProperties.Name="Live tags">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Path" Binding="{Binding Path, Mode=OneWay}" ElementStyle="{StaticResource GridText}" Width="2*" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding DataType, Mode=OneWay}" ElementStyle="{StaticResource GridText}" Width="0.8*" />
+                                    <DataGridTextColumn Header="Value" Binding="{Binding Value, Mode=OneWay}" ElementStyle="{StaticResource GridText}" Width="1*" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status, Mode=OneWay}" ElementStyle="{StaticResource GridText}" Width="1*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Grid Grid.Row="3" Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <ui:TextBlock Text="{Binding PageText}" Foreground="#BAC9D5" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <ui:Button Content="Previous" Command="{Binding PreviousPage}" AutomationProperties.Name="Previous tag page" Margin="0,0,8,0" />
+                                    <ui:Button Content="Next" Command="{Binding NextPage}" AutomationProperties.Name="Next tag page" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="2" Background="#15232E" BorderBrush="#2A3D4A" BorderThickness="1" CornerRadius="6" Padding="16" VerticalAlignment="Stretch">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ui:TextBlock Text="Write value" FontSize="19" FontWeight="SemiBold" />
+                            <ui:TextBlock Text="Selected PLC" Foreground="#BAC9D5" FontSize="12" Margin="0,12,0,3" />
+                            <ui:TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.Name="Write target profile" />
+                            <ui:TextBlock Text="{Binding ConnectionStatus}" Foreground="#AEBFCC" TextWrapping="Wrap" Margin="0,3,0,0" AutomationProperties.Name="Write target connection status" />
+                            <ui:TextBlock Text="Selected tag" Foreground="#BAC9D5" FontSize="12" Margin="0,14,0,3" />
+                            <ui:TextBlock Text="{Binding SelectedTagDescription}" TextWrapping="Wrap" AutomationProperties.Name="Selected tag" />
+                            <ui:Label Content="New value" Target="{Binding ElementName=WriteInput}" Style="{StaticResource FieldLabel}" Margin="0,14,0,0" />
+                            <ui:TextBox x:Name="WriteInput" Text="{Binding WriteValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditWrite}" AutomationProperties.Name="New value" />
+                            <ui:TextBlock Text="Enter numbers using a dot as the decimal separator." Foreground="#AEBFCC" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <ui:Button Content="Write to tag" Command="{Binding Write}" AutomationProperties.Name="Write to selected tag" HorizontalAlignment="Stretch" Margin="0,12,0,0" />
+                            <ui:TextBlock Text="Writing..." Foreground="#A9DFF1" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite">
+                                <ui:TextBlock.Style>
+                                    <Style TargetType="ui:TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsWriting}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:TextBlock.Style>
+                            </ui:TextBlock>
+                            <ui:TextBlock Text="{Binding WriteStatus}" TextWrapping="Wrap" Foreground="#A9DFF1" Margin="0,12,0,0" AutomationProperties.Name="Write status" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:Window>

@@ -57,6 +57,9 @@ internal sealed class SimulatorInstance : IAsyncDisposable
     /// <summary>Whether the selected profile starts a symbolic listener.</summary>
     private readonly bool _symbolicEnabled;
 
+    /// <summary>The optional LAN discovery listener.</summary>
+    private readonly SymbolicDiscoveryResponder? _discovery;
+
     /// <summary>The classic port to reclaim if a configuration change must be rolled back.</summary>
     private int _classicPort;
 
@@ -75,7 +78,19 @@ internal sealed class SimulatorInstance : IAsyncDisposable
         var profile = SimulatorPlcProfiles.Get(connection.PlcType);
         _symbolicEnabled = SimulatorConnections.EnableSymbolic(connection, profile);
         ValidatePorts(configuration, _symbolicEnabled);
+        if (connection.EnableSymbolicDiscovery)
+        {
+            if (!_symbolicEnabled)
+            {
+                throw new ArgumentException("Enable S7CommPlus before enabling symbolic discovery.", nameof(configuration));
+            }
+
+            _ = SymbolicDiscoveryResponder.GetInterface(_address);
+            _discovery = new(_address);
+        }
+
         SimulatorDataSources.Validate(configuration, _symbolicEnabled);
+        _ = new SymbolicRemoteAccessPolicy(connection.SymbolicAllowedRemoteAddresses);
         var memory = new ManagedS7Memory();
         var totalBytes = 0;
         foreach (var entry in configuration.Areas)
@@ -108,7 +123,7 @@ internal sealed class SimulatorInstance : IAsyncDisposable
         }
 
         _source = configuration.DataSource.Mode == SimulatorDataSourceMode.BeckhoffAds ? createSource(configuration.DataSource) : null;
-        _symbolic = new(symbols, certificate, _source);
+        _symbolic = new(symbols, certificate, _source) { AllowedRemoteAddresses = connection.SymbolicAllowedRemoteAddresses };
         _classic = SimulatorConnections.CreateClassicServer(configuration, profile, memory);
         _classicPort = configuration.ClassicPort;
         _symbolicPort = configuration.SymbolicPort;
@@ -124,6 +139,11 @@ internal sealed class SimulatorInstance : IAsyncDisposable
     {
         try
         {
+            if (_discovery is not null)
+            {
+                await _discovery.DisposeAsync().ConfigureAwait(false);
+            }
+
             _classic.Dispose();
             await _symbolic.DisposeAsync().ConfigureAwait(false);
         }
@@ -174,11 +194,13 @@ internal sealed class SimulatorInstance : IAsyncDisposable
                 }
 
                 _symbolicPort = _symbolic.Port;
+                _discovery?.Start(_symbolicPort);
             }
         }
         catch
         {
             _classic.Stop();
+            await _symbolic.StopAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
     }
@@ -187,6 +209,11 @@ internal sealed class SimulatorInstance : IAsyncDisposable
     /// <returns>A task representing shutdown.</returns>
     internal async Task StopAsync()
     {
+        if (_discovery is not null)
+        {
+            await _discovery.DisposeAsync().ConfigureAwait(false);
+        }
+
         _classic.Stop();
         await _symbolic.StopAsync().ConfigureAwait(false);
     }

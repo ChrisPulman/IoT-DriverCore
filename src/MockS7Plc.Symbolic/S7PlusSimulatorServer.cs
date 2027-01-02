@@ -65,6 +65,9 @@ public sealed partial class S7PlusSimulatorServer : IAsyncDisposable
     /// <summary>Total accepted TCP connections.</summary>
     private long _connections;
 
+    /// <summary>The immutable remote admission policy.</summary>
+    private SymbolicRemoteAccessPolicy _remoteAccess = new(null);
+
     /// <summary>Successful scalar read count.</summary>
     private long _reads;
 
@@ -122,6 +125,13 @@ public sealed partial class S7PlusSimulatorServer : IAsyncDisposable
         {
             _types.Add(nativeType, new(nativeType, 0));
         }
+    }
+
+    /// <summary>Gets or initializes exact remote source IP literals. Null preserves unrestricted access; an empty list admits loopback only. Loopback always remains admitted.</summary>
+    public string[]? AllowedRemoteAddresses
+    {
+        get => _remoteAccess.GetAddresses();
+        init => _remoteAccess = new(value);
     }
 
     /// <summary>Gets the actual listening port.</summary>
@@ -473,6 +483,11 @@ public sealed partial class S7PlusSimulatorServer : IAsyncDisposable
             while (!token.IsCancellationRequested)
             {
                 var client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
+                if (!AdmitClient(client))
+                {
+                    continue;
+                }
+
                 _ = Interlocked.Increment(ref _connections);
                 var task = ServeAsync(client, token);
                 _clients[client] = task;
@@ -483,6 +498,20 @@ public sealed partial class S7PlusSimulatorServer : IAsyncDisposable
         {
             // Listener shutdown ends the accept loop.
         }
+    }
+
+    /// <summary>Disposes rejected peers before any protocol processing.</summary>
+    /// <param name="client">The new TCP connection.</param>
+    /// <returns>Whether the peer may start a session.</returns>
+    private bool AdmitClient(TcpClient client)
+    {
+        if (client.Client.RemoteEndPoint is IPEndPoint endpoint && _remoteAccess.Allows(endpoint.Address))
+        {
+            return true;
+        }
+
+        client.Dispose();
+        return false;
     }
 
     /// <summary>Removes a client after its session finishes.</summary>

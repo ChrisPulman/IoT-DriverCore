@@ -114,13 +114,16 @@ public sealed class SimulatorApplicationTests
     }
 
     /// <summary>Verifies a certificate-pinned S7CommPlus client exchanges values with the live control endpoint.</summary>
+    /// <param name="loopbackOnly">Whether the explicit empty remote allowlist is applied.</param>
     /// <param name="cancellationToken">The test cancellation token.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Timeout(30_000)]
-    public async Task SymbolicWire_ReadAndWrite_SharesControlTags(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task SymbolicWire_ReadAndWrite_SharesControlTags(bool loopbackOnly, CancellationToken cancellationToken)
     {
-        await using var host = await RunningSimulator.StartAsync(cancellationToken);
+        await using var host = await RunningSimulator.StartAsync(cancellationToken, new() { SymbolicAllowedRemoteAddresses = loopbackOnly ? [] : null });
         await using var client = new S7SymbolicClient(new S7SymbolicConnectionOptions(LoopbackAddress)
         { Port = host.Status.SymbolicPort, CertificateSha256 = host.Status.CertificateSha256 });
         await client.ConnectAsync(cancellationToken);

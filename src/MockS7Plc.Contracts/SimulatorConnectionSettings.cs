@@ -19,6 +19,12 @@ public sealed record SimulatorConnectionSettings
     /// <summary>Gets the S7CommPlus preference, or null to follow the family profile.</summary>
     public bool? EnableSymbolic { get; init; }
 
+    /// <summary>Gets exact remote source IP literals admitted to S7CommPlus. Null preserves unrestricted access; an empty list permits only loopback. Admitted sessions can read and write.</summary>
+    public string[]? SymbolicAllowedRemoteAddresses { get; init; }
+
+    /// <summary>Gets whether to answer local IPv4 subnet discovery requests for the symbolic listener.</summary>
+    public bool EnableSymbolicDiscovery { get; init; }
+
     /// <summary>Gets an optional classic rack number from zero through seven.</summary>
     public byte? Rack { get; init; }
 

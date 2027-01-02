@@ -118,7 +118,7 @@
                                 </ui:StackPanel>
                                 <ui:StackPanel>
                                     <ui:Label Content="ADS port" Target="{Binding ElementName=AdsPort}" />
-                                    <ui:TextBox x:Name="AdsPort" Text="851" />
+                                    <ui:ComboBox x:Name="AdsPort" />
                                 </ui:StackPanel>
                                 <ui:StackPanel>
                                     <ui:Label Content="ADS subscription structure" Target="{Binding ElementName=AdsSubscriptionRoot}" />
